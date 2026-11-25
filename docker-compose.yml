@@ -7,13 +7,26 @@ services:
       POSTGRES_DB: animedix
     ports:
       - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U animedix"]
+      interval: 2s
+      retries: 15
 
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgres://animedix:animedix@db:5432/animedix
-      PORT: "4000"
+      SECRET_KEY: ${SECRET_KEY:-dev-only-ganti-di-produksi}
+      DEBUG: "True"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DB_HOST: db
+      DB_PORT: "5432"
     ports:
       - "4000:4000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
