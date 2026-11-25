@@ -2,13 +2,14 @@ import uuid
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.db import models
+from django.db.models.functions import Lower
 
 
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra):
         if not email:
             raise ValueError("email wajib diisi")
-        user = self.model(email=self.normalize_email(email), **extra)
+        user = self.model(email=self.normalize_email(email).lower(), **extra)
         user.set_password(password)
         user.save(using=self._db)
         return user
@@ -56,6 +57,7 @@ class User(AbstractBaseUser):
     class Meta:
         db_table = "users"
         constraints = [
+            models.UniqueConstraint(Lower("email"), name="users_email_ci_unique"),
             models.CheckConstraint(
                 condition=models.Q(role__in=["peternak", "dokter", "admin"]),
                 name="users_role_valid",
