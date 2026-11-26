@@ -1,4 +1,5 @@
 from django.urls import path
+from rest_framework.routers import SimpleRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from . import views
@@ -10,3 +11,7 @@ auth_patterns = [
     path("logout/", views.LogoutView.as_view()),
 ]
 user_patterns = [path("me/", views.MeView.as_view())]
+
+_admin = SimpleRouter()
+_admin.register("vets", views.AdminVetViewSet, basename="admin-vets")
+admin_patterns = _admin.urls

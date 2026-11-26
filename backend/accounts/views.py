@@ -1,4 +1,6 @@
-from rest_framework import generics, status
+import django_filters
+from rest_framework import generics, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -7,7 +9,9 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .serializers import LoginSerializer, ProfileUpdateSerializer, RegisterSerializer, UserSerializer
+from .models import VetProfile
+from .permissions import IsAdmin
+from .serializers import AdminVetSerializer, LoginSerializer, ProfileUpdateSerializer, RegisterSerializer, UserSerializer
 
 
 class RegisterView(generics.CreateAPIView):
@@ -56,3 +60,28 @@ class MeView(generics.RetrieveUpdateAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response(UserSerializer(user).data)
+
+
+class VetFilter(django_filters.FilterSet):
+    status = django_filters.CharFilter(field_name="verification_status")
+
+
+class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = VetProfile.objects.select_related("user").order_by("created_at")
+    serializer_class = AdminVetSerializer
+    permission_classes = [IsAdmin]
+    filterset_class = VetFilter
+
+    def _set(self, new_status):
+        vet = self.get_object()
+        vet.verification_status = new_status
+        vet.save(update_fields=["verification_status"])
+        return Response(self.get_serializer(vet).data)
+
+    @action(detail=True, methods=["post"])
+    def verify(self, request, pk=None):
+        return self._set("verified")
+
+    @action(detail=True, methods=["post"])
+    def reject(self, request, pk=None):
+        return self._set("rejected")

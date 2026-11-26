@@ -11,10 +11,13 @@ phone_validator = RegexValidator(
 )
 
 
+VET_FIELDS = ("specialization", "verification_document_url")
+
+
 class VetProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = VetProfile
-        fields = ["license_number", "specialization", "verification_status", "clinic"]
+        fields = ["license_number", "specialization", "verification_status", "verification_document_url", "clinic"]
         read_only_fields = ["verification_status", "clinic"]
 
 
@@ -79,24 +82,29 @@ class RegisterSerializer(serializers.ModelSerializer):
 class ProfileUpdateSerializer(serializers.ModelSerializer):
     phone = serializers.CharField(required=False, allow_blank=True, validators=[phone_validator])
     specialization = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    verification_document_url = serializers.URLField(required=False, allow_blank=True)
 
     class Meta:
         model = User
-        fields = ["full_name", "phone", "farm_scale", "specialization"]
+        fields = ["full_name", "phone", "farm_scale", "specialization", "verification_document_url"]
 
     def validate(self, attrs):
         role = self.instance.role
         if "farm_scale" in attrs and role != "peternak":
             raise serializers.ValidationError({"farm_scale": "Hanya untuk peternak."})
-        if "specialization" in attrs and role != "dokter":
-            raise serializers.ValidationError({"specialization": "Hanya untuk dokter."})
+        for f in VET_FIELDS:
+            if f in attrs and role != "dokter":
+                raise serializers.ValidationError({f: "Hanya untuk dokter."})
         return attrs
 
     @transaction.atomic
     def update(self, instance, validated):
-        specialization = validated.pop("specialization", None)
-        if specialization is not None:
-            VetProfile.objects.filter(user=instance).update(specialization=specialization)
+        vet = {f: validated.pop(f) for f in VET_FIELDS if f in validated}
+        if vet:
+            profile = instance.vet_profile  # lewat instance agar cache relasi ikut segar
+            for k, v in vet.items():
+                setattr(profile, k, v)
+            profile.save(update_fields=list(vet))
         return super().update(instance, validated)
 
 
@@ -106,3 +114,14 @@ class LoginSerializer(TokenObtainPairSerializer):
         data = super().validate(attrs)
         data["user"] = UserSerializer(self.user).data
         return data
+
+
+class AdminVetSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(source="user.full_name", read_only=True)
+    email = serializers.EmailField(source="user.email", read_only=True)
+
+    class Meta:
+        model = VetProfile
+        fields = ["id", "full_name", "email", "license_number", "specialization",
+                  "verification_status", "verification_document_url", "clinic", "created_at"]
+        read_only_fields = fields
