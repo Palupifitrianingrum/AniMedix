@@ -15,3 +15,4 @@ user_patterns = [path("me/", views.MeView.as_view())]
 _admin = SimpleRouter()
 _admin.register("vets", views.AdminVetViewSet, basename="admin-vets")
 admin_patterns = _admin.urls
+vet_patterns = [path("", views.VetListView.as_view())]

@@ -125,3 +125,14 @@ class AdminVetSerializer(serializers.ModelSerializer):
         fields = ["id", "full_name", "email", "license_number", "specialization",
                   "verification_status", "verification_document_url", "clinic", "created_at"]
         read_only_fields = fields
+
+
+class VetListSerializer(serializers.ModelSerializer):
+    """Profil publik dokter untuk peternak; `id` = id User (dipakai saat membuat konsultasi)."""
+    id = serializers.UUIDField(source="user_id", read_only=True)
+    full_name = serializers.CharField(source="user.full_name", read_only=True)
+
+    class Meta:
+        model = VetProfile
+        fields = ["id", "full_name", "specialization", "clinic"]
+        read_only_fields = fields

@@ -10,8 +10,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import VetProfile
-from .permissions import IsAdmin
-from .serializers import AdminVetSerializer, LoginSerializer, ProfileUpdateSerializer, RegisterSerializer, UserSerializer
+from .permissions import IsAdmin, IsPeternak
+from .serializers import AdminVetSerializer, LoginSerializer, VetListSerializer, ProfileUpdateSerializer, RegisterSerializer, UserSerializer
 
 
 class RegisterView(generics.CreateAPIView):
@@ -85,3 +85,16 @@ class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
         return self._set("rejected")
+
+
+class VetListFilter(django_filters.FilterSet):
+    specialization = django_filters.CharFilter(lookup_expr="icontains")
+
+
+class VetListView(generics.ListAPIView):
+    queryset = VetProfile.objects.filter(verification_status="verified").select_related("user").order_by(
+        "user__full_name"
+    )
+    serializer_class = VetListSerializer
+    permission_classes = [IsPeternak]
+    filterset_class = VetListFilter
