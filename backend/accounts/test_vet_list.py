@@ -5,7 +5,7 @@ from .models import User, VetProfile
 
 
 def mk(role, email, name=None):
-    return User.objects.create_user(email, "x", full_name=name or role, role=role, phone="081234567890")
+    return User.objects.create_user(email, "x", full_name=name or role, role=role, phone="081234567890", username=email.split("@")[0])
 
 
 class VetListTests(APITestCase):

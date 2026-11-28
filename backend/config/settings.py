@@ -105,6 +105,9 @@ DATABASES = {
 
 AUTH_USER_MODEL = 'accounts.User'
 
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework_simplejwt.authentication.JWTAuthentication'],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
@@ -116,7 +119,7 @@ REST_FRAMEWORK = {
         'rest_framework.filters.OrderingFilter',
     ],
     'EXCEPTION_HANDLER': 'config.exceptions.api_exception_handler',
-    'DEFAULT_THROTTLE_RATES': {'login': '5/min', 'register': '10/hour'},
+    'DEFAULT_THROTTLE_RATES': {'login': '5/min', 'register': '10/hour', 'password': '5/hour'},
 }
 
 SIMPLE_JWT = {

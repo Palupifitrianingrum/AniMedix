@@ -6,6 +6,11 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import User, VetProfile
 
+username_validator = RegexValidator(
+    r"^[A-Za-z0-9_]{3,30}$", "Username 3-30 karakter: huruf, angka, atau underscore."
+)
+MAX_AVATAR_BYTES = 2 * 1024 * 1024
+
 phone_validator = RegexValidator(
     r"^(\+62|62|0)8[1-9][0-9]{6,11}$", "Nomor telepon tidak valid. Contoh: 081234567890."
 )
@@ -26,7 +31,8 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "full_name", "email", "phone", "role", "farm_scale", "created_at", "vet_profile"]
+        fields = ["id", "username", "full_name", "email", "phone", "address", "bio", "avatar",
+                  "role", "farm_scale", "created_at", "vet_profile"]
         read_only_fields = fields
 
     def to_representation(self, instance):
@@ -37,18 +43,20 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(validators=[username_validator])
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
     phone = serializers.CharField(required=False, allow_blank=True, validators=[phone_validator])
-    license_number = serializers.CharField(required=False, max_length=100, write_only=True)
-    specialization = serializers.CharField(required=False, allow_blank=True, max_length=100, write_only=True)
 
     class Meta:
         model = User
-        fields = [
-            "full_name", "email", "password", "phone", "role", "farm_scale",
-            "license_number", "specialization",
-        ]
+        fields = ["username", "full_name", "email", "password", "phone", "role", "farm_scale"]
         extra_kwargs = {"role": {"choices": [("peternak", "Peternak"), ("dokter", "Dokter")]}}
+
+    def validate_username(self, value):
+        value = value.lower()
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError("Username sudah dipakai.")
+        return value
 
     def validate_email(self, value):
         value = value.lower()
@@ -58,24 +66,19 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         # divalidasi bersama data lain agar kemiripan dengan email/nama ikut dicek
-        validate_password(attrs["password"], User(email=attrs["email"], full_name=attrs["full_name"]))
-        if attrs["role"] == "dokter":
-            if not attrs.get("license_number"):
-                raise serializers.ValidationError({"license_number": "Nomor izin wajib untuk dokter."})
-            if attrs.get("farm_scale"):
-                raise serializers.ValidationError({"farm_scale": "Hanya untuk peternak."})
-        else:
-            for f in ("license_number", "specialization"):
-                if attrs.get(f):
-                    raise serializers.ValidationError({f: "Hanya untuk dokter."})
+        validate_password(
+            attrs["password"],
+            User(username=attrs["username"], email=attrs["email"], full_name=attrs["full_name"]),
+        )
+        if attrs["role"] == "dokter" and attrs.get("farm_scale"):
+            raise serializers.ValidationError({"farm_scale": "Hanya untuk peternak."})
         return attrs
 
     @transaction.atomic
     def create(self, validated):
-        vet = {f: validated.pop(f, "") for f in ("license_number", "specialization")}
         user = User.objects.create_user(**validated)
         if user.role == "dokter":
-            VetProfile.objects.create(user=user, **vet)
+            VetProfile.objects.create(user=user)  # nomor izin diisi nanti di tahap verifikasi
         return user
 
 
@@ -86,7 +89,14 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["full_name", "phone", "farm_scale", "specialization", "verification_document_url"]
+        fields = ["full_name", "phone", "address", "bio", "avatar", "farm_scale",
+                  "specialization", "verification_document_url"]
+        extra_kwargs = {"avatar": {"allow_null": True}}
+
+    def validate_avatar(self, f):
+        if f and f.size > MAX_AVATAR_BYTES:
+            raise serializers.ValidationError("Ukuran foto maksimal 2 MB.")
+        return f
 
     def validate(self, attrs):
         role = self.instance.role
@@ -109,11 +119,34 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(TokenObtainPairSerializer):
+    """Login dengan `login` = email atau username. Pesan gagal sama untuk semua sebab."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields.pop("email")
+        self.fields["login"] = serializers.CharField(write_only=True)
+
     def validate(self, attrs):
-        attrs["email"] = attrs["email"].lower()
+        login = attrs.pop("login").strip().lower()
+        user = User.objects.filter(**{"email" if "@" in login else "username": login}).first()
+        attrs["email"] = user.email if user else login  # tak ketemu -> authenticate gagal, pesan sama
         data = super().validate(attrs)
-        data["user"] = UserSerializer(self.user).data
+        data["user"] = UserSerializer(self.user, context=self.context).data
         return data
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_current_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError("Password saat ini salah.")
+        return value
+
+    def validate(self, attrs):
+        validate_password(attrs["new_password"], self.context["request"].user)
+        return attrs
 
 
 class AdminVetSerializer(serializers.ModelSerializer):

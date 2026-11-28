@@ -10,9 +10,13 @@ auth_patterns = [
     path("token/refresh/", TokenRefreshView.as_view()),
     path("logout/", views.LogoutView.as_view()),
 ]
-user_patterns = [path("me/", views.MeView.as_view())]
+user_patterns = [
+    path("me/", views.MeView.as_view()),
+    path("me/password/", views.PasswordChangeView.as_view()),
+]
 
 _admin = SimpleRouter()
 _admin.register("vets", views.AdminVetViewSet, basename="admin-vets")
+_admin.register("users", views.AdminUserViewSet, basename="admin-users")
 admin_patterns = _admin.urls
 vet_patterns = [path("", views.VetListView.as_view())]

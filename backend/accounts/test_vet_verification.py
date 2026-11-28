@@ -6,7 +6,7 @@ from .permissions import IsVerifiedVet  # noqa: F401
 
 
 def mk(role, email, **extra):
-    return User.objects.create_user(email, "x", full_name=role, role=role, **extra)
+    return User.objects.create_user(email, "x", full_name=role, role=role, **extra, username=email.split("@")[0])
 
 
 class VetVerificationTests(APITestCase):

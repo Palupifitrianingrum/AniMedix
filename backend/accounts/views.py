@@ -6,12 +6,15 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import VetProfile
+from config.exceptions import BadRequest
+
+from .models import User, VetProfile
 from .permissions import IsAdmin, IsPeternak
-from .serializers import AdminVetSerializer, LoginSerializer, VetListSerializer, ProfileUpdateSerializer, RegisterSerializer, UserSerializer
+from .serializers import AdminVetSerializer, ChangePasswordSerializer, LoginSerializer, VetListSerializer, ProfileUpdateSerializer, RegisterSerializer, UserSerializer
 
 
 class RegisterView(generics.CreateAPIView):
@@ -26,7 +29,7 @@ class RegisterView(generics.CreateAPIView):
         user = serializer.save()
         refresh = RefreshToken.for_user(user)
         return Response(
-            {"access": str(refresh.access_token), "refresh": str(refresh), "user": UserSerializer(user).data},
+            {"access": str(refresh.access_token), "refresh": str(refresh), "user": UserSerializer(user, context={"request": request}).data},
             status=status.HTTP_201_CREATED,
         )
 
@@ -46,6 +49,21 @@ class LogoutView(APIView):
         return Response(status=status.HTTP_205_RESET_CONTENT)
 
 
+class PasswordChangeView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password"
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data["new_password"])
+        request.user.save(update_fields=["password"])
+        # semua sesi lama harus login ulang
+        for token in OutstandingToken.objects.filter(user=request.user):
+            BlacklistedToken.objects.get_or_create(token=token)
+        return Response({"detail": "Password diubah. Silakan login kembali."})
+
+
 class MeView(generics.RetrieveUpdateAPIView):
     http_method_names = ["get", "patch", "head", "options"]
 
@@ -59,7 +77,7 @@ class MeView(generics.RetrieveUpdateAPIView):
         serializer = self.get_serializer(self.get_object(), data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        return Response(UserSerializer(user).data)
+        return Response(UserSerializer(user, context={"request": request}).data)
 
 
 class VetFilter(django_filters.FilterSet):
@@ -98,3 +116,24 @@ class VetListView(generics.ListAPIView):
     serializer_class = VetListSerializer
     permission_classes = [IsPeternak]
     filterset_class = VetListFilter
+
+
+class AdminUserViewSet(viewsets.GenericViewSet):
+    queryset = User.objects.all()
+    permission_classes = [IsAdmin]
+
+    def _set_active(self, active):
+        user = self.get_object()
+        if user == self.request.user:
+            raise BadRequest("Tidak bisa mengubah status akun sendiri.")
+        user.is_active = active
+        user.save(update_fields=["is_active"])
+        return Response({"id": str(user.id), "is_active": user.is_active})
+
+    @action(detail=True, methods=["post"])
+    def suspend(self, request, pk=None):
+        return self._set_active(False)
+
+    @action(detail=True, methods=["post"])
+    def activate(self, request, pk=None):
+        return self._set_active(True)

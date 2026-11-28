@@ -9,7 +9,8 @@ from .permissions import IsAdmin, IsDokter, IsOwner, IsPeternak, IsVerifiedVet
 
 
 def mk(role, email=None):
-    return User.objects.create_user(email or f"{role}@example.com", "x", full_name=role, role=role)
+    email = email or f"{role}@example.com"
+    return User.objects.create_user(email, "x", full_name=role, role=role, username=email.split("@")[0])
 
 
 def allowed(perm, user):

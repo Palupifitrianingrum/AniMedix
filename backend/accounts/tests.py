@@ -4,10 +4,10 @@ from rest_framework.test import APITestCase
 
 from .models import User, VetProfile
 
-PETERNAK = {"full_name": "Budi Santoso", "email": "Budi@Example.com", "password": "rahasia-kuat-123",
+PETERNAK = {"username": "Budi_S", "full_name": "Budi Santoso", "email": "Budi@Example.com", "password": "rahasia-kuat-123",
             "role": "peternak", "farm_scale": "kecil", "phone": "081234567890"}
-DOKTER = {"full_name": "drh. Sari", "email": "sari@example.com", "password": "rahasia-kuat-123",
-          "role": "dokter", "license_number": "VET-001", "specialization": "sapi"}
+DOKTER = {"username": "drh_sari", "full_name": "drh. Sari", "email": "sari@example.com",
+          "password": "rahasia-kuat-123", "role": "dokter"}
 
 
 class AuthTests(APITestCase):
@@ -21,6 +21,7 @@ class AuthTests(APITestCase):
         r = self.client.post("/api/auth/register/", PETERNAK, format="json")
         self.assertEqual(r.status_code, 201)
         self.assertEqual(r.data["user"]["email"], "budi@example.com")
+        self.assertEqual(r.data["user"]["username"], "budi_s")
         self.assertNotIn("password", r.data["user"])
         self.assertNotIn("vet_profile", r.data["user"])
         self.assertTrue(r.data["access"] and r.data["refresh"])
@@ -36,14 +37,25 @@ class AuthTests(APITestCase):
             {**PETERNAK, "role": "admin"},
             {**PETERNAK, "password": "12345678"},
             {**PETERNAK, "phone": "123"},
-            {k: v for k, v in DOKTER.items() if k != "license_number"},
             {**DOKTER, "farm_scale": "kecil"},
-            {**PETERNAK, "license_number": "X"},
+            {k: v for k, v in PETERNAK.items() if k != "username"},
+            {**PETERNAK, "username": "a b"},
+            {**PETERNAK, "username": "ab"},
         ]
         for body in bad:
             r = self.client.post("/api/auth/register/", body, format="json")
             self.assertEqual(r.status_code, 400, body)
         self.assertEqual(User.objects.count(), 0)
+
+    def test_duplicate_username_is_case_insensitive(self):
+        self.client.post("/api/auth/register/", PETERNAK, format="json")
+        r = self.client.post("/api/auth/register/", {**PETERNAK, "email": "lain@example.com",
+                                                      "username": "BUDI_s"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("username", r.data["errors"])
+        with self.assertRaises(IntegrityError):
+            User.objects.bulk_create([User(full_name="x", email="z@example.com", username="BUDI_S",
+                                           role="peternak")])
 
     def test_duplicate_email_is_case_insensitive(self):
         self.client.post("/api/auth/register/", PETERNAK, format="json")
@@ -54,16 +66,24 @@ class AuthTests(APITestCase):
 
     def test_login_ok_and_wrong_password_same_message_as_unknown_email(self):
         self.client.post("/api/auth/register/", PETERNAK, format="json")
-        ok = self.client.post("/api/auth/login/", {"email": "BUDI@example.com", "password": PETERNAK["password"]})
+        ok = self.client.post("/api/auth/login/", {"login": "BUDI@example.com", "password": PETERNAK["password"]})
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(ok.data["user"]["role"], "peternak")
-        wrong = self.client.post("/api/auth/login/", {"email": "budi@example.com", "password": "salah"})
-        unknown = self.client.post("/api/auth/login/", {"email": "x@example.com", "password": "salah"})
+        wrong = self.client.post("/api/auth/login/", {"login": "budi@example.com", "password": "salah"})
+        unknown = self.client.post("/api/auth/login/", {"login": "x@example.com", "password": "salah"})
         self.assertEqual((wrong.status_code, unknown.status_code), (401, 401))
         self.assertEqual(wrong.data, unknown.data)
 
+    def test_login_by_username_any_case(self):
+        self.client.post("/api/auth/register/", PETERNAK, format="json")
+        ok = self.client.post("/api/auth/login/", {"login": "BUDI_s", "password": PETERNAK["password"]})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.data["user"]["username"], "budi_s")
+        bad = self.client.post("/api/auth/login/", {"login": "budi_s", "password": "salah"})
+        self.assertEqual(bad.status_code, 401)
+
     def test_login_is_throttled(self):
-        codes = [self.client.post("/api/auth/login/", {"email": "a@b.co", "password": "x"}).status_code
+        codes = [self.client.post("/api/auth/login/", {"login": "a@b.co", "password": "x"}).status_code
                  for _ in range(6)]
         self.assertEqual(codes[-1], 429)
 
