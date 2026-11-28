@@ -45,7 +45,7 @@ class VetProfileSerializer(serializers.ModelSerializer):
                   "documents", "clinic"]
         read_only_fields = fields
 
-    def get_documents(self, obj):
+    def get_documents(self, obj) -> dict[str, bool]:
         return documents(obj)
 
 
@@ -227,7 +227,7 @@ class AdminVetSerializer(serializers.ModelSerializer):
                   "rejection_reason", "revision_note", "submitted_at", "documents", "created_at"]
         read_only_fields = fields
 
-    def get_documents(self, obj):
+    def get_documents(self, obj) -> dict[str, bool]:
         return documents(obj)
 
 
@@ -235,9 +235,32 @@ class VetListSerializer(serializers.ModelSerializer):
     """Profil publik dokter untuk peternak; `id` = id User (dipakai saat membuat konsultasi)."""
     id = serializers.UUIDField(source="user_id", read_only=True)
     full_name = serializers.CharField(source="user.full_name", read_only=True)
-    fee = fee_field()
+    fee = serializers.SerializerMethodField(help_text="Tarif dokter; kalau kosong memakai tarif global.")
 
     class Meta:
         model = VetProfile
         fields = ["id", "full_name", "specialization", "city", "experience_years", "fee", "clinic"]
         read_only_fields = fields
+
+    def get_fee(self, obj) -> int:
+        return int(obj.fee) if obj.fee is not None else self.context["default_fee"]
+
+
+# --- bentuk respons (dipakai untuk dokumentasi OpenAPI)
+class DetailSerializer(serializers.Serializer):
+    detail = serializers.CharField()
+
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField()
+
+
+class UserActiveSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    is_active = serializers.BooleanField()
+
+
+class AuthResponseSerializer(serializers.Serializer):
+    access = serializers.CharField()
+    refresh = serializers.CharField()
+    user = UserSerializer()

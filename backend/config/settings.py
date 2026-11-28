@@ -48,7 +48,10 @@ INSTALLED_APPS = [
     'corsheaders',
     'django_filters',
 
+    'drf_spectacular',
+
     'accounts',
+    'core',
     'scanning',
     'livestock',
     'activity',
@@ -119,9 +122,19 @@ REST_FRAMEWORK = {
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.OrderingFilter',
     ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'EXCEPTION_HANDLER': 'config.exceptions.api_exception_handler',
     'DEFAULT_THROTTLE_RATES': {'login': '5/min', 'register': '10/hour', 'password': '5/hour'},
 }
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'AniMedix API',
+    'DESCRIPTION': 'Backend Sahabat Ternak: deteksi penyakit ternak, konsultasi dokter hewan, dan komunitas.',
+    'VERSION': '0.1.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
+# dokumentasi hanya dibuka saat pengembangan, kecuali dinyalakan lewat env
+API_DOCS_ENABLED = config('API_DOCS_ENABLED', default=DEBUG, cast=bool)
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),

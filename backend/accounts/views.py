@@ -1,4 +1,6 @@
 import django_filters
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from django.http import FileResponse
 from rest_framework import generics, serializers, status, viewsets
 from rest_framework.exceptions import NotFound
@@ -13,15 +15,20 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from config.exceptions import BadRequest
+from core.models import AppSettings
 
 from .models import User, VetProfile
 from .permissions import IsAdmin, IsDokter, IsPeternak
 from .serializers import (
     AdminVetSerializer,
+    AuthResponseSerializer,
     ChangePasswordSerializer,
+    DetailSerializer,
     LoginSerializer,
+    LogoutSerializer,
     ProfileUpdateSerializer,
     RegisterSerializer,
+    UserActiveSerializer,
     UserSerializer,
     VetListSerializer,
     VetProfileSerializer,
@@ -29,6 +36,7 @@ from .serializers import (
 )
 
 
+@extend_schema(responses={201: AuthResponseSerializer})
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
@@ -46,6 +54,7 @@ class RegisterView(generics.CreateAPIView):
         )
 
 
+@extend_schema(responses=AuthResponseSerializer)
 class LoginView(TokenObtainPairView):
     serializer_class = LoginSerializer
     throttle_classes = [ScopedRateThrottle]
@@ -53,6 +62,7 @@ class LoginView(TokenObtainPairView):
 
 
 class LogoutView(APIView):
+    @extend_schema(request=LogoutSerializer, responses={205: None})
     def post(self, request):
         try:
             RefreshToken(request.data.get("refresh", "")).blacklist()
@@ -65,6 +75,7 @@ class PasswordChangeView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "password"
 
+    @extend_schema(request=ChangePasswordSerializer, responses=DetailSerializer)
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -122,20 +133,24 @@ class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
         vet.save(update_fields=["verification_status", *fields])
         return Response(self.get_serializer(vet).data)
 
+    @extend_schema(request=None, responses=AdminVetSerializer)
     @action(detail=True, methods=["post"])
     def verify(self, request, pk=None):
         return self._transition({"pending"}, "verified", rejection_reason="", revision_note="")
 
+    @extend_schema(request=AdminReasonSerializer, responses=AdminVetSerializer)
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
         reason = self._body(AdminReasonSerializer)["reason"]
         return self._transition({"pending", "revision", "verified"}, "rejected", rejection_reason=reason)
 
+    @extend_schema(request=AdminNoteSerializer, responses=AdminVetSerializer)
     @action(detail=True, methods=["post"], url_path="request-revision")
     def request_revision(self, request, pk=None):
         note = self._body(AdminNoteSerializer)["note"]
         return self._transition({"pending"}, "revision", revision_note=note, rejection_reason="")
 
+    @extend_schema(responses={(200, "application/octet-stream"): OpenApiTypes.BINARY})
     @action(detail=True, methods=["get"], url_path=r"documents/(?P<kind>str|sip|diploma)")
     def document(self, request, pk=None, kind=None):
         f = getattr(self.get_object(), f"{kind}_file")
@@ -154,10 +169,12 @@ class VetVerificationView(APIView):
 
     permission_classes = [IsDokter]
 
+    @extend_schema(responses=VetProfileSerializer)
     def get(self, request):
         profile, _ = VetProfile.objects.get_or_create(user=request.user)
         return Response(VetProfileSerializer(profile).data)
 
+    @extend_schema(request=VetVerificationSerializer, responses=VetProfileSerializer)
     def post(self, request):
         profile, _ = VetProfile.objects.get_or_create(user=request.user)
         if profile.verification_status == "verified":
@@ -180,9 +197,13 @@ class VetListView(generics.ListAPIView):
     permission_classes = [IsPeternak]
     filterset_class = VetListFilter
 
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "default_fee": AppSettings.load().tarif}
+
 
 class AdminUserViewSet(viewsets.GenericViewSet):
     queryset = User.objects.all()
+    serializer_class = UserActiveSerializer
     permission_classes = [IsAdmin]
 
     def _set_active(self, active):
@@ -193,10 +214,12 @@ class AdminUserViewSet(viewsets.GenericViewSet):
         user.save(update_fields=["is_active"])
         return Response({"id": str(user.id), "is_active": user.is_active})
 
+    @extend_schema(request=None)
     @action(detail=True, methods=["post"])
     def suspend(self, request, pk=None):
         return self._set_active(False)
 
+    @extend_schema(request=None)
     @action(detail=True, methods=["post"])
     def activate(self, request, pk=None):
         return self._set_active(True)

@@ -36,6 +36,16 @@ class VetListTests(APITestCase):
         self.assertEqual(r.data["results"][0]["fee"], 50000)  # angka, bukan string
         self.assertEqual(set(r.data["results"][0]), {"id", "full_name", "specialization", "city", "experience_years", "fee", "clinic"})
 
+    def test_fee_falls_back_to_global_tarif(self):
+        from core.models import AppSettings
+
+        AppSettings.objects.update_or_create(pk=1, defaults={"tarif": 25000})
+        self.sapi.vet_profile.fee = None
+        self.sapi.vet_profile.save()
+        self.client.force_authenticate(mk("peternak", "p@x.co"))
+        fees = {v["full_name"]: v["fee"] for v in self.client.get(self.url).data["results"]}
+        self.assertEqual(fees, {"drh. Andi": 25000, "drh. Bela": 50000})
+
     def test_filter_by_specialization(self):
         self.client.force_authenticate(mk("peternak", "p@x.co"))
         r = self.client.get(self.url, {"specialization": "sap"})

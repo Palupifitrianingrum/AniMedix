@@ -19,15 +19,26 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
 from accounts.urls import admin_patterns, auth_patterns, user_patterns, vet_patterns
+from core.urls import admin_patterns as settings_admin_patterns, public_patterns as settings_public_patterns
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include(auth_patterns)),
     path('api/admin/', include(admin_patterns)),
+    path('api/admin/settings/', include(settings_admin_patterns)),
+    path('api/settings/', include(settings_public_patterns)),
     path('api/vets/', include(vet_patterns)),
     path('api/users/', include(user_patterns)),
 ]
+
+if settings.API_DOCS_ENABLED:
+    urlpatterns += [
+        path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+        path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema')),
+    ]
 
 if settings.DEBUG:  # produksi: sajikan media lewat storage/CDN
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
