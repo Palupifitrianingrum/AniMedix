@@ -31,7 +31,7 @@ class PermissionTests(TestCase):
     def test_verified_vet_requires_verified_status(self):
         vet = mk("dokter")
         self.assertFalse(allowed(IsVerifiedVet, vet))  # tanpa profil
-        profile = VetProfile.objects.create(user=vet, license_number="V1")
+        profile = VetProfile.objects.create(user=vet)
         for status, ok in [("pending", False), ("rejected", False), ("verified", True)]:
             profile.verification_status = status
             profile.save()

@@ -1,5 +1,7 @@
 import django_filters
-from rest_framework import generics, status, viewsets
+from django.http import FileResponse
+from rest_framework import generics, serializers, status, viewsets
+from rest_framework.exceptions import NotFound
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -13,8 +15,18 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from config.exceptions import BadRequest
 
 from .models import User, VetProfile
-from .permissions import IsAdmin, IsPeternak
-from .serializers import AdminVetSerializer, ChangePasswordSerializer, LoginSerializer, VetListSerializer, ProfileUpdateSerializer, RegisterSerializer, UserSerializer
+from .permissions import IsAdmin, IsDokter, IsPeternak
+from .serializers import (
+    AdminVetSerializer,
+    ChangePasswordSerializer,
+    LoginSerializer,
+    ProfileUpdateSerializer,
+    RegisterSerializer,
+    UserSerializer,
+    VetListSerializer,
+    VetProfileSerializer,
+    VetVerificationSerializer,
+)
 
 
 class RegisterView(generics.CreateAPIView):
@@ -84,25 +96,76 @@ class VetFilter(django_filters.FilterSet):
     status = django_filters.CharFilter(field_name="verification_status")
 
 
+class AdminReasonSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=1000)
+
+
+class AdminNoteSerializer(serializers.Serializer):
+    note = serializers.CharField(max_length=1000)
+
+
 class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = VetProfile.objects.select_related("user").order_by("created_at")
+    """Antrean verifikasi: hanya dokter yang sudah mengirim berkas."""
+
+    queryset = VetProfile.objects.filter(submitted_at__isnull=False).select_related("user").order_by("submitted_at")
     serializer_class = AdminVetSerializer
     permission_classes = [IsAdmin]
     filterset_class = VetFilter
 
-    def _set(self, new_status):
+    def _transition(self, allowed_from, new_status, **fields):
         vet = self.get_object()
+        if vet.verification_status not in allowed_from:
+            raise BadRequest("Transisi status tidak valid.")
         vet.verification_status = new_status
-        vet.save(update_fields=["verification_status"])
+        for k, v in fields.items():
+            setattr(vet, k, v)
+        vet.save(update_fields=["verification_status", *fields])
         return Response(self.get_serializer(vet).data)
 
     @action(detail=True, methods=["post"])
     def verify(self, request, pk=None):
-        return self._set("verified")
+        return self._transition({"pending"}, "verified", rejection_reason="", revision_note="")
 
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
-        return self._set("rejected")
+        reason = self._body(AdminReasonSerializer)["reason"]
+        return self._transition({"pending", "revision", "verified"}, "rejected", rejection_reason=reason)
+
+    @action(detail=True, methods=["post"], url_path="request-revision")
+    def request_revision(self, request, pk=None):
+        note = self._body(AdminNoteSerializer)["note"]
+        return self._transition({"pending"}, "revision", revision_note=note, rejection_reason="")
+
+    @action(detail=True, methods=["get"], url_path=r"documents/(?P<kind>str|sip|diploma)")
+    def document(self, request, pk=None, kind=None):
+        f = getattr(self.get_object(), f"{kind}_file")
+        if not f:
+            raise NotFound("Berkas belum diunggah.")
+        return FileResponse(f.open("rb"), as_attachment=True)
+
+    def _body(self, serializer_class):
+        s = serializer_class(data=self.request.data)
+        s.is_valid(raise_exception=True)
+        return s.validated_data
+
+
+class VetVerificationView(APIView):
+    """Dokter melihat dan mengirim berkas verifikasinya sendiri."""
+
+    permission_classes = [IsDokter]
+
+    def get(self, request):
+        profile, _ = VetProfile.objects.get_or_create(user=request.user)
+        return Response(VetProfileSerializer(profile).data)
+
+    def post(self, request):
+        profile, _ = VetProfile.objects.get_or_create(user=request.user)
+        if profile.verification_status == "verified":
+            raise BadRequest("Akun sudah terverifikasi.")
+        serializer = VetVerificationSerializer(profile, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(VetProfileSerializer(profile).data)
 
 
 class VetListFilter(django_filters.FilterSet):

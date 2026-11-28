@@ -19,7 +19,7 @@ class VetListTests(APITestCase):
 
     def vet(self, email, name, spec, status):
         u = mk("dokter", email, name)
-        VetProfile.objects.create(user=u, license_number="L", specialization=spec, verification_status=status)
+        VetProfile.objects.create(user=u, specialization=spec, verification_status=status, city="Sleman", fee=50000)
         return u
 
     def test_only_peternak_can_list(self):
@@ -33,7 +33,8 @@ class VetListTests(APITestCase):
         r = self.client.get(self.url)
         self.assertEqual([v["full_name"] for v in r.data["results"]], ["drh. Andi", "drh. Bela"])
         self.assertEqual(r.data["results"][0]["id"], str(self.sapi.id))
-        self.assertEqual(set(r.data["results"][0]), {"id", "full_name", "specialization", "clinic"})
+        self.assertEqual(r.data["results"][0]["fee"], 50000)  # angka, bukan string
+        self.assertEqual(set(r.data["results"][0]), {"id", "full_name", "specialization", "city", "experience_years", "fee", "clinic"})
 
     def test_filter_by_specialization(self):
         self.client.force_authenticate(mk("peternak", "p@x.co"))

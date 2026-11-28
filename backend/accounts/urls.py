@@ -19,4 +19,7 @@ _admin = SimpleRouter()
 _admin.register("vets", views.AdminVetViewSet, basename="admin-vets")
 _admin.register("users", views.AdminUserViewSet, basename="admin-users")
 admin_patterns = _admin.urls
-vet_patterns = [path("", views.VetListView.as_view())]
+vet_patterns = [
+    path("", views.VetListView.as_view()),
+    path("me/verification/", views.VetVerificationView.as_view()),
+]

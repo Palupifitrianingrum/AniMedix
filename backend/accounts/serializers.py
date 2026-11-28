@@ -1,6 +1,7 @@
 from django.contrib.auth.password_validation import validate_password
 from django.core.validators import RegexValidator
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
@@ -16,14 +17,36 @@ phone_validator = RegexValidator(
 )
 
 
-VET_FIELDS = ("specialization", "verification_document_url")
+VET_FIELDS = ("specialization", "city", "experience_years", "fee")
+DOC_KINDS = ("str", "sip", "diploma")
+MAX_DOC_BYTES = 5 * 1024 * 1024
+DOC_MAGIC = {"pdf": (b"%PDF",), "jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",), "png": (b"\x89PNG",)}
+
+
+def fee_field():
+    return serializers.DecimalField(max_digits=10, decimal_places=0, min_value=0, coerce_to_string=False,
+                                    required=False, allow_null=True)
+
+
+def documents(profile):
+    return {k: bool(getattr(profile, f"{k}_file")) for k in DOC_KINDS}
 
 
 class VetProfileSerializer(serializers.ModelSerializer):
+    """Profil dokter milik sendiri (di dalam respons user)."""
+
+    fee = fee_field()
+    documents = serializers.SerializerMethodField()
+
     class Meta:
         model = VetProfile
-        fields = ["license_number", "specialization", "verification_status", "verification_document_url", "clinic"]
-        read_only_fields = ["verification_status", "clinic"]
+        fields = ["str_number", "sip_number", "city", "specialization", "experience_years", "fee",
+                  "verification_status", "rejection_reason", "revision_note", "submitted_at",
+                  "documents", "clinic"]
+        read_only_fields = fields
+
+    def get_documents(self, obj):
+        return documents(obj)
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -85,12 +108,13 @@ class RegisterSerializer(serializers.ModelSerializer):
 class ProfileUpdateSerializer(serializers.ModelSerializer):
     phone = serializers.CharField(required=False, allow_blank=True, validators=[phone_validator])
     specialization = serializers.CharField(required=False, allow_blank=True, max_length=100)
-    verification_document_url = serializers.URLField(required=False, allow_blank=True)
+    city = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    experience_years = serializers.IntegerField(required=False, min_value=0, max_value=80)
+    fee = fee_field()
 
     class Meta:
         model = User
-        fields = ["full_name", "phone", "address", "bio", "avatar", "farm_scale",
-                  "specialization", "verification_document_url"]
+        fields = ["full_name", "phone", "address", "bio", "avatar", "farm_scale", *VET_FIELDS]
         extra_kwargs = {"avatar": {"allow_null": True}}
 
     def validate_avatar(self, f):
@@ -149,23 +173,71 @@ class ChangePasswordSerializer(serializers.Serializer):
         return attrs
 
 
-class AdminVetSerializer(serializers.ModelSerializer):
-    full_name = serializers.CharField(source="user.full_name", read_only=True)
-    email = serializers.EmailField(source="user.email", read_only=True)
+class VetVerificationSerializer(serializers.ModelSerializer):
+    """Pengiriman berkas verifikasi. Parsial boleh, tapi setelah digabung semua isian wajib lengkap."""
+
+    REQUIRED = ("str_number", "sip_number", "str_file", "sip_file", "diploma_file")
 
     class Meta:
         model = VetProfile
-        fields = ["id", "full_name", "email", "license_number", "specialization",
-                  "verification_status", "verification_document_url", "clinic", "created_at"]
+        fields = ["str_number", "sip_number", "str_file", "sip_file", "diploma_file"]
+        extra_kwargs = {f: {"required": False} for f in fields}
+
+    def _check_file(self, f):
+        ext = f.name.rsplit(".", 1)[-1].lower() if "." in f.name else ""
+        if ext not in DOC_MAGIC:
+            raise serializers.ValidationError("Format harus PDF, JPG, atau PNG.")
+        if f.size > MAX_DOC_BYTES:
+            raise serializers.ValidationError("Ukuran berkas maksimal 5 MB.")
+        head = f.read(8)
+        f.seek(0)
+        if not head.startswith(DOC_MAGIC[ext]):
+            raise serializers.ValidationError("Isi berkas tidak sesuai formatnya.")
+        return f
+
+    validate_str_file = validate_sip_file = validate_diploma_file = lambda self, f: self._check_file(f)
+
+    def validate(self, attrs):
+        missing = {f: "Wajib diisi." for f in self.REQUIRED if not (attrs.get(f) or getattr(self.instance, f))}
+        if missing:
+            raise serializers.ValidationError(missing)
+        return attrs
+
+    def update(self, instance, validated):
+        for f in ("str_file", "sip_file", "diploma_file"):
+            if f in validated and getattr(instance, f):
+                getattr(instance, f).delete(save=False)  # buang berkas lama yang diganti
+        instance.verification_status = "pending"
+        instance.submitted_at = timezone.now()
+        instance.rejection_reason = instance.revision_note = ""
+        return super().update(instance, validated)
+
+
+class AdminVetSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(source="user.full_name", read_only=True)
+    email = serializers.EmailField(source="user.email", read_only=True)
+    phone = serializers.CharField(source="user.phone", read_only=True)
+    fee = fee_field()
+    documents = serializers.SerializerMethodField()
+
+    class Meta:
+        model = VetProfile
+        fields = ["id", "full_name", "email", "phone", "str_number", "sip_number", "city",
+                  "specialization", "experience_years", "fee", "verification_status",
+                  "rejection_reason", "revision_note", "submitted_at", "documents", "created_at"]
         read_only_fields = fields
+
+    def get_documents(self, obj):
+        return documents(obj)
 
 
 class VetListSerializer(serializers.ModelSerializer):
     """Profil publik dokter untuk peternak; `id` = id User (dipakai saat membuat konsultasi)."""
     id = serializers.UUIDField(source="user_id", read_only=True)
     full_name = serializers.CharField(source="user.full_name", read_only=True)
+    fee = fee_field()
 
     class Meta:
         model = VetProfile
-        fields = ["id", "full_name", "specialization", "clinic"]
+        fields = ["id", "full_name", "specialization", "city", "experience_years", "fee", "clinic"]
         read_only_fields = fields
