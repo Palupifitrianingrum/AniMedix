@@ -75,7 +75,7 @@ function ChatRoom({ orderId }: { orderId: string }) {
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <section aria-label="Percakapan dengan dokter" className="flex h-[620px] flex-col overflow-hidden rounded-3xl border border-border-hairline bg-white">
+      <section aria-label="Percakapan dengan dokter" className="flex h-[620px] flex-col overflow-hidden rounded-2xl border border-border-hairline bg-white">
         <header className="flex items-center gap-4 border-b border-border-hairline px-6 py-4">
           <Avatar name={doctorName} size="lg" status="online" colorPreset={doctor?.senior ? "olive" : "neutral"} />
           <div className="min-w-0 flex-1">
@@ -94,7 +94,7 @@ function ChatRoom({ orderId }: { orderId: string }) {
             <div
               key={m.id}
               className={cn(
-                "max-w-[75%] rounded-3xl px-5 py-3",
+                "max-w-[75%] rounded-2xl px-5 py-3",
                 m.from === "user" ? "self-end rounded-br-md bg-teal-base text-white" : "self-start rounded-bl-md border border-border-hairline bg-white text-teal-dark"
               )}
             >
@@ -120,7 +120,7 @@ function ChatRoom({ orderId }: { orderId: string }) {
               placeholder="Ketik pesan Anda di sini…"
               autoComplete="off"
               aria-label="Pesan"
-              className="h-12 flex-1 rounded-2xl bg-input-bg px-5 text-base text-teal-dark shadow-inner placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-accent"
+              className="h-11 flex-1 rounded-xl bg-white border border-slate-200/90 px-4 text-sm text-teal-dark shadow-2xs placeholder:text-slate-400 focus:border-teal-accent focus:outline-none focus:ring-3 focus:ring-teal-accent/15"
             />
             <Button type="submit" variant="teal" shape="rounded" aria-label="Kirim pesan" className="h-12 px-5">
               <SendHorizontal className="h-5 w-5" />
@@ -129,7 +129,7 @@ function ChatRoom({ orderId }: { orderId: string }) {
         )}
       </section>
 
-      <aside className="flex flex-col gap-4 rounded-3xl border border-border-hairline bg-white p-6">
+      <aside className="flex flex-col gap-4 rounded-2xl border border-border-hairline bg-white p-6">
         <h3 className="font-display text-2xl text-teal-dark">Info konsultasi</h3>
         <Badge variant="success" className="self-start">
           <CheckCircle2 className="h-3.5 w-3.5" /> Pembayaran terverifikasi
@@ -179,7 +179,7 @@ export default function ChatDokterPage() {
       {orderId === chatId && paymentStatus === "paid" ? (
         <ChatRoom orderId={chatId} />
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border-hairline bg-surface-bg px-6 py-16 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border-hairline bg-surface-bg px-6 py-16 text-center">
           <h1 className="font-display text-3xl text-teal-dark">Pembayaran diperlukan</h1>
           <p className="text-slate-500">Pilih dokter dan selesaikan pembayaran sebelum membuka chat.</p>
           <Link href="/dokter" className="mt-2 rounded-2xl bg-olive-base px-6 py-3 font-bold text-white hover:bg-olive-dark">

@@ -73,13 +73,13 @@ export default function ArchivePage() {
       </div>
 
       {/* Main Container Card Sesuai Wireframe */}
-      <div className="bg-surface-card border border-border-hairline rounded-3xl p-6 sm:p-10 shadow-[0_4px_24px_-2px_rgba(19,53,57,0.06)] flex flex-col gap-4">
+      <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-col gap-4">
         {archiveSections.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setActiveModal(item.id)}
-            className="group w-full flex items-center justify-between p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-[#f9faf7]/50 hover:bg-white hover:border-teal-accent/60 hover:shadow-md transition-all duration-200 text-left cursor-pointer"
+            className="group w-full flex items-center justify-between p-5 sm:p-6 rounded-2xl sm:rounded-2xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-teal-accent/60 hover:shadow-md transition-all duration-200 text-left cursor-pointer"
           >
             <div className="flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-2xl bg-white border border-slate-100 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">

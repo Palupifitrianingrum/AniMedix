@@ -119,7 +119,7 @@ export default function HasilScanPage() {
         {/* Left Column (5 cols): Citra Hasil Scan & Metrik AI */}
         <div className="lg:col-span-5 flex flex-col gap-6">
           {/* Card Gambar dengan Bounding Box Reticle */}
-          <div className="relative rounded-3xl overflow-hidden bg-black border border-slate-200 shadow-md group">
+          <div className="relative rounded-2xl overflow-hidden bg-black border border-slate-200 shadow-md group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imageUrl}
@@ -171,83 +171,88 @@ export default function HasilScanPage() {
           </div>
         </div>
 
-        {/* Right Column (7 cols): Hasil Diagnosis Lengkap & Rekomendasi */}
+        {/* Right Column (7 cols): Unified Clinical Diagnostic Report Sheet */}
         <div className="lg:col-span-7 flex flex-col gap-6">
-          {/* Card Diagnosis Utama */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-border-hairline shadow-xs flex flex-col gap-4">
-            <div>
-              <div className="flex items-center gap-3">
-                <h2 className="font-display text-2xl sm:text-3xl text-teal-dark tracking-tight">
+          <div className="bg-white border border-slate-200/90 rounded-2xl divide-y divide-slate-200/80 shadow-2xs overflow-hidden">
+            {/* Diagnosis Utama */}
+            <div className="p-6 sm:p-7 flex flex-col gap-3">
+              <div>
+                <span className="font-mono text-[11px] uppercase tracking-wider text-teal-base font-semibold">
+                  Clinical Impression
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-teal-dark tracking-tight mt-0.5">
                   {diagnosis.diseaseName}
                 </h2>
+                <p className="text-sm font-serif italic text-teal-base mt-0.5">
+                  {diagnosis.scientificName}
+                </p>
               </div>
-              <p className="text-sm font-serif italic text-teal-base mt-0.5">
-                {diagnosis.scientificName}
+
+              <p className="font-body text-sm sm:text-[15px] text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                {diagnosis.summary}
               </p>
             </div>
 
-            <p className="font-body text-sm sm:text-base text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
-              {diagnosis.summary}
-            </p>
-          </div>
+            {/* Gejala yang Terdeteksi */}
+            <div className="p-6 sm:p-7 flex flex-col gap-3.5">
+              <h3 className="font-display font-bold text-lg text-teal-dark flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-teal-base" />
+                <span>Karakteristik &amp; Gejala Klinis Terdeteksi</span>
+              </h3>
 
-          {/* Gejala yang Terdeteksi */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-border-hairline shadow-xs flex flex-col gap-4">
-            <h3 className="font-display text-xl text-teal-dark flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-teal-base" />
-              <span>Karakteristik & Gejala Klinis Terdeteksi</span>
-            </h3>
-
-            <div className="space-y-2.5">
-              {diagnosis.detectedSymptoms.map((symptom, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-sm text-slate-700"
-                >
-                  <span className="w-5 h-5 rounded-full bg-teal-tint text-teal-base flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">
-                    {idx + 1}
-                  </span>
-                  <span>{symptom}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Rekomendasi Pertolongan Pertama (PENTING) */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-olive-base/30 shadow-xs flex flex-col gap-4">
-            <h3 className="font-display text-xl text-olive-dark flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-olive-base" />
-              <span>Rekomendasi Pertolongan Pertama Darurat</span>
-            </h3>
-
-            <div className="space-y-3">
-              {diagnosis.firstAidActions.map((action, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-3 text-sm text-slate-700"
-                >
-                  <span className="w-2 h-2 rounded-full bg-olive-base mt-2 shrink-0" />
-                  <span className="leading-relaxed">{action}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Peringatan Khusus / Biosafety */}
-          {diagnosis.treatmentWarnings.length > 0 && (
-            <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
-              <div className="space-y-1">
-                <strong className="block font-bold text-amber-900">Peringatan Biosafety:</strong>
-                {diagnosis.treatmentWarnings.map((warn, i) => (
-                  <p key={i} className="leading-relaxed">{warn}</p>
+              <div className="space-y-2">
+                {diagnosis.detectedSymptoms.map((symptom, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-start gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-sm text-slate-700"
+                  >
+                    <span className="font-mono text-xs font-semibold text-teal-base mt-0.5 shrink-0 tabular-nums">
+                      0{idx + 1}
+                    </span>
+                    <span>{symptom}</span>
+                  </div>
                 ))}
               </div>
             </div>
-          )}
+
+            {/* Rekomendasi Pertolongan Pertama */}
+            <div className="p-6 sm:p-7 flex flex-col gap-3.5 bg-olive-wash/35">
+              <h3 className="font-display font-bold text-lg text-olive-dark flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-olive-base" />
+                <span>Protokol Pertolongan Pertama</span>
+              </h3>
+
+              <div className="space-y-2.5">
+                {diagnosis.firstAidActions.map((action, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-start gap-3 text-sm text-slate-700"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-olive-base mt-2 shrink-0" />
+                    <span className="leading-relaxed">{action}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Peringatan Biosafety */}
+            {diagnosis.treatmentWarnings.length > 0 && (
+              <div className="p-6 bg-amber-50/90 text-amber-900 text-xs sm:text-sm flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
+                <div className="space-y-1">
+                  <strong className="block font-semibold text-amber-900">
+                    Peringatan Biosafety
+                  </strong>
+                  {diagnosis.treatmentWarnings.map((warn, i) => (
+                    <p key={i} className="leading-relaxed">{warn}</p>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Rekomendasi Dokter & Tombol CTA Lanjutan */}
-          <div className="p-6 rounded-3xl bg-gradient-to-r from-[#17383c] to-[#1e4e54] border border-teal-accent/30 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-md text-white">
+          <div className="p-6 rounded-2xl bg-teal-dark border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-5 text-white">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-teal-accent/20 text-teal-accent flex items-center justify-center shrink-0 border border-teal-accent/30">
                 <Stethoscope className="w-6 h-6" />

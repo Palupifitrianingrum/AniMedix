@@ -149,7 +149,7 @@ export default function SettingsPage() {
   return (
     <div className="w-full">
       {/* Main Settings Card sesuai Wireframe */}
-      <div className="bg-surface-card border border-border-hairline rounded-3xl p-6 sm:p-10 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)]">
+      <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)]">
         {/* Title */}
         <h1 className="font-display text-4xl sm:text-5xl text-teal-dark tracking-tight mb-8">
           Settings
@@ -162,7 +162,7 @@ export default function SettingsPage() {
               key={item.id}
               type="button"
               onClick={() => setActiveModal(item.id)}
-              className="group w-full flex items-center justify-between p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-[#f9faf7]/50 hover:bg-white hover:border-teal-accent/60 hover:shadow-md transition-all duration-200 text-left cursor-pointer"
+              className="group w-full flex items-center justify-between p-5 sm:p-6 rounded-2xl sm:rounded-2xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-teal-accent/60 hover:shadow-md transition-all duration-200 text-left cursor-pointer"
             >
               <div className="flex flex-col gap-1 pr-4">
                 <span className="font-display text-lg sm:text-xl text-teal-dark group-hover:text-teal-base transition-colors">

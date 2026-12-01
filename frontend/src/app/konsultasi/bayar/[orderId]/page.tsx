@@ -68,9 +68,9 @@ export default function PembayaranPage() {
     <>
       <BackButton fallbackUrl="/dokter" className="mb-6" />
 
-      <section className="grid grid-cols-1 overflow-hidden rounded-[28px] border border-border-hairline bg-white lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <section className="grid grid-cols-1 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         {/* Ringkasan dokter */}
-        <div className="flex flex-col items-center border-b border-border-hairline p-8 text-center lg:border-b-0 lg:border-r lg:p-10">
+        <div className="flex flex-col items-center border-b border-slate-200/80 bg-slate-50/60 p-8 text-center lg:border-b-0 lg:border-r lg:p-10">
           <Avatar name={doctor.name} size="2xl" colorPreset={doctor.senior ? "olive" : "neutral"} className="mb-6 h-36 w-36 text-4xl" />
           <h2 className="mb-1.5 font-display text-2xl leading-snug text-teal-dark">{doctor.name}</h2>
           <p className="mb-7 font-bold text-teal-base">{doctor.specialization}</p>

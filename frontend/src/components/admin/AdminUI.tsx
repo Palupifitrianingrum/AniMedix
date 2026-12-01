@@ -62,7 +62,7 @@ export function StatTile({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border-hairline bg-white px-5 py-4 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r",
+        "relative overflow-hidden rounded-2xl border border-border-hairline bg-white px-5 py-4 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r",
         BAR[tone]
       )}
     >
@@ -92,7 +92,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <article className={cn("rounded-3xl border border-border-hairline bg-white p-5 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] sm:p-6", className)}>
+    <article className={cn("rounded-2xl border border-border-hairline bg-white p-5 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] sm:p-6", className)}>
       {(title || action) && (
         <header className="mb-4 flex items-start justify-between gap-3">
           <div>

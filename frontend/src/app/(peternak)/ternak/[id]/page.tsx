@@ -14,6 +14,7 @@ import {
   Activity,
   CheckCircle2,
   Plus,
+  PawPrint,
 } from "lucide-react";
 import { Button, Modal, StatusModal } from "@/components/ui";
 
@@ -60,12 +61,12 @@ export default function AnimalDetailPage() {
       </div>
 
       {/* Main Detail Container Card Sesuai Wireframe */}
-      <div className="bg-surface-card border border-border-hairline rounded-3xl p-6 sm:p-10 shadow-[0_4px_24px_-2px_rgba(19,53,57,0.06)] flex flex-col gap-8">
+      <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-col gap-8">
         {/* Big Animal Pic Hero Box Sesuai Wireframe */}
-        <div className="relative w-full rounded-3xl bg-gradient-to-br from-[#ebf5ea] via-[#e5f2e0] to-[#d6ebcf] border border-[#d2e8cb] p-8 sm:p-12 flex flex-col items-center justify-center text-center overflow-hidden">
+        <div className="relative w-full rounded-2xl bg-gradient-to-br from-[#ebf5ea] via-[#e5f2e0] to-[#d6ebcf] border border-[#d2e8cb] p-8 sm:p-12 flex flex-col items-center justify-center text-center overflow-hidden">
           {/* Paw Icon Box di Tengah Sesuai Wireframe */}
-          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/95 border border-[#cbe4c4] shadow-md flex items-center justify-center text-[#2f7560] mb-3">
-            <span className="text-4xl sm:text-5xl">🐾</span>
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-teal-base mb-3">
+            <PawPrint className="w-10 h-10 stroke-[1.8]" aria-hidden="true" />
           </div>
 
           <h3 className="font-display text-2xl sm:text-3xl text-teal-dark">
@@ -89,7 +90,7 @@ export default function AnimalDetailPage() {
         {/* 3 Grid Box Metadata Ternak Sesuai Wireframe */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {/* Box 1: NAME / CODE */}
-          <div className="p-5 sm:p-6 rounded-3xl border border-slate-200/90 bg-[#f9faf7]/60 flex flex-col gap-2">
+          <div className="p-5 sm:p-6 rounded-2xl border border-slate-200/90 bg-slate-50/70 flex flex-col gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-body">
               NAME / CODE
             </span>
@@ -105,7 +106,7 @@ export default function AnimalDetailPage() {
           </div>
 
           {/* Box 2: JENIS */}
-          <div className="p-5 sm:p-6 rounded-3xl border border-slate-200/90 bg-[#f9faf7]/60 flex flex-col gap-2">
+          <div className="p-5 sm:p-6 rounded-2xl border border-slate-200/90 bg-slate-50/70 flex flex-col gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-body">
               JENIS
             </span>
@@ -121,7 +122,7 @@ export default function AnimalDetailPage() {
           </div>
 
           {/* Box 3: USIA */}
-          <div className="p-5 sm:p-6 rounded-3xl border border-slate-200/90 bg-[#f9faf7]/60 flex flex-col gap-2">
+          <div className="p-5 sm:p-6 rounded-2xl border border-slate-200/90 bg-slate-50/70 flex flex-col gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-body">
               USIA
             </span>
@@ -146,7 +147,7 @@ export default function AnimalDetailPage() {
 
           <div className="flex flex-col gap-3.5">
             {/* Record Item 1: Vaksinasi Lengkap PMK & Antraks */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white hover:border-teal-accent/50 transition-all gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-2xl border border-slate-200/90 bg-white hover:border-teal-accent/50 transition-all gap-4">
               <div className="flex items-start gap-4">
                 <div className="w-11 h-11 rounded-2xl bg-teal-tint text-teal-dark flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-6 h-6 stroke-[2]" />
@@ -172,7 +173,7 @@ export default function AnimalDetailPage() {
             </div>
 
             {/* Record Item 2: Konsultasi Diare Ringan */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white hover:border-teal-accent/50 transition-all gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-2xl border border-slate-200/90 bg-white hover:border-teal-accent/50 transition-all gap-4">
               <div className="flex items-start gap-4">
                 <div className="w-11 h-11 rounded-2xl bg-olive-wash text-olive-dark flex items-center justify-center shrink-0">
                   <Stethoscope className="w-6 h-6 stroke-[2]" />
@@ -213,7 +214,7 @@ export default function AnimalDetailPage() {
           Pilih foto fisik terbaru untuk memperbarui rekam visual hewan ternak {animal.name}.
         </p>
 
-        <div className="p-8 border-2 border-dashed border-slate-200 rounded-3xl text-center bg-slate-50/70 hover:bg-slate-50 transition-colors flex flex-col items-center gap-3 cursor-pointer">
+        <div className="p-8 border-2 border-dashed border-slate-200 rounded-2xl text-center bg-slate-50/70 hover:bg-slate-50 transition-colors flex flex-col items-center gap-3 cursor-pointer">
           <Camera className="w-8 h-8 text-slate-400" />
           <div>
             <p className="text-xs font-bold text-teal-dark font-body">

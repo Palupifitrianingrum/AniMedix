@@ -79,7 +79,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Main Profile Card (Sesuai Wireframe Profile.png) */}
-      <div className="bg-surface-card border border-border-hairline rounded-3xl p-6 sm:p-10 lg:p-12 shadow-[0_4px_24px_-2px_rgba(19,53,57,0.06)] flex flex-col">
+      <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-10 lg:p-12 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-col">
         {/* Top Section: Farmer Info + Big Avatar */}
         <div className="flex flex-col-reverse lg:flex-row items-center lg:items-start justify-between gap-8 lg:gap-12">
           {/* Left: Detail Profile Info */}

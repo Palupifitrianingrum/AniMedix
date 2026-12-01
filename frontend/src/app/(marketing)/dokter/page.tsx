@@ -70,7 +70,7 @@ export default function TanyaDokterPage() {
       <form
         aria-label="Filter dokter"
         onSubmit={(e) => e.preventDefault()}
-        className="mb-6 grid grid-cols-1 items-end gap-4 rounded-3xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
       >
         <label className="flex flex-col gap-2 text-sm font-bold text-slate-600">
           Spesialisasi
@@ -108,7 +108,7 @@ export default function TanyaDokterPage() {
             ]}
           />
         </label>
-        <Button type="submit" variant="teal" shape="rounded" className="h-13" leftIcon={<Search className="h-4 w-4" />}>
+        <Button type="submit" variant="teal" shape="rounded" className="h-11" leftIcon={<Search className="h-4 w-4" />}>
           Cari Dokter
         </Button>
       </form>
@@ -136,7 +136,7 @@ export default function TanyaDokterPage() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
           <SearchX className="h-10 w-10 text-slate-400" aria-hidden="true" />
           <h3 className="font-display text-2xl text-teal-dark">Belum ada dokter yang cocok</h3>
           <p className="text-slate-500">Coba ubah spesialisasi, jenis hewan, atau bagian tubuh.</p>

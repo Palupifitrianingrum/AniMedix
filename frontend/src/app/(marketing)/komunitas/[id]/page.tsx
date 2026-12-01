@@ -31,7 +31,7 @@ export default function DetailDiskusiPage() {
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
         <div className="h-12 w-40 animate-pulse rounded-2xl bg-slate-100" />
-        <div className="h-40 animate-pulse rounded-3xl bg-slate-100" />
+        <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />
       </div>
     );
   }
@@ -67,7 +67,7 @@ export default function DetailDiskusiPage() {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex flex-col gap-5">
           {/* Pertanyaan utama */}
-          <article className="flex gap-4 rounded-3xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)]">
+          <article className="flex gap-4 rounded-2xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)]">
             <Avatar name={post.authorInitials} size="lg" colorPreset="neutral" className="rounded-2xl" />
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -99,7 +99,7 @@ export default function DetailDiskusiPage() {
                     <li
                       key={c.id}
                       className={
-                        "flex gap-3.5 rounded-3xl border p-5 " +
+                        "flex gap-3.5 rounded-2xl border p-5 " +
                         (isVet ? "border-teal-accent/30 bg-teal-tint/60" : "border-border-hairline bg-white")
                       }
                     >
@@ -122,7 +122,7 @@ export default function DetailDiskusiPage() {
                 })}
               </ul>
             ) : (
-              <div className="flex flex-col items-center gap-2 rounded-3xl border border-dashed border-border-hairline bg-surface-bg px-6 py-10 text-center">
+              <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border-hairline bg-surface-bg px-6 py-10 text-center">
                 <MessageCircle className="h-9 w-9 text-slate-400" aria-hidden="true" />
                 <h3 className="font-display text-xl text-teal-dark">Belum ada komentar</h3>
                 <p className="text-slate-500">Bagikan pengalamanmu untuk membantu peternak ini.</p>
@@ -134,7 +134,7 @@ export default function DetailDiskusiPage() {
           {/* Form komentar */}
           <form
             onSubmit={submit}
-            className="flex flex-col gap-3 rounded-3xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)]"
+            className="flex flex-col gap-3 rounded-2xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)]"
           >
             <label className="flex flex-col gap-2 text-sm font-bold text-slate-600">
               Tulis komentar
@@ -145,7 +145,7 @@ export default function DetailDiskusiPage() {
                 required
                 rows={3}
                 placeholder="Bagikan saran atau pengalamanmu..."
-                className="w-full resize-y rounded-2xl bg-input-bg px-5 py-4 font-body text-base font-normal text-teal-dark shadow-inner placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-accent"
+                className="w-full resize-y rounded-xl bg-white border border-slate-200/90 px-4 py-3 font-body text-sm sm:text-[15px] text-teal-dark shadow-2xs placeholder:text-slate-400 focus:border-teal-accent focus:outline-none focus:ring-3 focus:ring-teal-accent/15"
               />
             </label>
             <div className="flex items-center justify-between gap-3">
@@ -158,7 +158,7 @@ export default function DetailDiskusiPage() {
         </div>
 
         {/* Sidebar */}
-        <aside className="flex flex-col gap-5 rounded-3xl border border-border-hairline bg-white p-6 lg:sticky lg:top-32">
+        <aside className="flex flex-col gap-5 rounded-2xl border border-border-hairline bg-white p-6 lg:sticky lg:top-32">
           <div>
             <h3 className="mb-3 font-display text-2xl text-teal-dark">Diskusi Lainnya</h3>
             <ul className="flex flex-col">

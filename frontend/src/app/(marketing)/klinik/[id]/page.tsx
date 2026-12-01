@@ -42,7 +42,7 @@ export default function DetailKlinikPage() {
       <section className="grid grid-cols-1 overflow-hidden rounded-[28px] border border-border-hairline bg-white lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {/* Info klinik */}
         <div className="flex flex-col gap-4 border-b border-border-hairline p-7 lg:border-b-0 lg:border-r">
-          <div className="flex aspect-[4/3] items-center justify-center rounded-3xl bg-[#d9d9d9] text-slate-500">
+          <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-slate-100 border border-slate-200 text-slate-500">
             <Building2 className="h-20 w-20 stroke-[1.4]" aria-hidden="true" />
           </div>
           <Badge variant={clinic.isOpen ? "success" : "danger"} size="sm" className="self-start">
@@ -72,7 +72,7 @@ export default function DetailKlinikPage() {
             src={mapsEmbedUrl(clinic)}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            className="h-80 w-full rounded-3xl border border-border-hairline bg-slate-100"
+            className="h-80 w-full rounded-2xl border border-border-hairline bg-slate-100"
           />
           <a
             href={mapsSearchUrl(clinic)}

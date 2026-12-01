@@ -6,7 +6,7 @@ import { ToastHost, ConfirmHost } from "@/components/ui";
    Dipakai: /dokter, /klinik, /klinik/[id], /komunitas, /komunitas/[id], /blog, /blog/[slug] */
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col bg-white text-teal-dark font-body selection:bg-teal-accent selection:text-white">
+    <div className="min-h-screen flex flex-col bg-surface-bg text-teal-dark font-body">
       <Navbar />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-8 sm:px-6 lg:px-8">{children}</main>
       <Footer />

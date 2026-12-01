@@ -43,7 +43,7 @@ export default function KomunitasPage() {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex flex-col gap-4">
           {/* Composer */}
-          <form onSubmit={submit} className="flex flex-col gap-4 rounded-3xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)]">
+          <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)]">
             <label className="flex flex-col gap-2 text-sm font-bold text-slate-600">
               Mulai diskusi
               <textarea
@@ -53,7 +53,7 @@ export default function KomunitasPage() {
                 required
                 rows={3}
                 placeholder="Apa yang ingin kamu tanyakan atau bagikan?"
-                className="w-full resize-y rounded-2xl bg-input-bg px-5 py-4 font-body text-base font-normal text-teal-dark shadow-inner placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-accent"
+                className="w-full resize-y rounded-xl bg-white border border-slate-200/90 px-4 py-3 font-body text-sm sm:text-[15px] text-teal-dark shadow-2xs placeholder:text-slate-400 focus:border-teal-accent focus:outline-none focus:ring-3 focus:ring-teal-accent/15"
               />
             </label>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -65,7 +65,7 @@ export default function KomunitasPage() {
                   options={[{ value: "", label: "Tanpa topik" }, ...COMMUNITY_TAGS]}
                 />
               </label>
-              <Button type="submit" variant="teal" shape="rounded" className="h-13">
+              <Button type="submit" variant="teal" shape="rounded" className="h-11">
                 Kirim diskusi
               </Button>
             </div>
@@ -79,9 +79,9 @@ export default function KomunitasPage() {
                 key={p.id}
                 href={`/komunitas/${p.id}`}
                 aria-label={`Buka diskusi dari ${p.authorName}: ${p.text}`}
-                className="group block rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent focus-visible:ring-offset-2"
+                className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent focus-visible:ring-offset-2"
               >
-                <article className="flex gap-4 rounded-3xl border border-border-hairline bg-white p-6 transition-all group-hover:border-teal-accent/50 group-hover:shadow-[0_8px_24px_-8px_rgba(19,53,57,0.15)]">
+                <article className="flex gap-4 rounded-2xl border border-border-hairline bg-white p-6 transition-all group-hover:border-teal-accent/50 group-hover:shadow-[0_8px_24px_-8px_rgba(19,53,57,0.15)]">
                   <Avatar name={p.authorInitials} size="lg" colorPreset="neutral" className="rounded-2xl" />
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -106,7 +106,7 @@ export default function KomunitasPage() {
           })}
 
           {mounted && !visible.length && (
-            <div className="flex flex-col items-center gap-2 rounded-3xl border border-dashed border-border-hairline bg-surface-bg px-6 py-12 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border-hairline bg-surface-bg px-6 py-12 text-center">
               <MessagesSquare className="h-10 w-10 text-slate-400" aria-hidden="true" />
               <h3 className="font-display text-2xl text-teal-dark">Belum ada diskusi di topik ini</h3>
               <p className="text-slate-500">Jadilah yang pertama bertanya.</p>
@@ -115,7 +115,7 @@ export default function KomunitasPage() {
         </div>
 
         {/* Sidebar topik */}
-        <aside className="flex flex-col gap-5 rounded-3xl border border-border-hairline bg-white p-6 lg:sticky lg:top-32">
+        <aside className="flex flex-col gap-5 rounded-2xl border border-border-hairline bg-white p-6 lg:sticky lg:top-32">
           <div>
             <h3 className="mb-3 font-display text-2xl text-teal-dark">Topik Populer</h3>
             <div className="flex flex-wrap gap-2">

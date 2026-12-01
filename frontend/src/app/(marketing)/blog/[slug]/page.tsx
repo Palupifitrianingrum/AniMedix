@@ -80,7 +80,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
 
         <div
           className={cn(
-            "my-8 flex h-48 items-center justify-center rounded-3xl bg-gradient-to-br sm:h-60",
+            "my-8 flex h-48 items-center justify-center rounded-2xl bg-gradient-to-br sm:h-60",
             article.gradient
           )}
         >
@@ -110,7 +110,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Link
             href="/dokter"
-            className="group flex items-center gap-4 rounded-3xl border border-border-hairline bg-white p-5 transition-shadow hover:shadow-md"
+            className="group flex items-center gap-4 rounded-2xl border border-border-hairline bg-white p-5 transition-shadow hover:shadow-md"
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-teal-accent/30 bg-teal-tint text-teal-base">
               <Stethoscope className="h-6 w-6" aria-hidden="true" />
@@ -123,7 +123,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           </Link>
           <Link
             href="/komunitas"
-            className="group flex items-center gap-4 rounded-3xl border border-border-hairline bg-white p-5 transition-shadow hover:shadow-md"
+            className="group flex items-center gap-4 rounded-2xl border border-border-hairline bg-white p-5 transition-shadow hover:shadow-md"
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#fed7aa] bg-[#fff7ed] text-[#ea580c]">
               <MessagesSquare className="h-6 w-6" aria-hidden="true" />

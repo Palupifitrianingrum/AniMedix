@@ -15,6 +15,7 @@ import {
   Search,
   Bell,
   Loader2,
+  PawPrint,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
@@ -58,10 +59,12 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
         )}
       >
         <Link href="/admin" className="mb-6 flex items-center gap-3 px-2" onClick={onClose}>
-          <span className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-[#2f9e8f] to-[#7ea34a] shadow-lg" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-accent/15 border border-teal-accent/30 text-teal-accent">
+            <PawPrint className="w-5 h-5" aria-hidden="true" />
+          </span>
           <span>
-            <strong className="block font-display text-xl leading-none text-white">AniMedix</strong>
-            <small className="text-[11px] tracking-wide text-[#8fb7b4]">Portal admin</small>
+            <strong className="block font-display text-lg font-bold leading-none text-white">AniMedix</strong>
+            <small className="text-[11px] tracking-wide text-slate-400">Portal Admin</small>
           </span>
         </Link>
 

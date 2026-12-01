@@ -100,13 +100,13 @@ export default function HelpPage() {
       </div>
 
       {/* Main Container Card Sesuai Wireframe */}
-      <div className="bg-surface-card border border-border-hairline rounded-3xl p-6 sm:p-10 shadow-[0_4px_24px_-2px_rgba(19,53,57,0.06)] flex flex-col gap-4">
+      <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-col gap-4">
         {filteredFaqs.map((faq) => {
           const isOpen = openIds.includes(faq.id);
           return (
             <div
               key={faq.id}
-              className="rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-[#f9faf7]/50 hover:bg-white hover:border-teal-accent/50 transition-all duration-200 overflow-hidden"
+              className="rounded-2xl sm:rounded-2xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-teal-accent/50 transition-all duration-200 overflow-hidden"
             >
               <button
                 type="button"
@@ -136,7 +136,7 @@ export default function HelpPage() {
       </div>
 
       {/* Customer Care Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#173e35] to-[#2d6948] p-6 sm:p-8 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-lg">
+      <div className="rounded-2xl bg-gradient-to-r from-[#173e35] to-[#2d6948] p-6 sm:p-8 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-lg">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-xs flex items-center justify-center text-white shrink-0">
             <PhoneCall className="w-6 h-6 stroke-[2]" />

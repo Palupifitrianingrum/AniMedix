@@ -272,7 +272,7 @@ export default function ScanPage() {
           MODE 1: KAMERA FOTO LANGSUNG (Scan Foto Langsung.png)
          ======================================================== */}
       {mode === "camera" && (
-        <div className="relative w-full flex-1 min-h-[460px] sm:min-h-[540px] rounded-3xl overflow-hidden bg-[#0a111a] border border-white/15 shadow-2xl flex items-center justify-center">
+        <div className="relative w-full flex-1 min-h-[460px] sm:min-h-[540px] rounded-2xl overflow-hidden bg-[#0a111a] border border-white/15 shadow-2xl flex items-center justify-center">
           {/* Flash Effect Overlay */}
           {flashOn && (
             <div className="absolute inset-0 bg-white/20 pointer-events-none z-30 transition-opacity" />
@@ -355,10 +355,10 @@ export default function ScanPage() {
               {/* Center Target Box: Reticle Scan (Sesuai Wireframe Scan Foto Langsung.png) */}
               <div className="z-10 pointer-events-none flex flex-col items-center justify-center w-[280px] h-[280px] sm:w-[340px] sm:h-[340px] relative">
                 {/* 4 Corner L-Shapes Reticle */}
-                <div className="absolute -top-1 -left-1 w-8 h-8 border-t-3 border-l-3 border-[#21abb8] rounded-tl-lg" />
-                <div className="absolute -top-1 -right-1 w-8 h-8 border-t-3 border-r-3 border-[#21abb8] rounded-tr-lg" />
-                <div className="absolute -bottom-1 -left-1 w-8 h-8 border-b-3 border-l-3 border-[#21abb8] rounded-bl-lg" />
-                <div className="absolute -bottom-1 -right-1 w-8 h-8 border-b-3 border-r-3 border-[#21abb8] rounded-br-lg" />
+                <div className="absolute -top-1 -left-1 w-8 h-8 border-t-2 border-l-2 border-[#21abb8] rounded-tl-lg" />
+                <div className="absolute -top-1 -right-1 w-8 h-8 border-t-2 border-r-2 border-[#21abb8] rounded-tr-lg" />
+                <div className="absolute -bottom-1 -left-1 w-8 h-8 border-b-2 border-l-2 border-[#21abb8] rounded-bl-lg" />
+                <div className="absolute -bottom-1 -right-1 w-8 h-8 border-b-2 border-r-2 border-[#21abb8] rounded-br-lg" />
 
                 {/* Inner Outline with subtle pulse */}
                 <div className="w-full h-full border border-[#21abb8]/40 rounded-2xl flex items-center justify-center">
@@ -413,7 +413,7 @@ export default function ScanPage() {
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
-            className={`w-full flex-1 min-h-[380px] sm:min-h-[440px] rounded-3xl border-2 border-dashed transition-all flex flex-col items-center justify-center p-8 sm:p-12 text-center relative ${
+            className={`w-full flex-1 min-h-[380px] sm:min-h-[440px] rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center p-8 sm:p-12 text-center relative ${
               isDragging
                 ? "border-teal-accent bg-teal-tint/30"
                 : "border-slate-300 bg-white hover:border-teal-base shadow-xs"
@@ -517,7 +517,7 @@ export default function ScanPage() {
          ======================================================== */}
       {isAnalyzing && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-[#132225] border border-teal-accent/40 rounded-3xl p-8 shadow-2xl flex flex-col items-center">
+          <div className="w-full max-w-md bg-[#132225] border border-teal-accent/40 rounded-2xl p-8 shadow-2xl flex flex-col items-center">
             {/* Pulsing Radar Circle */}
             <div className="relative w-28 h-28 mb-6 flex items-center justify-center">
               <div className="absolute inset-0 rounded-full bg-teal-accent/20 animate-ping" />

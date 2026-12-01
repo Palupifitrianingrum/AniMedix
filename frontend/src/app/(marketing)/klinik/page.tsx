@@ -45,7 +45,7 @@ export default function KlinikPage() {
             e.preventDefault();
             setApplied({ district, village });
           }}
-          className="flex flex-col gap-4 rounded-3xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] lg:sticky lg:top-32"
+          className="flex flex-col gap-4 rounded-2xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] lg:sticky lg:top-32"
         >
           <h2 className="flex items-center gap-2.5 border-b border-border-hairline pb-4 font-display text-2xl text-teal-dark">
             <SlidersHorizontal className="h-5 w-5 text-teal-base" aria-hidden="true" />
@@ -97,12 +97,12 @@ export default function KlinikPage() {
                   }}
                   mapNavUrl={mapsSearchUrl(c)}
                   detailHref={`/klinik/${c.id}`}
-                  className="border-2 border-[#77e0e4]"
+                  
                 />
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
               <MapPinOff className="h-10 w-10 text-slate-400" aria-hidden="true" />
               <h3 className="font-display text-2xl text-teal-dark">Belum ada klinik di wilayah ini</h3>
               <p className="text-slate-500">Coba kabupaten/kota lain atau kosongkan kecamatan dan kelurahan.</p>

@@ -145,7 +145,7 @@ export default function AnimalListPage() {
       </div>
 
       {/* Main Container Card Sesuai Wireframe */}
-      <div className="bg-surface-card border border-border-hairline rounded-3xl p-6 sm:p-8 lg:p-10 shadow-[0_4px_24px_-2px_rgba(19,53,57,0.06)] flex flex-col gap-6">
+      <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-col gap-6">
         {/* Filter Category & Search Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
@@ -187,7 +187,7 @@ export default function AnimalListPage() {
             <Link
               key={`${item.id}-${index}`}
               href={`/ternak/${item.id}`}
-              className="group block rounded-3xl border border-slate-200/90 bg-white hover:border-teal-accent/60 hover:shadow-lg transition-all duration-200 overflow-hidden"
+              className="group block rounded-2xl border border-slate-200/90 bg-white hover:border-teal-accent/60 hover:shadow-lg transition-all duration-200 overflow-hidden"
             >
               {/* Gambar / Hero Card Placeholder dengan Tag ID Sesuai Wireframe */}
               <div

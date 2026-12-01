@@ -8,19 +8,25 @@ export interface PageHeaderProps {
   className?: string;
 }
 
-/** Judul halaman (H1 Jua) + deskripsi + aksi opsional di kanan. */
 export default function PageHeader({ title, description, action, className }: PageHeaderProps) {
   return (
-    <div className={cn("mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <div
+      className={cn(
+        "mb-8 pb-6 border-b border-border-hairline flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
+        className
+      )}
+    >
       <div>
-        <h1 className="font-display text-4xl sm:text-[44px] leading-[1.15] tracking-tight text-teal-dark">
+        <h1 className="font-display text-3xl sm:text-4xl font-normal leading-[1.12] tracking-[-0.03em] text-teal-dark">
           {title}
         </h1>
         {description && (
-          <p className="mt-1.5 font-body text-base font-bold text-slate-500">{description}</p>
+          <p className="mt-2 font-body text-sm sm:text-base text-slate-500 max-w-2xl">
+            {description}
+          </p>
         )}
       </div>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }

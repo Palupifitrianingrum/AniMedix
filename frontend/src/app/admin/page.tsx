@@ -52,17 +52,25 @@ export default function AdminDashboardPage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative mb-5 overflow-hidden rounded-[32px] bg-gradient-to-r from-[#173e3f] via-[#1d5552] to-[#5e8a3a] p-8 text-white shadow-xl sm:p-10">
-        <div className="pointer-events-none absolute -bottom-20 -right-20 h-80 w-80 rounded-full bg-white/5" />
+      <section className="relative mb-6 overflow-hidden rounded-2xl bg-[#133539] border border-white/10 p-7 text-[#f8fafc] sm:p-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-15"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
+            backgroundSize: "36px 36px",
+          }}
+        />
         <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <h1 className="font-display text-4xl leading-tight sm:text-5xl">
-              Halo, {first === "Admin" ? "Admin" : first}! <span aria-hidden="true">👋</span>
+            <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
+              Halo, {first === "Admin" ? "Admin" : first}
             </h1>
-            <h2 className="font-display text-3xl leading-tight text-[#77e0e4] sm:text-[36px]">
+            <h2 className="font-display text-xl font-semibold leading-snug text-teal-accent sm:text-2xl mt-1">
               Semua layanan AniMedix hari ini berjalan lancar.
             </h2>
-            <p className="mt-4 max-w-xl text-sm font-bold text-slate-100 sm:text-base">
+            <p className="mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
               {pending.length || unpaid || tinggi
                 ? `${pending.length} dokter hewan menunggu verifikasi, ${unpaid} pembayaran belum selesai, dan ${tinggi} kasus berisiko tinggi belum ditinjau.`
                 : "Tidak ada yang menunggu. Semua sudah beres."}
@@ -76,7 +84,7 @@ export default function AdminDashboardPage() {
               </Link>
             </div>
           </div>
-          <div className="rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur-md lg:col-span-4">
+          <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md lg:col-span-4">
             <h3 className="mb-4 border-b border-white/15 pb-3 text-sm font-bold text-slate-200">Status platform</h3>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-black/20 p-4 text-center">
@@ -114,7 +122,7 @@ export default function AdminDashboardPage() {
           { href: "/admin/konsultasi", icon: MessageSquare, wash: "bg-olive-wash text-olive-dark", title: "Pembayaran tertunda", desc: "Transaksi konsultasi yang belum dibayar peternak.", val: `${unpaid} transaksi`, valCls: "text-olive-dark" },
           { href: "/admin/konsultasi", icon: Banknote, wash: "bg-[#fff7ed] text-coral-accent", title: "Komisi belum dicairkan", desc: "Total yang perlu dibayarkan ke dokter hewan mitra.", val: rp(komisi), valCls: "text-coral-accent" },
         ].map(({ href, icon: Icon, wash, title, desc, val, valCls }) => (
-          <Link key={title} href={href} className="flex gap-4 rounded-3xl border border-border-hairline bg-white p-5 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] transition-all hover:-translate-y-0.5 hover:shadow-md">
+          <Link key={title} href={href} className="flex gap-4 rounded-2xl border border-border-hairline bg-white p-5 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] transition-all hover:-translate-y-0.5 hover:shadow-md">
             <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${wash}`}>
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>

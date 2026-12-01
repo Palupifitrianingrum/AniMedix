@@ -81,7 +81,7 @@ export default function BlogPage() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-2 rounded-3xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
           <SearchX className="h-10 w-10 text-slate-400" aria-hidden="true" />
           <h2 className="font-display text-2xl text-teal-dark">Artikel tidak ditemukan</h2>
           <p className="text-slate-500">Coba kata kunci lain atau tampilkan semua kategori.</p>
