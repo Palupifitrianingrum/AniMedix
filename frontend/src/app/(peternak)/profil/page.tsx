@@ -3,14 +3,13 @@
 import * as React from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { StatCard, Button, Input, Modal, StatusModal } from "@/components/ui";
-import { MapPin, User, Edit3, CheckCircle2, ShieldCheck, Calendar, Phone } from "lucide-react";
+import { MapPin, User, Edit3 } from "lucide-react";
 
 export default function ProfilePage() {
   const { user, setUser } = useAuthStore();
 
   const fullName = user?.full_name || "Prabowo Subianto";
   const email = user?.email || "prabowosubianto@gmail.com";
-  const phone = user?.phone || "+62 812-3456-7890";
   const address = user?.address || "Bojong Koneng, Babakan Madang, Bogor";
   const [bio, setBio] = React.useState(
     "Lorem ipsum dolor sit amet, consectetur adipiscing elit. In et mollis mauris. Ut vehicula, nisl sit amet tincidunt sodales, velit ipsum rhoncus dolor, at egestas sapien elit in orci. Donec ac elit egestas, commodo orci nec, convallis eros. Mauris vel tellus nec felis ornare imperdiet. Aenean porta quis nunc vitae tincidunt. Maecenas eget ipsum orci. Morbi sed varius odio. Aliquam faucibus nisl at est congue pretium. Nulla facilisi. Nam mollis lectus nunc, id commodo enim luctus at. Nullam massa elit, faucibus in eros ac, euismod gravida enim. Phasellus nisl lorem, fringilla vitae bibendum quis, vulputate ac lorem. Nam vehicula consectetur est eget volutpat. Vivamus elementum, sem ac fringilla sollicitudin, ex quam blandit tortor, in efficitur risus eros ultrices tellus. Donec vel nulla eu sem varius commodo. Etiam placerat augue ac lacus convallis aliquam."
@@ -19,7 +18,6 @@ export default function ProfilePage() {
   // Edit Modal State
   const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
   const [editName, setEditName] = React.useState(fullName);
-  const [editPhone, setEditPhone] = React.useState(phone);
   const [editAddress, setEditAddress] = React.useState(address);
   const [editBio, setEditBio] = React.useState(bio);
 
@@ -28,7 +26,6 @@ export default function ProfilePage() {
 
   const handleOpenEdit = () => {
     setEditName(fullName);
-    setEditPhone(phone);
     setEditAddress(address);
     setEditBio(bio);
     setIsEditModalOpen(true);
@@ -42,7 +39,6 @@ export default function ProfilePage() {
       setUser({
         ...user,
         full_name: editName,
-        phone: editPhone,
         address: editAddress,
       });
     } else {
@@ -50,7 +46,6 @@ export default function ProfilePage() {
         id: "mock-1",
         full_name: editName,
         email: email,
-        phone: editPhone,
         address: editAddress,
         role: "peternak",
       });
@@ -94,11 +89,6 @@ export default function ProfilePage() {
               {email}
             </p>
 
-            {/* Subheading / Specialization */}
-            <p className="text-xs sm:text-sm font-body font-bold text-[#688a2c] mt-3">
-              Peternak Kambing Etawa &amp; Domba Garut • Anggota sejak 2024
-            </p>
-
             {/* Bio Description (Sesuai Wireframe) */}
             <p className="text-xs sm:text-sm font-body text-slate-700 leading-relaxed mt-4 font-normal text-justify">
               “{bio}”
@@ -109,10 +99,6 @@ export default function ProfilePage() {
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-teal-accent shrink-0" />
                 <span>{address}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-                <span>{phone}</span>
               </div>
             </div>
           </div>
@@ -181,18 +167,6 @@ export default function ProfilePage() {
               type="text"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-teal-dark font-body uppercase tracking-wider mb-1.5">
-              Nomor Telepon / WhatsApp
-            </label>
-            <Input
-              type="text"
-              value={editPhone}
-              onChange={(e) => setEditPhone(e.target.value)}
               required
             />
           </div>
