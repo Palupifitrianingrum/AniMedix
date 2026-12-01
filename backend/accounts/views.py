@@ -5,7 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Avg, Count, Q
 from django.http import FileResponse
-from rest_framework import generics, serializers, status, viewsets
+from rest_framework import filters, generics, mixins, serializers, status, viewsets
 from rest_framework.exceptions import NotFound
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -17,6 +17,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from activity.models import log_activity
 from config.exceptions import BadRequest
 from core.models import AppSettings
 
@@ -220,6 +221,7 @@ class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
         for k, v in fields.items():
             setattr(vet, k, v)
         vet.save(update_fields=["verification_status", *fields])
+        log_activity(self.request.user, f"vet_{new_status}", f"Status dokter {vet.user.full_name} -> {new_status}", vet.id)
         return Response(self.get_serializer(vet).data)
 
     @extend_schema(request=None, responses=AdminVetSerializer)
@@ -300,10 +302,15 @@ class VetListView(generics.ListAPIView):
         return {**super().get_serializer_context(), "default_fee": AppSettings.load().tarif}
 
 
-class AdminUserViewSet(viewsets.GenericViewSet):
-    queryset = User.objects.all()
-    serializer_class = UserActiveSerializer
+class AdminUserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    queryset = User.objects.order_by("-created_at")
     permission_classes = [IsAdmin]
+    filter_backends = [django_filters.rest_framework.DjangoFilterBackend, filters.SearchFilter]
+    filterset_fields = ["role", "is_active", "email_verified"]
+    search_fields = ["username", "full_name", "email"]
+
+    def get_serializer_class(self):
+        return UserActiveSerializer if self.action in ("suspend", "activate") else UserSerializer
 
     def _set_active(self, active):
         user = self.get_object()
@@ -311,6 +318,8 @@ class AdminUserViewSet(viewsets.GenericViewSet):
             raise BadRequest("Tidak bisa mengubah status akun sendiri.")
         user.is_active = active
         user.save(update_fields=["is_active"])
+        kind = "user_activated" if active else "user_suspended"
+        log_activity(self.request.user, kind, f"Akun {user.email} {'diaktifkan' if active else 'ditangguhkan'}", user.id)
         return Response({"id": str(user.id), "is_active": user.is_active})
 
     @extend_schema(request=None)

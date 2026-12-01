@@ -22,6 +22,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from accounts.urls import admin_patterns, auth_patterns, user_patterns, vet_patterns
+from activity.urls import admin_patterns as activity_admin_patterns
 from consultation.urls import payment_patterns
 from core.urls import admin_patterns as settings_admin_patterns, public_patterns as settings_public_patterns
 
@@ -29,6 +30,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include(auth_patterns)),
     path('api/admin/', include(admin_patterns)),
+    path('api/admin/', include(activity_admin_patterns)),
     path('api/admin/settings/', include(settings_admin_patterns)),
     path('api/settings/', include(settings_public_patterns)),
     path('api/vets/', include(vet_patterns)),

@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdmin, IsPeternak, IsVerifiedVet
+from activity.models import log_activity
 from config.exceptions import BadRequest
 from core.models import AppSettings
 
@@ -201,6 +202,7 @@ class AdminPaymentDisburseView(APIView):
         payment.is_disbursed = True
         payment.disbursed_at = timezone.now()
         payment.save(update_fields=["is_disbursed", "disbursed_at"])
+        log_activity(request.user, "payment_disbursed", f"Komisi {payment.order_id} dicairkan", payment.id)
         return Response(PaymentSerializer(payment).data)
 
 
