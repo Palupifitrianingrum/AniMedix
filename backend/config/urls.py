@@ -39,6 +39,7 @@ urlpatterns = [
     path('api/consultations/', include('consultation.urls')),
     path('api/payments/', include(payment_patterns)),
     path('api/notifications/', include(notification_patterns)),
+    path('api/clinics/', include('clinics.urls')),
 ]
 
 if settings.API_DOCS_ENABLED:
