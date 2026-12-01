@@ -123,19 +123,18 @@ export default function HasilScanPage() {
             />
           </div>
 
-          {/* KPI Summary Tiles */}
-          <div className="grid grid-cols-2 gap-3.5">
-            <div className="p-4 rounded-2xl bg-white border border-border-hairline shadow-xs flex flex-col">
+          {/* Unified KPI Summary Card */}
+          <div className="bg-white border border-border-hairline rounded-2xl grid grid-cols-2 divide-x divide-border-hairline overflow-hidden">
+            <div className="p-4 sm:p-5 flex flex-col justify-center">
               <span className="text-xs text-slate-500 font-semibold mb-1">Tingkat Akurasi</span>
-              <span className="font-display text-2xl text-teal-base">
+              <span className="font-display text-2xl text-teal-base tabular-nums">
                 {diagnosis.confidence}%
               </span>
-              <span className="text-[11px] text-slate-400 mt-1">High Confidence Rate</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white border border-border-hairline shadow-xs flex flex-col">
-              <span className="text-xs text-slate-500 font-semibold mb-1">Tingkat Risiko</span>
-              <div className="mt-0.5">
+            <div className="p-4 sm:p-5 flex flex-col justify-center">
+              <span className="text-xs text-slate-500 font-semibold mb-1.5">Tingkat Risiko</span>
+              <div>
                 <Badge
                   variant={getRiskBadgeVariant(diagnosis.riskLevel) as "success" | "danger" | "warning"}
                   shape="pill"
@@ -144,7 +143,6 @@ export default function HasilScanPage() {
                   Risiko {diagnosis.riskLevel}
                 </Badge>
               </div>
-              <span className="text-[11px] text-slate-400 mt-1">Berdasarkan potensi keparahan</span>
             </div>
           </div>
         </div>
@@ -156,13 +154,13 @@ export default function HasilScanPage() {
             <div className="p-6 sm:p-7 flex flex-col gap-3">
               <div>
                 <span className="font-mono text-[11px] uppercase tracking-wider text-teal-base font-semibold">
-                  Clinical Impression
+                  Hasil Analisis
                 </span>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-teal-dark tracking-tight mt-0.5">
-                  {diagnosis.diseaseName}
+                  {diagnosis.scientificName}
                 </h2>
                 <p className="text-sm font-serif italic text-teal-base mt-0.5">
-                  {diagnosis.scientificName}
+                  {diagnosis.diseaseName}
                 </p>
               </div>
 
@@ -171,33 +169,10 @@ export default function HasilScanPage() {
               </p>
             </div>
 
-            {/* Gejala yang Terdeteksi */}
-            <div className="p-6 sm:p-7 flex flex-col gap-3.5">
-              <h3 className="font-display font-bold text-lg text-teal-dark flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-teal-base" />
-                <span>Karakteristik &amp; Gejala Klinis Terdeteksi</span>
-              </h3>
-
-              <div className="space-y-2">
-                {diagnosis.detectedSymptoms.map((symptom, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-sm text-slate-700"
-                  >
-                    <span className="font-mono text-xs font-semibold text-teal-base mt-0.5 shrink-0 tabular-nums">
-                      0{idx + 1}
-                    </span>
-                    <span>{symptom}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             {/* Rekomendasi Pertolongan Pertama */}
-            <div className="p-6 sm:p-7 flex flex-col gap-3.5 bg-olive-wash/35">
-              <h3 className="font-display font-bold text-lg text-olive-dark flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-olive-base" />
-                <span>Protokol Pertolongan Pertama</span>
+            <div className="p-6 sm:p-7 flex flex-col gap-3.5 bg-white">
+              <h3 className="font-display font-bold text-lg text-teal-dark">
+                Protokol Pertolongan Pertama
               </h3>
 
               <div className="space-y-2.5">
@@ -206,7 +181,7 @@ export default function HasilScanPage() {
                     key={idx}
                     className="flex items-start gap-3 text-sm text-slate-700"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-olive-base mt-2 shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-2 shrink-0" />
                     <span className="leading-relaxed">{action}</span>
                   </div>
                 ))}
@@ -215,50 +190,17 @@ export default function HasilScanPage() {
 
             {/* Peringatan Biosafety */}
             {diagnosis.treatmentWarnings.length > 0 && (
-              <div className="p-6 bg-amber-50/90 text-amber-900 text-xs sm:text-sm flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
-                <div className="space-y-1">
-                  <strong className="block font-semibold text-amber-900">
-                    Peringatan Biosafety
-                  </strong>
+              <div className="p-6 sm:p-7 flex flex-col gap-3.5 bg-white text-sm text-slate-700">
+                <h3 className="font-display font-bold text-lg text-teal-dark">
+                  Peringatan Biosafety
+                </h3>
+                <div className="space-y-1.5">
                   {diagnosis.treatmentWarnings.map((warn, i) => (
                     <p key={i} className="leading-relaxed">{warn}</p>
                   ))}
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Rekomendasi Dokter & Tombol CTA Lanjutan */}
-          <div className="p-6 rounded-2xl bg-teal-dark border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-5 text-white">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-teal-accent/20 text-teal-accent flex items-center justify-center shrink-0 border border-teal-accent/30">
-                <Stethoscope className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-xs text-teal-accent font-bold uppercase tracking-wider block">
-                  Dokter Spesialis Terkait
-                </span>
-                <strong className="text-base font-display text-white block mt-0.5">
-                  {diagnosis.recommendedSpecialist}
-                </strong>
-                <span className="text-xs text-slate-300">Siap menerima konsultasi telemedicine</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <Link href="/dokter" className="w-full sm:w-auto">
-                <Button
-                  variant="primary"
-                  shape="rounded"
-                  size="md"
-                  className="w-full sm:w-auto bg-[#84a34b] hover:bg-[#72913b] text-white shadow-md whitespace-nowrap"
-                >
-                  <span>Konsultasi Sekarang</span>
-                  <ArrowRight className="w-4 h-4 ml-1.5" />
-                </Button>
-              </Link>
-            </div>
           </div>
 
           {/* Navigasi Tambahan */}
