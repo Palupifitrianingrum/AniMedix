@@ -14,9 +14,13 @@ from .serializers import CommunityCommentSerializer, CommunityPostSerializer
 
 
 def _base_posts_qs():
-    return CommunityPost.objects.select_related("user").annotate(
-        likes_count=Count("likes", distinct=True),
-        comments_count=Count("comments", filter=Q(comments__deleted_at__isnull=True), distinct=True),
+    return (
+        CommunityPost.objects.select_related("user")
+        .annotate(
+            likes_count=Count("likes", distinct=True),
+            comments_count=Count("comments", filter=Q(comments__deleted_at__isnull=True), distinct=True),
+        )
+        .order_by("-created_at")
     )
 
 

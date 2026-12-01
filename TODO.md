@@ -18,7 +18,7 @@ Satu butir = satu commit, dengan test. Centang saat selesai. Penomoran butir tet
 | 3 | Scan dan diagnosis AI: sesi foto + gejala + dua model + LLM (13–18) | Belum |
 | 4 | Konsultasi dan chat (19–24) | **Selesai** |
 | 5 | Portal admin (25–30) | **Selesai** |
-| 6 | Konten dan sosial (31–35) | Belum |
+| 6 | Konten dan sosial (31–35) | **Selesai** |
 | 7 | Lintas fitur dan rilis (36–40) | Belum |
 
 ### Sudah ada (acuan untuk frontend)
@@ -408,12 +408,12 @@ Alur lengkap di [bagian 2](#2-alur-diagnosis-foto--gejala--cv--tabular--llm). Bu
 - [x] **29.** `ActivityLog` v2 (jenis, teks, peran), pencatatan otomatis dari aksi lain, `GET /api/admin/logs/`
 - [x] **30.** Notifikasi (model + endpoint baca/tandai dibaca)
 
-### Fase 6: Konten dan sosial
-- [ ] **31.** Klinik: tambah provinsi/kabupaten/kecamatan, layanan, jadwal, rating. Daftar + pencarian terdekat (haversine).
-- [ ] **32.** Komunitas: CRUD post dan komentar, filter kategori
-- [ ] **33.** Like, simpan (saved), dan soft-delete untuk halaman arsip
-- [ ] **34.** Edukasi: tambah `slug`, ringkasan, `read_minutes`, `featured`. Daftar publik dan detail.
-- [ ] **35.** Preferensi pengguna (notifikasi, privasi, bahasa)
+### Fase 6: Konten dan sosial (selesai)
+- [x] **31.** Klinik: tambah provinsi/kabupaten/kecamatan, layanan, jadwal, rating. Daftar + pencarian terdekat (haversine).
+- [x] **32.** Komunitas: CRUD post dan komentar, filter kategori
+- [x] **33.** Like, simpan (saved), dan soft-delete untuk halaman arsip
+- [x] **34.** Edukasi: tambah `slug`, ringkasan, `read_minutes`, `featured`. Daftar publik dan detail.
+- [x] **35.** Preferensi pengguna (notifikasi, privasi, bahasa)
 
 ### Fase 7: Lintas fitur dan rilis
 - [ ] **36.** Test untuk semua app (sekarang `accounts` dan `core`)
