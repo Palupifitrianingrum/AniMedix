@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, Bell, Lock, Globe, Check, Eye, EyeOff } from "lucide-react";
+import { KeyRound, Bell, Lock, Eye, EyeOff } from "lucide-react";
 import { Button, Input, Modal, StatusModal } from "@/components/ui";
 
 interface SettingItem {
-  id: "password" | "notification" | "privacy" | "language";
+  id: "password" | "notification" | "privacy";
   title: string;
   description: string;
   icon: React.ReactNode;
@@ -13,7 +13,7 @@ interface SettingItem {
 
 export default function SettingsPage() {
   const [activeModal, setActiveModal] = React.useState<
-    "password" | "notification" | "privacy" | "language" | null
+    "password" | "notification" | "privacy" | null
   >(null);
 
   // State untuk form Ubah Password
@@ -32,11 +32,6 @@ export default function SettingsPage() {
   const [privacyPublic, setPrivacyPublic] = React.useState(true);
   const [shareLocation, setShareLocation] = React.useState(true);
 
-  // State untuk Bahasa
-  const [selectedLanguage, setSelectedLanguage] = React.useState<"id" | "en">(
-    "id"
-  );
-
   // Status modal sukses
   const [statusModal, setStatusModal] = React.useState<{
     isOpen: boolean;
@@ -51,7 +46,7 @@ export default function SettingsPage() {
   const settingsList: SettingItem[] = [
     {
       id: "password",
-      title: "Change Password",
+      title: "Ubah Kata Sandi",
       description: "Ubah kata sandi akun demi keamanan data Anda",
       icon: (
         <KeyRound className="w-6 h-6 text-slate-400 group-hover:text-teal-base transition-colors stroke-[1.8]" />
@@ -67,21 +62,10 @@ export default function SettingsPage() {
     },
     {
       id: "privacy",
-      title: "Account Privacy",
+      title: "Privasi Akun",
       description: "Atur visibilitas data ternak dan lokasi Anda",
       icon: (
         <Lock className="w-6 h-6 text-slate-400 group-hover:text-teal-base transition-colors stroke-[1.8]" />
-      ),
-    },
-    {
-      id: "language",
-      title: "Language",
-      description:
-        selectedLanguage === "id"
-          ? "Bahasa Indonesia (Default)"
-          : "English (US)",
-      icon: (
-        <Globe className="w-6 h-6 text-slate-400 group-hover:text-teal-base transition-colors stroke-[1.8]" />
       ),
     },
   ];
@@ -135,17 +119,6 @@ export default function SettingsPage() {
     });
   };
 
-  const handleSaveLanguage = () => {
-    setActiveModal(null);
-    setStatusModal({
-      isOpen: true,
-      title: "Bahasa Berhasil Diubah",
-      description: `Bahasa aplikasi telah disetel ke ${
-        selectedLanguage === "id" ? "Bahasa Indonesia" : "English"
-      }.`,
-    });
-  };
-
   return (
     <div className="w-full">
       {/* Main Settings Card sesuai Wireframe */}
@@ -191,7 +164,7 @@ export default function SettingsPage() {
         className="max-w-md text-left items-stretch"
       >
         <h2 className="font-display text-2xl text-teal-dark">
-          Change Password
+          Ubah Kata Sandi
         </h2>
         <p className="text-xs text-slate-500 font-body mt-1 mb-4">
           Pastikan kata sandi baru Anda kuat dan belum pernah digunakan sebelumnya.
@@ -362,7 +335,7 @@ export default function SettingsPage() {
         className="max-w-md text-left items-stretch"
       >
         <h2 className="font-display text-2xl text-teal-dark">
-          Account Privacy
+          Privasi Akun
         </h2>
         <p className="text-xs text-slate-500 font-body mt-1 mb-4">
           Kontrol bagaimana data profil peternakan dan ternak Anda dilihat oleh pihak lain.
@@ -417,77 +390,6 @@ export default function SettingsPage() {
               onClick={handleSavePrivacy}
             >
               Simpan Privasi
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* 4. Modal Language */}
-      <Modal
-        isOpen={activeModal === "language"}
-        onClose={() => setActiveModal(null)}
-        className="max-w-md text-left items-stretch"
-      >
-        <h2 className="font-display text-2xl text-teal-dark">Language</h2>
-        <p className="text-xs text-slate-500 font-body mt-1 mb-4">
-          Pilih bahasa tampilan antarmuka aplikasi AniMedix.
-        </p>
-
-        <div className="flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => setSelectedLanguage("id")}
-            className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left cursor-pointer ${
-              selectedLanguage === "id"
-                ? "bg-olive-wash border-olive-base text-teal-dark"
-                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <div>
-              <p className="font-display text-base">Bahasa Indonesia</p>
-              <p className="text-xs text-slate-500 font-body">
-                Bahasa default untuk wilayah Indonesia
-              </p>
-            </div>
-            {selectedLanguage === "id" && (
-              <Check className="w-5 h-5 text-olive-base" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedLanguage("en")}
-            className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left cursor-pointer ${
-              selectedLanguage === "en"
-                ? "bg-olive-wash border-olive-base text-teal-dark"
-                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <div>
-              <p className="font-display text-base">English (US)</p>
-              <p className="text-xs text-slate-500 font-body">
-                Default international language
-              </p>
-            </div>
-            {selectedLanguage === "en" && (
-              <Check className="w-5 h-5 text-olive-base" />
-            )}
-          </button>
-
-          <div className="flex items-center justify-end gap-3 mt-3 pt-3 border-t border-slate-100">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setActiveModal(null)}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={handleSaveLanguage}
-            >
-              Terapkan Bahasa
             </Button>
           </div>
         </div>
