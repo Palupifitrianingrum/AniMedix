@@ -51,18 +51,13 @@ export default function LoginPage() {
         />
 
         <div className="relative z-10 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-teal-accent/15 border border-teal-accent/30 flex items-center justify-center text-teal-accent">
-              <PawPrint className="w-5 h-5" />
-            </span>
-            <span className="font-display text-xl font-bold tracking-tight text-white">
-              AniMedix
-            </span>
+          <Link href="/" className="font-[family-name:var(--font-editorial)] uppercase text-4xl sm:text-5xl tracking-[-0.02em] leading-none text-[#f8fafc]">
+            AniMedix
           </Link>
         </div>
 
         <div className="relative z-10 my-12 lg:my-0 space-y-6">
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-[1.1] tracking-tight">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-normal text-[#f8fafc] leading-[1.08] tracking-[-0.03em]">
             Portal Kesehatan Ternak Terintegrasi
           </h1>
           <p className="font-body text-sm sm:text-base text-slate-300 leading-relaxed max-w-md">
