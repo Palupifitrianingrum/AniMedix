@@ -59,12 +59,9 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
         )}
       >
         <Link href="/admin" className="mb-6 flex items-center gap-3 px-2" onClick={onClose}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-accent/15 border border-teal-accent/30 text-teal-accent">
-            <PawPrint className="w-5 h-5" aria-hidden="true" />
-          </span>
           <span>
-            <strong className="block font-display text-lg font-bold leading-none text-white">AniMedix</strong>
-            <small className="text-[11px] tracking-wide text-slate-400">Portal Admin</small>
+            <strong className="block font-[family-name:var(--font-editorial)] uppercase text-2xl tracking-[-0.02em] leading-none text-[#f8fafc]">AniMedix</strong>
+            <small className="text-[11px] font-mono tracking-wide text-[#21abb8] mt-1 block">Portal Admin</small>
           </span>
         </Link>
 

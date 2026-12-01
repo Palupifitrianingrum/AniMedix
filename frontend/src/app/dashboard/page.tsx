@@ -133,17 +133,12 @@ export default function DashboardPeternakPage() {
       <header className="bg-[#f8fafc]/95 backdrop-blur-md border-b border-[#e2e8f0] sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <div className="w-9 h-9 rounded-xl bg-teal-dark flex items-center justify-center text-teal-accent shadow-xs group-hover:bg-teal-base transition-colors">
-              <PawPrint className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-display text-xl font-bold tracking-tight text-teal-dark leading-none">
-                AniMedix
-              </span>
-              <span className="text-[10px] uppercase tracking-[0.12em] text-slate-400 font-semibold mt-0.5">
-                Portal Peternak
-              </span>
-            </div>
+            <span className="font-[family-name:var(--font-editorial)] uppercase text-2xl sm:text-3xl tracking-[-0.02em] text-[#133539] leading-none">
+              AniMedix
+            </span>
+            <span className="text-[10px] uppercase tracking-[0.12em] text-[#64748b] font-mono border-l border-[#cbd5e1] pl-2.5">
+              Portal Peternak
+            </span>
           </Link>
 
           <div className="hidden md:flex flex-1 max-w-xl mx-4">
@@ -250,7 +245,7 @@ export default function DashboardPeternakPage() {
         {/* Top Greeting & Primary Action Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-teal-dark tracking-tight">
+            <h1 className="font-display text-3xl sm:text-4xl font-normal text-[#133539] tracking-[-0.03em]">
               Halo, {displayName}
             </h1>
             <p className="text-sm text-slate-500 mt-1">

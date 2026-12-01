@@ -64,10 +64,10 @@ export default function AdminDashboardPage() {
         />
         <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
+            <h1 className="font-display text-3xl font-normal tracking-[-0.03em] leading-tight sm:text-4xl">
               Halo, {first === "Admin" ? "Admin" : first}
             </h1>
-            <h2 className="font-display text-xl font-semibold leading-snug text-teal-accent sm:text-2xl mt-1">
+            <h2 className="font-display text-xl font-normal leading-snug text-[#21abb8] sm:text-2xl mt-1">
               Semua layanan AniMedix hari ini berjalan lancar.
             </h2>
             <p className="mt-3 max-w-xl text-sm text-slate-300 sm:text-base">

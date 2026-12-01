@@ -83,21 +83,21 @@ export default function FarmerSidebar({
     <>
       <aside
         className={cn(
-          "w-full lg:w-68 bg-surface-card border border-slate-200/85 rounded-2xl p-4 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-col shrink-0 gap-4",
+          "w-full lg:w-68 bg-white border border-[#e2e8f0] rounded-2xl p-4 flex flex-col shrink-0 gap-4",
           className
         )}
       >
         {/* Profile Card Header */}
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-teal-tint/60 border border-teal-accent/20">
-          <div className="w-11 h-11 rounded-xl bg-teal-dark text-white flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-[#f0fdfa] border border-[#21abb8]/20">
+          <div className="w-10 h-10 rounded-xl bg-[#133539] text-[#f8fafc] flex items-center justify-center shrink-0">
             <User className="w-5 h-5" />
           </div>
           <div className="flex flex-col overflow-hidden">
-            <h3 className="font-display font-bold text-base text-teal-dark truncate leading-tight">
+            <h3 className="font-display font-medium text-base text-[#133539] truncate leading-tight">
               {userName}
             </h3>
-            <span className="inline-flex items-center gap-1 text-xs font-body font-medium text-teal-base truncate mt-0.5">
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-olive-base" />
+            <span className="inline-flex items-center gap-1 text-xs font-body font-medium text-[#1f646b] truncate mt-0.5">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#7d9e43]" />
               {userRole}
             </span>
           </div>
