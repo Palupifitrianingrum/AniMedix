@@ -57,7 +57,7 @@ export default function DashboardPeternakPage() {
     router.push("/login");
   };
 
-  const displayName = user?.full_name ? user.full_name : "Pak Prabowo";
+  const displayName = user?.full_name ? user.full_name : "Prabowo Subianto";
 
   const livestockList = [
     {
@@ -173,17 +173,9 @@ export default function DashboardPeternakPage() {
                 <div className="w-7 h-7 rounded-lg bg-teal-dark text-white flex items-center justify-center">
                   <User className="w-4 h-4" />
                 </div>
-                <div className="hidden sm:flex flex-col text-left">
-                  <div className="flex items-center gap-1">
-                    <span className="font-display font-bold text-xs text-teal-dark leading-tight">
-                      {displayName}
-                    </span>
-                    <CheckCircle2 className="w-3 h-3 text-teal-accent shrink-0" />
-                  </div>
-                  <span className="text-[10px] text-slate-500 leading-tight">
-                    Peternak Terverifikasi
-                  </span>
-                </div>
+                <span className="hidden sm:inline font-display font-medium text-xs text-teal-dark leading-tight">
+                  {displayName}
+                </span>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
               </button>
 

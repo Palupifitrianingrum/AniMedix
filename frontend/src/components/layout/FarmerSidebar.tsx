@@ -35,7 +35,7 @@ export default function FarmerSidebar({
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
   const { user, logout } = useAuthStore();
 
-  const userName = propUserName || user?.full_name || "Prabowo";
+  const userName = propUserName || user?.full_name || "Prabowo Subianto";
   const userRole =
     propUserRole ||
     (user?.role === "peternak" ? "Peternak Terverifikasi" : "Pengguna");
