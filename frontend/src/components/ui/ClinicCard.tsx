@@ -46,7 +46,7 @@ export default function ClinicCard({
   return (
     <div
       className={cn(
-        "bg-surface-card border border-slate-200/85 rounded-2xl p-5 sm:p-6 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] hover:shadow-[0_8px_24px_-4px_rgba(19,53,57,0.08)] hover:border-slate-300/90 transition-all duration-200 flex flex-col gap-5",
+        "bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 hover:border-[#cbd5e1] transition-colors duration-200 flex flex-col gap-5",
         className
       )}
     >
