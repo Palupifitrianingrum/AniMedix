@@ -14,7 +14,6 @@ export default function AnimalListPage() {
   const livestockList = mounted ? storeLivestock : storeLivestock.slice(0, 3);
 
   const [search, setSearch] = React.useState("");
-  const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = React.useState(false);
 
@@ -27,13 +26,11 @@ export default function AnimalListPage() {
   const [newCategory, setNewCategory] = React.useState<"sapi" | "kambing" | "domba">("sapi");
 
   const filteredList = livestockList.filter((item) => {
-    const matchCategory =
-      selectedCategory === "all" || item.category === selectedCategory;
-    const matchSearch =
+    return (
       item.name.toLowerCase().includes(search.toLowerCase()) ||
       item.tagId.toLowerCase().includes(search.toLowerCase()) ||
-      item.breed.toLowerCase().includes(search.toLowerCase());
-    return matchCategory && matchSearch;
+      item.breed.toLowerCase().includes(search.toLowerCase())
+    );
   });
 
   const handleAddSubmit = (e: React.FormEvent) => {
@@ -101,37 +98,16 @@ export default function AnimalListPage() {
 
       {/* Main Container Card Sesuai Wireframe */}
       <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-col gap-6">
-        {/* Filter Category & Search Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-            {[
-              { id: "all", label: "Semua Ternak" },
-              { id: "sapi", label: "Sapi Potong & Perah" },
-              { id: "kambing", label: "Kambing & Domba" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSelectedCategory(tab.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold font-body transition-colors cursor-pointer whitespace-nowrap ${
-                  selectedCategory === tab.id
-                    ? "bg-teal-base text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative w-full sm:w-64">
+        {/* Search Bar */}
+        <div className="flex justify-end">
+          <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Cari ID atau nama..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-body text-teal-dark placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-accent focus:bg-white transition-all"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-body text-teal-dark placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-accent focus:bg-white transition-all"
             />
           </div>
         </div>
