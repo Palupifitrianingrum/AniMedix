@@ -16,7 +16,7 @@ Satu butir = satu commit, dengan test. Centang saat selesai. Penomoran butir tet
 | 1b | OTP email: verifikasi register dan lupa password (butir 10a–10d) | **Selesai** |
 | 2 | Ternak (11–12) | **Selesai** |
 | 3 | Scan dan diagnosis AI: sesi foto + gejala + dua model + LLM (13–18) | Belum |
-| 4 | Konsultasi dan chat (19–24) | Belum |
+| 4 | Konsultasi dan chat (19–24) | **Selesai** |
 | 5 | Portal admin (25–30) | Belum |
 | 6 | Konten dan sosial (31–35) | Belum |
 | 7 | Lintas fitur dan rilis (36–40) | Belum |
@@ -392,13 +392,13 @@ Alur lengkap di [bagian 2](#2-alur-diagnosis-foto--gejala--cv--tabular--llm). Bu
 - [ ] **17.** Endpoint sesi diagnosis (bagian 2.8): `POST /api/scans/`, `GET /api/scans/{id}/`, `POST /api/scans/{id}/submit/`, `GET /api/scans/`, `GET /api/scans/{id}/image/`. Validasi foto (tipe, ukuran, isi), semua pertanyaan wajib dijawab, batas panjang cerita, throttle 20 sesi per jam, aturan di bagian 2.3 (dua model tidak sepakat, keyakinan rendah, jalur tanpa model, fallback). Pembersihan sesi terbengkalai 24 jam.
 - [ ] **18.** `MedicalRecord` dan riwayat pemeriksaan gabungan (scan + konsultasi) untuk halaman riwayat
 
-### Fase 4: Konsultasi dan chat
-- [ ] **19.** Alur konsultasi: buat (dokter harus terverifikasi), terima/tolak dokter, selesai, transisi status eksplisit
-- [ ] **20.** Pembayaran Midtrans sandbox: order QRIS, deadline 15 menit (dari `AppSettings.payment_minutes`), webhook dengan verifikasi signature, status `expired`
-- [ ] **21.** Chat: `GET/POST /api/consultations/{id}/messages/` (polling `?after=`), dibuka setelah lunas, tertutup setelah 30 menit (`session_minutes`)
-- [ ] **22.** Komisi dokter (`vet_commission_percent`), refund (`Dikembalikan`), flag `cair`
-- [ ] **23.** Rating dan ulasan dokter (model baru), dengan `rating` dan `consultation_count` di daftar dokter
-- [ ] **24.** Test end-to-end alur konsultasi
+### Fase 4: Konsultasi dan chat (selesai)
+- [x] **19.** Alur konsultasi: buat (dokter harus terverifikasi), terima/tolak dokter, selesai, transisi status eksplisit
+- [x] **20.** Pembayaran Midtrans sandbox: order QRIS, deadline 15 menit (dari `AppSettings.payment_minutes`), webhook dengan verifikasi signature, status `expired`
+- [x] **21.** Chat: `GET/POST /api/consultations/{id}/messages/` (polling `?after=`), dibuka setelah lunas, tertutup setelah 30 menit (`session_minutes`)
+- [x] **22.** Komisi dokter (`vet_commission_percent`), refund (`Dikembalikan`), flag `cair`
+- [x] **23.** Rating dan ulasan dokter (model baru), dengan `rating` dan `consultation_count` di daftar dokter
+- [x] **24.** Test end-to-end alur konsultasi
 
 ### Fase 5: Portal admin
 - [ ] **25.** Daftar pengguna + filter, daftar transaksi konsultasi
