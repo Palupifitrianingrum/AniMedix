@@ -202,18 +202,9 @@ export default function RiwayatPemeriksaanPage() {
               </div>
             </div>
 
-            {/* Right: Status Badge Sesuai Wireframe */}
-            <div className="flex items-center gap-3 shrink-0">
-              <span
-                className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full font-body ${
-                  item.statusVariant === "success"
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-[#edf4d6] text-[#48631b]"
-                }`}
-              >
-                {item.statusText}
-              </span>
-              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-teal-accent group-hover:translate-x-0.5 transition-all hidden sm:block" />
+            {/* Right: Chevron */}
+            <div className="flex items-center shrink-0">
+              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-teal-accent group-hover:translate-x-0.5 transition-all" />
             </div>
           </button>
         ))}
@@ -230,15 +221,6 @@ export default function RiwayatPemeriksaanPage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-body">
                 {selectedRecord.id} • {selectedRecord.date}
-              </span>
-              <span
-                className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full font-body ${
-                  selectedRecord.statusVariant === "success"
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-[#edf4d6] text-[#48631b]"
-                }`}
-              >
-                {selectedRecord.statusText}
               </span>
             </div>
 
