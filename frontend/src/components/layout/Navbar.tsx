@@ -54,10 +54,17 @@ export default function Navbar({
   const dropdownRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
+    const onScroll = () => {
+      const threshold = Math.max(window.innerHeight - 100, 320);
+      setScrolled(window.scrollY > threshold);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   React.useEffect(() => {
@@ -108,12 +115,12 @@ export default function Navbar({
           className={cn(
             "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
             scrolled
-              ? "bg-[#133539]/90 backdrop-blur-md border-b border-white/10 py-3.5"
-              : "bg-transparent py-6 sm:py-8",
+              ? "bg-[#133539]/95 backdrop-blur-md border-b border-white/10 py-3.5"
+              : "bg-transparent border-b border-transparent py-6 sm:py-8",
             className
           )}
         >
-          <nav className="max-w-7xl mx-auto px-6 sm:px-10 flex items-start justify-between">
+          <nav className="w-full px-6 sm:px-10 lg:px-14 flex items-start justify-between">
             {/* Top-left Brand Wordmark */}
             <Link
               href="/"
@@ -122,10 +129,10 @@ export default function Navbar({
             >
               <span
                 className={cn(
-                  "font-[family-name:var(--font-editorial)] uppercase tracking-[-0.02em] leading-[0.85] transition-all duration-300",
+                  "font-[family-name:var(--font-editorial)] uppercase tracking-[-0.02em] leading-[0.82] transition-all duration-300",
                   scrolled
                     ? "text-3xl sm:text-4xl"
-                    : "text-5xl sm:text-7xl lg:text-[84px]"
+                    : "text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px]"
                 )}
               >
                 AniMedix
@@ -175,121 +182,155 @@ export default function Navbar({
           </nav>
         </header>
 
-        {/* Full-screen Editorial Overlay Menu */}
+        {/* Full-screen TITAN-Style Frosted Overlay Menu */}
         {titanDrawerOpen && (
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Menu navigasi AniMedix"
-            className="fixed inset-0 z-50 bg-[#133539] text-[#f8fafc] flex flex-col justify-between p-6 sm:p-10"
+            className="fixed inset-0 z-50 bg-[#133539]/78 backdrop-blur-2xl text-[#f8fafc] flex flex-col justify-between px-6 sm:px-10 lg:px-14 pt-6 sm:pt-8 pb-10 sm:pb-14"
           >
-            <div className="max-w-7xl w-full mx-auto flex items-center justify-between">
+            {/* Top Row: Corner Wordmark + Auth Pills & Close X */}
+            <div className="w-full flex items-start justify-between gap-4">
               <Link
                 href="/"
                 onClick={() => setTitanDrawerOpen(false)}
-                className="font-[family-name:var(--font-editorial)] uppercase text-4xl sm:text-5xl tracking-[-0.02em] leading-none"
+                className="font-[family-name:var(--font-editorial)] uppercase text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px] tracking-[-0.02em] leading-[0.82] select-none"
               >
                 AniMedix
               </Link>
-              <button
-                type="button"
-                onClick={() => setTitanDrawerOpen(false)}
-                aria-label="Tutup menu"
-                className="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+
+              <div className="flex items-center gap-2.5 pt-1">
+                {isLoggedIn ? (
+                  <>
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
+                    >
+                      Dashboard ({userName})
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTitanDrawerOpen(false);
+                        setShowLogoutModal(true);
+                      }}
+                      className="rounded-full bg-white/15 border border-white/15 text-[#f8fafc] hover:bg-white/25 px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      Keluar
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className="rounded-full bg-white/15 border border-white/15 text-[#f8fafc] hover:bg-white/25 px-4 py-1.5 text-xs font-medium transition-colors"
+                    >
+                      Masuk
+                    </Link>
+                    <Link
+                      href="/register"
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
+                    >
+                      Mulai Sekarang
+                    </Link>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setTitanDrawerOpen(false)}
+                  aria-label="Tutup menu"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#f8fafc]/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer ml-1"
+                >
+                  <X className="w-5 h-5 stroke-[1.75]" />
+                </button>
+              </div>
             </div>
 
-            <div className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 my-auto py-8">
-              <div className="lg:col-span-7 flex flex-col divide-y divide-white/10 border-t border-b border-white/10">
-                {navLinks.map((link, idx) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setTitanDrawerOpen(false)}
-                    className="py-4 sm:py-5 flex items-center justify-between group hover:pl-2 transition-all"
-                  >
-                    <div className="flex items-baseline gap-4">
-                      <span className="font-mono text-xs text-[#21abb8]">
-                        0{idx + 1}
-                      </span>
-                      <span className="font-display text-2xl sm:text-4xl font-normal tracking-tight group-hover:text-[#21abb8] transition-colors">
-                        {link.label}
-                      </span>
-                    </div>
-                    <ArrowUpRight className="w-5 h-5 text-white/40 group-hover:text-[#21abb8] transition-colors" />
-                  </Link>
-                ))}
-              </div>
+            {/* Bottom Row: Minimal Vertical Links (Left) + Featured Card (Right) */}
+            <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-10">
+              <nav aria-label="Navigasi utama" className="flex flex-col gap-3">
+                {[
+                  { label: "Beranda", href: "/" },
+                  ...navLinks,
+                ].map((link) => {
+                  const isActive =
+                    link.href === "/"
+                      ? pathname === "/"
+                      : pathname?.startsWith(link.href);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className={cn(
+                        "inline-flex items-center gap-2 font-display text-lg sm:text-xl font-normal tracking-[-0.01em] transition-colors",
+                        isActive
+                          ? "text-[#f8fafc]"
+                          : "text-[#cbd5e1]/55 hover:text-[#f8fafc]"
+                      )}
+                    >
+                      <span>{link.label}</span>
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="w-1 h-1 rounded-full bg-[#f8fafc]"
+                        />
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
 
-              <div className="lg:col-span-5 flex flex-col justify-between gap-8">
-                <div className="space-y-4">
-                  <span className="font-mono text-xs uppercase tracking-wider text-[#21abb8]">
-                    Portal Akun
+              {/* Bottom-Right Featured Card */}
+              <div className="relative w-full max-w-sm rounded-2xl bg-[#f8fafc] text-[#133539] p-6 sm:p-7 shadow-2xl overflow-hidden">
+                <div className="relative z-10 max-w-[230px]">
+                  <span className="font-display text-xl sm:text-2xl font-normal text-[#64748b] block leading-tight">
+                    AniMedix
                   </span>
-                  {isLoggedIn ? (
-                    <div className="space-y-3">
-                      <p className="text-lg font-medium">{fullName}</p>
-                      <div className="flex flex-wrap gap-2.5">
-                        <Link
-                          href="/dashboard"
-                          onClick={() => setTitanDrawerOpen(false)}
-                          className="rounded-full bg-[#f8fafc] text-[#133539] px-5 py-2.5 text-sm font-medium hover:bg-[#e2e8f0] transition-colors"
-                        >
-                          Dashboard Peternak
-                        </Link>
-                        <Link
-                          href="/ternak"
-                          onClick={() => setTitanDrawerOpen(false)}
-                          className="rounded-full border border-white/20 px-5 py-2.5 text-sm font-medium hover:bg-white/10 transition-colors"
-                        >
-                          Daftar Ternak
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTitanDrawerOpen(false);
-                            setShowLogoutModal(true);
-                          }}
-                          className="rounded-full border border-red-400/30 text-red-300 px-5 py-2.5 text-sm font-medium hover:bg-red-500/10 transition-colors cursor-pointer"
-                        >
-                          Keluar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-3">
-                      <Link
-                        href="/register"
-                        onClick={() => setTitanDrawerOpen(false)}
-                        className="rounded-full bg-olive-base text-white hover:bg-olive-dark px-6 py-3 text-sm font-medium transition-colors"
-                      >
-                        Daftar Akun Peternak
-                      </Link>
-                      <Link
-                        href="/login"
-                        onClick={() => setTitanDrawerOpen(false)}
-                        className="rounded-full border border-white/20 text-white hover:bg-white/10 px-6 py-3 text-sm font-medium transition-colors"
-                      >
-                        Masuk
-                      </Link>
-                    </div>
-                  )}
+                  <h3 className="font-display text-2xl sm:text-3xl font-normal text-[#133539] tracking-[-0.02em] leading-tight">
+                    AI Camera Scan
+                  </h3>
+                  <p className="font-body text-xs text-[#475569] mt-3 leading-relaxed">
+                    Deteksi gejala penyakit ternak secara instan langsung dari
+                    kamera ponsel Anda.
+                  </p>
+                  <div className="mt-5">
+                    <Link
+                      href="/scan"
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className="inline-flex items-center justify-center rounded-full bg-[#133539] text-[#f8fafc] hover:bg-[#1f646b] px-5 py-2 text-xs font-medium transition-colors"
+                    >
+                      Coba Sekarang
+                    </Link>
+                  </div>
                 </div>
 
-                <div className="text-xs text-[#cbd5e1]/70 space-y-1 border-t border-white/10 pt-5">
-                  <p>AniMedix Veterinary Care • Indonesia</p>
-                  <p>support@animedix.id</p>
-                </div>
+                {/* Subtle Concentric Line-Art Accent */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 180 140"
+                  className="pointer-events-none absolute -bottom-6 -right-6 w-44 h-36 text-[#cbd5e1]"
+                  fill="none"
+                >
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <ellipse
+                      key={i}
+                      cx="110"
+                      cy="75"
+                      rx="64"
+                      ry="22"
+                      transform={`translate(0, ${i * 9})`}
+                      stroke="currentColor"
+                      strokeWidth="1"
+                    />
+                  ))}
+                </svg>
               </div>
-            </div>
-
-            <div className="max-w-7xl w-full mx-auto text-xs text-[#cbd5e1]/60 flex justify-between">
-              <span>&copy; 2026 AniMedix Healthcare</span>
-              <Link href="/bantuan" onClick={() => setTitanDrawerOpen(false)} className="hover:text-white">
-                Pusat Bantuan
-              </Link>
             </div>
           </div>
         )}
