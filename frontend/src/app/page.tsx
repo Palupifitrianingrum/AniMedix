@@ -148,8 +148,8 @@ export default function LandingPage() {
           className="absolute inset-0 bg-gradient-to-t from-[#133539]/85 via-transparent to-[#133539]/55"
         />
 
-        {/* Bottom-Left Anchored Editorial Copy & Pills */}
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 pb-12 sm:pb-16 pt-40">
+        {/* Bottom-Left Corner Anchored Editorial Copy & Pills */}
+        <div className="relative z-10 w-full px-6 sm:px-10 lg:px-14 pb-10 sm:pb-14 pt-40">
           <div className="max-w-md space-y-4">
             <h1 className="font-display text-xl sm:text-2xl font-normal tracking-[-0.02em] leading-snug text-[#f8fafc]">
               Platform kesehatan ternak
