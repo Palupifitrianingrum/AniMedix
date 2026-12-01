@@ -15,8 +15,10 @@ import {
   Sparkles,
   RefreshCw,
   Trash2,
+  CheckCircle2,
+  ScanLine,
 } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button, ScrollingLoader } from "@/components/ui";
 import { useScanStore } from "@/store/useScanStore";
 import { toast } from "@/store/useToastStore";
 
@@ -513,37 +515,35 @@ export default function ScanPage() {
       )}
 
       {/* ========================================================
-          HIGH-TECH AI SCANNING PROGRESS MODAL
+          CLINICAL AI DIAGNOSTIC LOADING SCREEN (ScrollingLoader)
          ======================================================== */}
       {isAnalyzing && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-[#132225] border border-teal-accent/40 rounded-2xl p-8 shadow-2xl flex flex-col items-center">
-            {/* Pulsing Radar Circle */}
-            <div className="relative w-28 h-28 mb-6 flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full bg-teal-accent/20 animate-ping" />
-              <div className="absolute inset-2 rounded-full border-2 border-dashed border-teal-accent/50 animate-spin" />
-              <div className="w-16 h-16 rounded-full bg-teal-accent flex items-center justify-center text-teal-dark shadow-lg">
-                <Sparkles className="w-8 h-8" />
-              </div>
-            </div>
-
-            <h3 className="font-display text-2xl text-white mb-2">
-              Menganalisis Citra Hewan
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-300 mb-6 leading-relaxed">
-              AniMedix Vision AI sedang mengevaluasi pola lesi mukosa, gejala klinis, dan tingkat keparahan...
-            </p>
-
-            {/* Progress Bar */}
-            <div className="w-full bg-black/40 rounded-full h-3 overflow-hidden border border-white/10 mb-3">
-              <div
-                className="bg-gradient-to-r from-[#21abb8] to-[#9bb859] h-full transition-all duration-300 rounded-full"
-                style={{ width: `${analysisProgress}%` }}
-              />
-            </div>
-            <span className="text-xs font-mono font-bold text-teal-accent">
-              {analysisProgress}% Selesai
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 bg-[#133539]/92 backdrop-blur-2xl text-[#f8fafc] flex flex-col justify-between px-6 sm:px-10 lg:px-14 py-8"
+        >
+          {/* Top Bar */}
+          <div className="w-full flex items-center justify-between">
+            <span className="font-[family-name:var(--font-editorial)] uppercase text-3xl sm:text-4xl tracking-[-0.02em] leading-none text-[#f8fafc]">
+              AniMedix
             </span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#21abb8] tabular-nums">
+              {analysisProgress}%
+            </span>
+          </div>
+
+          {/* Center Scrolling Loader */}
+          <div className="flex flex-col items-center justify-center gap-6 my-auto">
+            <ScrollingLoader label="Loading" />
+            <p className="text-xs sm:text-sm font-body text-[#cbd5e1] text-center max-w-sm">
+              Sedang menganalisis citra gejala ternak Anda...
+            </p>
+          </div>
+
+          {/* Bottom Note */}
+          <div className="w-full text-center text-xs text-slate-400 font-body">
+            Menyiapkan laporan hasil diagnosis awal Anda
           </div>
         </div>
       )}
