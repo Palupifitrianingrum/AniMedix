@@ -7,11 +7,10 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useLivestockStore } from "@/store/useLivestockStore";
 import { useScanStore } from "@/store/useScanStore";
 import { useMounted } from "@/hooks/useMounted";
-import { Button, Badge } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import {
   Search,
   Bell,
-  CheckCircle2,
   Scan,
   PlusCircle,
   MapPin,
@@ -27,11 +26,10 @@ import {
   Settings,
   Home,
   User,
-  PawPrint,
   Calendar,
 } from "lucide-react";
 import { ConfirmModal } from "@/components/ui/Modal";
-import { MobileNav } from "@/components/layout";
+import { Footer, MobileNav } from "@/components/layout";
 
 export default function DashboardPeternakPage() {
   const router = useRouter();
@@ -85,35 +83,35 @@ export default function DashboardPeternakPage() {
     : 0;
 
   const vitals = [
-    { label: "Total Ternak", value: String(livestockList.length), note: "Terdaftar aktif", accent: "text-teal-dark" },
-    { label: "Scan AI", value: String(totalScans), note: "Total riwayat scan", accent: "text-teal-base" },
-    { label: "Kondisi Sehat", value: String(healthyCount), note: `${healthyPct}% kawanan`, accent: "text-olive-dark" },
-    { label: "Jadwal Vaksin", value: String(vaccineCount), note: vaccineCount ? "Perlu perhatian" : "Semua aman", accent: "text-coral-accent" },
+    { label: "Total Ternak", value: String(livestockList.length), note: "Terdaftar aktif", accent: "text-[#133539]" },
+    { label: "Scan AI", value: String(totalScans), note: "Total riwayat scan", accent: "text-[#1f646b]" },
+    { label: "Kondisi Sehat", value: String(healthyCount), note: `${healthyPct}% kawanan`, accent: "text-[#5d7532]" },
+    { label: "Jadwal Vaksin", value: String(vaccineCount), note: vaccineCount ? "Perlu perhatian" : "Semua aman", accent: "text-[#eb792b]" },
   ];
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-[#133539] flex flex-col font-body">
-      {/* Top Command Header */}
-      <header className="bg-[#f8fafc]/95 backdrop-blur-md border-b border-[#e2e8f0] sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <span className="font-[family-name:var(--font-editorial)] uppercase text-2xl sm:text-3xl tracking-[-0.02em] text-[#133539] leading-none">
+      {/* 1. Dark Green Top Header + White Hero Band */}
+      <div className="bg-white text-[#133539] border-b border-[#e2e8f0]">
+        <header className="w-full bg-[#133539] text-[#f8fafc] px-6 sm:px-10 lg:px-14 h-20 flex items-center justify-between gap-4 border-b border-white/10">
+          <Link href="/" className="flex items-baseline gap-3 shrink-0">
+            <span className="font-[family-name:var(--font-editorial)] uppercase text-3xl sm:text-4xl tracking-[-0.02em] leading-none text-[#f8fafc]">
               AniMedix
             </span>
-            <span className="text-[10px] uppercase tracking-[0.12em] text-[#64748b] font-mono border-l border-[#cbd5e1] pl-2.5">
+            <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.14em] text-[#21abb8] border-l border-white/15 pl-3">
               Portal Peternak
             </span>
           </Link>
 
-          <div className="hidden md:flex flex-1 max-w-xl mx-4">
+          <div className="hidden md:flex flex-1 max-w-md mx-4">
             <div className="relative w-full">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#cbd5e1]/60 absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Cari data ternak (ID/Nama), riwayat obat, atau jadwal..."
+                placeholder="Cari ID, nama ternak, atau ras..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-50 border border-slate-200/90 text-sm text-teal-dark placeholder:text-slate-400 focus:outline-none focus:border-teal-accent focus:ring-3 focus:ring-teal-accent/15 focus:bg-white transition-all"
+                className="w-full h-10 pl-10 pr-4 rounded-full bg-white/10 border border-white/15 text-sm text-[#f8fafc] placeholder:text-[#cbd5e1]/60 focus:outline-none focus:border-[#21abb8] focus:bg-white/15 transition-colors"
               />
             </div>
           </div>
@@ -121,69 +119,69 @@ export default function DashboardPeternakPage() {
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
-              className="relative w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-teal-dark hover:bg-slate-100 transition-colors cursor-pointer"
+              className="relative w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[#f8fafc] hover:bg-white/20 transition-colors cursor-pointer"
               aria-label="Notifikasi"
             >
               <Bell className="w-4 h-4" />
-              <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-coral-accent ring-2 ring-white" />
+              <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#eb792b]" />
             </button>
 
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
                 onClick={() => setUserDropdownOpen((prev) => !prev)}
-                className="flex items-center gap-2.5 bg-slate-50 hover:bg-teal-tint/60 border border-slate-200/80 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
+                className="flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-lg bg-teal-dark text-white flex items-center justify-center">
-                  <User className="w-4 h-4" />
+                <div className="w-6 h-6 rounded-full bg-[#f8fafc] text-[#133539] flex items-center justify-center">
+                  <User className="w-3.5 h-3.5" />
                 </div>
-                <span className="hidden sm:inline font-display font-medium text-xs text-teal-dark leading-tight">
+                <span className="hidden sm:inline font-body font-medium text-xs text-[#f8fafc]">
                   {displayName}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#cbd5e1]" />
               </button>
 
               {userDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-2 z-50">
-                  <div className="p-3 bg-slate-50 rounded-xl mb-1.5 text-xs border border-slate-100">
-                    <p className="font-display font-bold text-teal-dark">{displayName}</p>
-                    <p className="text-slate-500 truncate mt-0.5">{user?.email || "prabowosubianto@gmail.com"}</p>
+                <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-[#e2e8f0] p-2 z-50 text-[#133539]">
+                  <div className="p-3 bg-[#f0fdfa] rounded-xl mb-1.5 text-xs border border-[#e2e8f0]">
+                    <p className="font-display font-medium text-[#133539]">{displayName}</p>
+                    <p className="text-[#475569] truncate mt-0.5">{user?.email || "prabowosubianto@gmail.com"}</p>
                   </div>
-                  <div className="flex flex-col gap-0.5 text-sm font-medium text-slate-700">
+                  <div className="flex flex-col gap-0.5 text-sm font-medium text-[#334155]">
                     <Link
                       href="/"
                       onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-teal-dark transition-colors"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-[#f0fdfa] hover:text-[#133539] transition-colors"
                     >
-                      <Home className="w-4 h-4 text-slate-400" />
+                      <Home className="w-4 h-4 text-[#64748b]" />
                       <span>Beranda Utama</span>
                     </Link>
                     <Link
                       href="/profil"
                       onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-teal-dark transition-colors"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-[#f0fdfa] hover:text-[#133539] transition-colors"
                     >
-                      <User className="w-4 h-4 text-slate-400" />
+                      <User className="w-4 h-4 text-[#64748b]" />
                       <span>Profil Saya</span>
                     </Link>
                     <Link
                       href="/pengaturan"
                       onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-teal-dark transition-colors"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-[#f0fdfa] hover:text-[#133539] transition-colors"
                     >
-                      <Settings className="w-4 h-4 text-slate-400" />
+                      <Settings className="w-4 h-4 text-[#64748b]" />
                       <span>Pengaturan</span>
                     </Link>
                   </div>
 
-                  <div className="pt-1.5 mt-1.5 border-t border-slate-100">
+                  <div className="pt-1.5 mt-1.5 border-t border-[#e2e8f0]">
                     <button
                       type="button"
                       onClick={() => {
                         setUserDropdownOpen(false);
                         setShowLogoutModal(true);
                       }}
-                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-semantic-error hover:bg-red-50 text-sm font-semibold transition-colors cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-semantic-error hover:bg-red-50 text-sm font-medium transition-colors cursor-pointer text-left"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>Keluar</span>
@@ -193,65 +191,72 @@ export default function DashboardPeternakPage() {
               )}
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Clinical Workspace */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-12 flex flex-col gap-7 flex-1 w-full">
-        {/* Top Greeting & Primary Action Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="font-display text-3xl sm:text-4xl font-normal text-[#133539] tracking-[-0.03em]">
+        {/* Editorial Hero Summary */}
+        <section className="max-w-6xl mx-auto px-5 sm:px-8 py-12 sm:py-16 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="space-y-3 max-w-2xl">
+            <h1 className="font-display text-3xl sm:text-5xl font-normal tracking-[-0.03em] leading-[1.08] text-[#133539]">
               Halo, {displayName}
             </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Pantau kondisi kesehatan kawanan ternak, jadwal vaksin, dan riwayat pemeriksaan klinis.
+            <p className="font-body text-sm sm:text-base text-[#475569] leading-relaxed">
+              Pantau kondisi kesehatan kawanan ternak, jadwal vaksinasi, dan
+              riwayat pemeriksaan klinis Anda dalam satu tempat.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/ternak">
-              <Button variant="outline" shape="rounded" size="md" leftIcon={<PlusCircle className="w-4 h-4 text-teal-base" />}>
-                Kelola Ternak
-              </Button>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href="/scan"
+              className="inline-flex items-center gap-2 rounded-full bg-olive-base hover:bg-olive-dark text-white px-6 py-3 text-sm font-medium transition-colors"
+            >
+              <Scan className="w-4 h-4" />
+              <span>Scan Ternak Sekarang</span>
             </Link>
-            <Link href="/scan">
-              <Button variant="primary" shape="rounded" size="md" leftIcon={<Scan className="w-4 h-4" />}>
-                Scan Ternak Sekarang
-              </Button>
+            <Link
+              href="/ternak"
+              className="inline-flex items-center gap-2 rounded-full bg-white border border-[#cbd5e1] text-[#133539] hover:bg-[#f8fafc] px-6 py-3 text-sm font-medium transition-colors"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Kelola Ternak</span>
             </Link>
           </div>
-        </div>
-
-        {/* Hairline 4-Column Herd Vitals Strip */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200/90 rounded-2xl divide-y lg:divide-y-0 divide-x divide-slate-200 overflow-hidden shadow-2xs tabular-nums">
-          {vitals.map((v) => (
-            <div key={v.label} className="p-5 flex flex-col gap-1">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                {v.label}
-              </span>
-              <span className={`font-display text-3xl font-bold tracking-tight ${v.accent}`}>
-                {v.value}
-              </span>
-              <span className="text-xs text-slate-500">{v.note}</span>
-            </div>
-          ))}
         </section>
+      </div>
 
-        {/* 2-Column Asymmetric Body: Herd Registry (8 cols) + Quick Dispatch Rail (4 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-          {/* Left 8 Cols: Herd Registry */}
-          <section className="lg:col-span-8 bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
-            <div className="p-5 sm:p-6 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* 2. Quiet Proof & Metrics Band */}
+      <section className="bg-[#f8fafc] py-12 border-b border-[#e2e8f0]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 tabular-nums">
+            {vitals.map((v) => (
+              <div key={v.label}>
+                <div className={`font-display text-3xl sm:text-4xl font-normal tracking-tight ${v.accent}`}>
+                  {v.value}
+                </div>
+                <p className="text-sm font-medium text-[#133539] mt-1">{v.label}</p>
+                <p className="text-xs text-[#64748b] mt-0.5">{v.note}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Clean Light Workspace Band: Herd Registry + Quick Services */}
+      <main className="bg-[#f8fafc] py-14 pb-24 lg:pb-16 flex-1">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* Left 8 Cols: Hairline Herd Registry */}
+          <section className="lg:col-span-8 bg-[#f8fafc] border border-[#cbd5e1] rounded-2xl overflow-hidden">
+            <div className="p-6 border-b border-[#e2e8f0] flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white">
               <div>
-                <h2 className="font-display text-lg font-bold text-teal-dark">
+                <h2 className="font-display text-xl sm:text-2xl font-normal tracking-[-0.02em] text-[#133539]">
                   Daftar Kawanan Ternak
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-[#64748b] mt-0.5">
                   Menampilkan {filteredLivestock.length} dari {livestockList.length} ternak terpantau
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+              <div className="flex items-center gap-1 bg-[#f0fdfa] border border-[#e2e8f0] p-1 rounded-full self-start sm:self-auto">
                 {(
                   [
                     { id: "all", label: "Semua" },
@@ -263,10 +268,10 @@ export default function DashboardPeternakPage() {
                     key={tab.id}
                     type="button"
                     onClick={() => setSelectedFilter(tab.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                       selectedFilter === tab.id
-                        ? "bg-white text-teal-dark shadow-2xs"
-                        : "text-slate-500 hover:text-teal-dark"
+                        ? "bg-[#133539] text-[#f8fafc]"
+                        : "text-[#475569] hover:text-[#133539]"
                     }`}
                   >
                     {tab.label}
@@ -275,7 +280,7 @@ export default function DashboardPeternakPage() {
               </div>
             </div>
 
-            <div className="divide-y divide-slate-200/80">
+            <div className="divide-y divide-[#e2e8f0] bg-white">
               {filteredLivestock.map((animal) => {
                 const IconComp =
                   animal.iconType === "tag"
@@ -287,28 +292,28 @@ export default function DashboardPeternakPage() {
                 return (
                   <div
                     key={animal.id}
-                    className="p-5 sm:p-6 hover:bg-slate-50/70 transition-colors flex flex-col gap-4"
+                    className="p-6 hover:bg-[#f8fafc] transition-colors flex flex-col gap-4"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3.5">
-                        <div className="w-11 h-11 rounded-xl bg-teal-tint/70 border border-teal-accent/25 text-teal-base flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#f0fdfa] border border-[#21abb8]/25 text-[#1f646b] flex items-center justify-center shrink-0">
                           <IconComp className="w-5 h-5" />
                         </div>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-semibold bg-teal-dark text-white px-2 py-0.5 rounded-md tabular-nums">
+                            <span className="font-mono text-xs font-medium bg-[#133539] text-[#f8fafc] px-2.5 py-0.5 rounded-full tabular-nums">
                               {animal.id}
                             </span>
-                            <h3 className="font-display font-bold text-base text-teal-dark">
+                            <h3 className="font-display font-medium text-lg text-[#133539]">
                               {animal.name}
                             </h3>
                             <Badge variant={animal.statusVariant} size="sm" showDot>
                               {animal.statusLabel}
                             </Badge>
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5">
+                          <p className="text-xs text-[#475569] mt-1">
                             {animal.breed} • Usia {animal.age} • {animal.weightLabel}:{" "}
-                            <span className="font-semibold text-teal-dark tabular-nums">
+                            <span className="font-medium text-[#133539] tabular-nums">
                               {animal.weight}
                             </span>
                           </p>
@@ -316,21 +321,24 @@ export default function DashboardPeternakPage() {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <Link href={`/ternak/${animal.id}`}>
-                          <Button variant="outline" shape="rounded" size="sm">
-                            Rekam Medis
-                          </Button>
+                        <Link
+                          href={`/ternak/${animal.id}`}
+                          className="rounded-full border border-[#cbd5e1] bg-white hover:bg-[#f8fafc] text-[#133539] px-4 py-1.5 text-xs font-medium transition-colors"
+                        >
+                          Rekam Medis
                         </Link>
-                        <Link href="/scan">
-                          <Button variant="teal" shape="rounded" size="sm" leftIcon={<Camera className="w-3.5 h-3.5" />}>
-                            Scan
-                          </Button>
+                        <Link
+                          href="/scan"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#1f646b] hover:bg-[#133539] text-white px-4 py-1.5 text-xs font-medium transition-colors"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Scan</span>
                         </Link>
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-slate-50 border border-slate-200/70 px-4 py-2.5 text-xs text-slate-600 leading-relaxed">
-                      <span className="font-semibold text-teal-dark mr-1.5">
+                    <div className="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] px-4 py-3 text-xs text-[#475569] leading-relaxed">
+                      <span className="font-medium text-[#133539] mr-1.5">
                         {animal.noteType}:
                       </span>
                       {animal.history}
@@ -341,44 +349,39 @@ export default function DashboardPeternakPage() {
             </div>
           </section>
 
-          {/* Right 4 Cols: Clinical Services & Upcoming Schedule */}
+          {/* Right 4 Cols: Hairline Quick Services + Dark Medical Reminder */}
           <aside className="lg:col-span-4 flex flex-col gap-6">
-            {/* Quick Clinical Services */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
-              <div className="px-5 py-4 border-b border-slate-200/80">
-                <h2 className="font-display text-base font-bold text-teal-dark">
+            <div className="bg-white border border-[#cbd5e1] rounded-2xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-[#e2e8f0]">
+                <h2 className="font-display text-lg font-medium text-[#133539]">
                   Layanan Cepat
                 </h2>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#e2e8f0]">
                 {[
                   {
                     title: "AI Camera Scan",
                     desc: "Deteksi gejala fisik ternak",
                     href: "/scan",
                     icon: Camera,
-                    color: "text-teal-base bg-teal-tint",
                   },
                   {
                     title: "Tanya Dokter Hewan",
                     desc: "Konsultasi teks dokter SIP aktif",
                     href: "/dokter",
                     icon: Stethoscope,
-                    color: "text-olive-dark bg-olive-wash",
                   },
                   {
                     title: "Klinik Terdekat",
                     desc: "Cari Puskeswan & dokter jaga",
                     href: "/klinik",
                     icon: MapPin,
-                    color: "text-teal-base bg-teal-tint",
                   },
                   {
                     title: "Forum Komunitas",
                     desc: "Diskusi pakan & kandang",
                     href: "/komunitas",
                     icon: Users,
-                    color: "text-coral-accent bg-orange-50",
                   },
                 ].map((srv) => {
                   const Icon = srv.icon;
@@ -386,20 +389,18 @@ export default function DashboardPeternakPage() {
                     <Link
                       key={srv.href}
                       href={srv.href}
-                      className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50 transition-colors group"
+                      className="flex items-center justify-between gap-3 px-6 py-4 hover:bg-[#f8fafc] transition-colors group"
                     >
                       <div className="flex items-center gap-3">
-                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${srv.color}`}>
-                          <Icon className="w-4 h-4" />
-                        </div>
+                        <Icon className="w-4 h-4 text-[#1f646b] shrink-0" />
                         <div>
-                          <span className="font-display font-bold text-sm text-teal-dark block">
+                          <span className="font-display font-medium text-sm text-[#133539] block">
                             {srv.title}
                           </span>
-                          <span className="text-xs text-slate-500">{srv.desc}</span>
+                          <span className="text-xs text-[#64748b]">{srv.desc}</span>
                         </div>
                       </div>
-                      <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-teal-dark transition-colors shrink-0" />
+                      <ArrowUpRight className="w-4 h-4 text-[#64748b] group-hover:text-[#133539] transition-colors shrink-0" />
                     </Link>
                   );
                 })}
@@ -407,31 +408,33 @@ export default function DashboardPeternakPage() {
             </div>
 
             {/* Upcoming Medical Reminder */}
-            <div className="bg-[#133539] text-[#f8fafc] rounded-2xl p-5 space-y-3">
+            <div className="bg-[#133539] text-[#f8fafc] rounded-2xl p-6 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-teal-accent">
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#21abb8]">
                   <Calendar className="w-3.5 h-3.5" />
                   Pengingat Medis
                 </span>
                 <span className="font-mono text-xs text-amber-300">BESOK</span>
               </div>
-              <h3 className="font-display font-bold text-base">
-                Suntik Vitamin B Kompleks — Si Loreng (SP-002)
+              <h3 className="font-display font-normal text-xl tracking-tight leading-snug">
+                Suntik Vitamin B Kompleks: Si Loreng (SP-002)
               </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-[#cbd5e1] leading-relaxed">
                 Jadwal pemeliharaan berkala dan pemotongan kuku. Hubungi dokter
                 hewan jika memerlukan kunjungan kandang.
               </p>
-              <Link href="/ternak/SP-002" className="block pt-1">
-                <Button variant="teal" shape="rounded" size="sm" className="w-full">
-                  Lihat Jadwal Lengkap
-                </Button>
+              <Link
+                href="/ternak/SP-002"
+                className="mt-2 inline-flex w-full items-center justify-center rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-5 py-2.5 text-xs font-medium transition-colors"
+              >
+                Lihat Jadwal Lengkap
               </Link>
             </div>
           </aside>
         </div>
       </main>
 
+      <Footer />
       <MobileNav />
 
       <ConfirmModal
