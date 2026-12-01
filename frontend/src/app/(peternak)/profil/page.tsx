@@ -65,7 +65,7 @@ export default function ProfilePage() {
       {/* Page Title (Sesuai Wireframe Profile.png) */}
       <div className="flex items-center justify-between">
         <h1 className="font-display text-4xl sm:text-5xl text-teal-dark tracking-tight">
-          Public Profile
+          Profil
         </h1>
         <Button
           variant="outline"
@@ -74,7 +74,7 @@ export default function ProfilePage() {
           className="flex items-center gap-2 rounded-2xl border-slate-300 hover:border-teal-accent hover:text-teal-dark"
         >
           <Edit3 className="w-4 h-4" />
-          <span>Edit Profile</span>
+          <span>Ubah Profil</span>
         </Button>
       </div>
 
@@ -96,7 +96,7 @@ export default function ProfilePage() {
 
             {/* Subheading / Specialization */}
             <p className="text-xs sm:text-sm font-body font-bold text-[#688a2c] mt-3">
-              Peternak Kambing Etawa &amp; Domba Garut • Member sejak 2024
+              Peternak Kambing Etawa &amp; Domba Garut • Anggota sejak 2024
             </p>
 
             {/* Bio Description (Sesuai Wireframe) */}
@@ -113,10 +113,6 @@ export default function ProfilePage() {
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-slate-400 shrink-0" />
                 <span>{phone}</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full text-xs font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Terverifikasi</span>
               </div>
             </div>
           </div>
@@ -141,29 +137,29 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
             {/* Card 1: Animals Registered */}
             <StatCard
-              label="ANIMALS REGISTERED"
+              label="TERNAK TERDAFTAR"
               value="12 Ekor"
               variant="teal"
             />
 
             {/* Card 2: Scans Done */}
             <StatCard
-              label="SCANS DONE"
+              label="SCAN DILAKUKAN"
               value="48 Kali"
               variant="olive"
             />
 
             {/* Card 3: Number of Posts */}
             <StatCard
-              label="NUMBER OF POSTS"
-              value="19 Post"
+              label="JUMLAH UNGGAHAN"
+              value="19 Unggahan"
               variant="orange"
             />
           </div>
         </div>
       </div>
 
-      {/* Edit Profile Modal */}
+      {/* Ubah Profil Modal */}
       <Modal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}

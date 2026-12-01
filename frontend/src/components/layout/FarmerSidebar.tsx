@@ -42,7 +42,7 @@ export default function FarmerSidebar({
 
   const menuItems = [
     {
-      label: "Profil Publik",
+      label: "Profil",
       href: "/profil",
       icon: <User className="w-4 h-4" />,
     },
@@ -96,10 +96,6 @@ export default function FarmerSidebar({
             <h3 className="font-display font-medium text-base text-[#133539] truncate leading-tight">
               {userName}
             </h3>
-            <span className="inline-flex items-center gap-1 text-xs font-body font-medium text-[#1f646b] truncate mt-0.5">
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#7d9e43]" />
-              {userRole}
-            </span>
           </div>
         </div>
 

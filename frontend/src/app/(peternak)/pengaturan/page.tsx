@@ -59,7 +59,7 @@ export default function SettingsPage() {
     },
     {
       id: "notification",
-      title: "Notification Settings",
+      title: "Pengaturan Notifikasi",
       description: "Atur pemberitahuan jadwal periksa dan promo",
       icon: (
         <Bell className="w-6 h-6 text-slate-400 group-hover:text-teal-base transition-colors stroke-[1.8]" />
@@ -152,7 +152,7 @@ export default function SettingsPage() {
       <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)]">
         {/* Title */}
         <h1 className="font-display text-4xl sm:text-5xl text-teal-dark tracking-tight mb-8">
-          Settings
+          Pengaturan
         </h1>
 
         {/* 4 Interactive Setting Rows */}
@@ -271,14 +271,14 @@ export default function SettingsPage() {
         </form>
       </Modal>
 
-      {/* 2. Modal Notification Settings */}
+      {/* 2. Modal Pengaturan Notifikasi */}
       <Modal
         isOpen={activeModal === "notification"}
         onClose={() => setActiveModal(null)}
         className="max-w-md text-left items-stretch"
       >
         <h2 className="font-display text-2xl text-teal-dark">
-          Notification Settings
+          Pengaturan Notifikasi
         </h2>
         <p className="text-xs text-slate-500 font-body mt-1 mb-4">
           Sesuaikan jenis pemberitahuan yang ingin Anda terima dari dokter dan sistem AniMedix.

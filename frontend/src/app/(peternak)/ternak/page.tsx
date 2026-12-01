@@ -121,11 +121,11 @@ export default function AnimalListPage() {
 
   return (
     <div className="w-full flex flex-col gap-6">
-      {/* Header Sesuai Wireframe Animal List.png */}
+      {/* Header Sesuai Wireframe Daftar Ternak.png */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl sm:text-5xl text-teal-dark tracking-tight">
-            Animal List
+            Daftar Ternak
           </h1>
           <p className="text-xs sm:text-sm font-body text-slate-500 font-semibold mt-1">
             Daftar hewan ternak yang terdaftar dalam pantauan kesehatan

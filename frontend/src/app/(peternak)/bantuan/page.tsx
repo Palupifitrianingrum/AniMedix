@@ -51,7 +51,7 @@ export default function HelpPage() {
       id: "faq-3",
       question: "Bagaimana cara mendaftarkan ternak baru ke profil saya?",
       answer:
-        "Buka menu Animal List di bilah samping, tekan tombol '+ Tambah Hewan (Add)', lalu isi data eartag ID, ras ternak, usia, serta riwayat vaksinasi awal.",
+        "Buka menu Daftar Ternak di bilah samping, tekan tombol '+ Tambah Hewan (Add)', lalu isi data eartag ID, ras ternak, usia, serta riwayat vaksinasi awal.",
     },
     {
       id: "faq-4",
@@ -75,11 +75,11 @@ export default function HelpPage() {
 
   return (
     <div className="w-full flex flex-col gap-6">
-      {/* Header Sesuai Wireframe Help Page.png */}
+      {/* Header Sesuai Wireframe Pusat Bantuan.png */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl sm:text-5xl text-teal-dark tracking-tight">
-            Help Page
+            Pusat Bantuan
           </h1>
           <p className="text-xs sm:text-sm font-body text-slate-500 font-semibold mt-1">
             Pusat bantuan informasi, panduan fitur aplikasi, dan kontak layanan darurat

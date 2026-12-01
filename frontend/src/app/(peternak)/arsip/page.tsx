@@ -65,7 +65,7 @@ export default function ArchivePage() {
       {/* Header Sesuai Wireframe Archieve.png */}
       <div>
         <h1 className="font-display text-4xl sm:text-5xl text-teal-dark tracking-tight">
-          Archive
+          Arsip
         </h1>
         <p className="text-xs sm:text-sm font-body text-slate-500 font-semibold mt-1">
           Koleksi aktivitas komunitas, artikel tersimpan, dan data riwayat Anda

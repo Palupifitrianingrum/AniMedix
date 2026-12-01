@@ -44,7 +44,7 @@ export default function AnimalDetailPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl sm:text-5xl text-teal-dark tracking-tight">
-            Animal List
+            Daftar Ternak
           </h1>
           <p className="text-xs sm:text-sm font-body text-slate-500 font-semibold mt-1">
             Detail profil dan histori rekam medis hewan ternak
