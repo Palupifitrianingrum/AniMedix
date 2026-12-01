@@ -28,8 +28,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const article = getArticle(slug);
-  if (!article) return { title: "Artikel tidak ditemukan — AniMedix" };
-  return { title: `${article.title} — AniMedix`, description: article.desc };
+  if (!article) return { title: "Artikel tidak ditemukan - AniMedix" };
+  return { title: `${article.title} - AniMedix`, description: article.desc };
 }
 
 export default async function ArticlePage({ params }: { params: Promise<Params> }) {

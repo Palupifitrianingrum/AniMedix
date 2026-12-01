@@ -33,7 +33,7 @@ export default function BlogPage() {
 
   return (
     <>
-      <title>AniMedix — Blog Edukasi</title>
+      <title>AniMedix - Blog Edukasi</title>
       <PageHeader
         title="Blog Edukasi"
         description="Informasi terpercaya seputar penanganan, nutrisi, dan manajemen wabah ternak"

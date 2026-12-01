@@ -36,7 +36,7 @@ export default function DetailKlinikPage() {
 
   return (
     <>
-      <title>{`AniMedix — ${clinic.name}`}</title>
+      <title>{`AniMedix - ${clinic.name}`}</title>
       <BackButton fallbackUrl="/klinik" className="mb-6" />
 
       <section className="grid grid-cols-1 overflow-hidden rounded-[28px] border border-border-hairline bg-white lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

@@ -5,7 +5,7 @@ import { ArrowLeft, Sparkles, PawPrint } from "lucide-react";
 import { ToastHost, ConfirmHost } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "AI Camera Scan — AniMedix",
+  title: "AI Camera Scan - AniMedix",
   description: "Pindai bagian tubuh hewan yang bergejala untuk identifikasi instan menggunakan AniMedix Vision AI.",
 };
 

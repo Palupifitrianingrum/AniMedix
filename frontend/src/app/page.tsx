@@ -186,7 +186,7 @@ export default function LandingPage() {
       <section className="bg-[#f8fafc] py-20 lg:py-28 border-b border-[#e2e8f0]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
           <p className="font-display text-2xl sm:text-3xl lg:text-4xl font-normal tracking-[-0.025em] leading-snug text-[#133539] max-w-3xl">
-            Kami membangun infrastruktur klinis bagi peternak Indonesia — mulai
+            Kami membangun infrastruktur klinis bagi peternak Indonesia, mulai
             dari skrining visual di kandang hingga rujukan dokter hewan spesialis.
           </p>
 

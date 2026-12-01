@@ -61,7 +61,7 @@ export default function DetailDiskusiPage() {
 
   return (
     <>
-      <title>{`AniMedix — Diskusi ${post.authorName}`}</title>
+      <title>{`AniMedix - Diskusi ${post.authorName}`}</title>
       <BackButton fallbackUrl="/komunitas" label="Kembali ke komunitas" className="mb-6" />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">

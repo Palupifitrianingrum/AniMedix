@@ -32,7 +32,7 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "AniMedix — Manajemen Kesehatan Hewan & Ternak Terpadu",
+  title: "AniMedix - Manajemen Kesehatan Hewan & Ternak Terpadu",
   description:
     "Platform kesehatan hewan & ternak terpadu dengan skrining kamera AI, konsultasi dokter hewan berizin, dan manajemen rekam medis kawanan.",
 };
