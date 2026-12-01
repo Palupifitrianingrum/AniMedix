@@ -17,7 +17,7 @@ Satu butir = satu commit, dengan test. Centang saat selesai. Penomoran butir tet
 | 2 | Ternak (11–12) | **Selesai** |
 | 3 | Scan dan diagnosis AI: sesi foto + gejala + dua model + LLM (13–18) | Belum |
 | 4 | Konsultasi dan chat (19–24) | **Selesai** |
-| 5 | Portal admin (25–30) | Belum |
+| 5 | Portal admin (25–30) | **Selesai** |
 | 6 | Konten dan sosial (31–35) | Belum |
 | 7 | Lintas fitur dan rilis (36–40) | Belum |
 
@@ -400,13 +400,13 @@ Alur lengkap di [bagian 2](#2-alur-diagnosis-foto--gejala--cv--tabular--llm). Bu
 - [x] **23.** Rating dan ulasan dokter (model baru), dengan `rating` dan `consultation_count` di daftar dokter
 - [x] **24.** Test end-to-end alur konsultasi
 
-### Fase 5: Portal admin
-- [ ] **25.** Daftar pengguna + filter, daftar transaksi konsultasi
-- [ ] **26.** Pemantauan scan: ubah `review_status`, saran admin, kasus `needs_review`
-- [ ] **27.** Peringatan wilayah (agregasi kasus berisiko tinggi per penyakit dan wilayah di atas `ai_region_alert_threshold`) + kirim notifikasi ke peternak
-- [ ] **28.** Statistik dan grafik dashboard (endpoint agregat)
-- [ ] **29.** `ActivityLog` v2 (jenis, teks, peran), pencatatan otomatis dari aksi lain, `GET /api/admin/logs/`
-- [ ] **30.** Notifikasi (model + endpoint baca/tandai dibaca)
+### Fase 5: Portal admin (selesai)
+- [x] **25.** Daftar pengguna + filter, daftar transaksi konsultasi
+- [x] **26.** Pemantauan scan: ubah `review_status`, saran admin, kasus `needs_review`
+- [x] **27.** Peringatan wilayah (agregasi kasus berisiko tinggi per penyakit dan wilayah di atas `ai_region_alert_threshold`) + kirim notifikasi ke peternak
+- [x] **28.** Statistik dan grafik dashboard (endpoint agregat)
+- [x] **29.** `ActivityLog` v2 (jenis, teks, peran), pencatatan otomatis dari aksi lain, `GET /api/admin/logs/`
+- [x] **30.** Notifikasi (model + endpoint baca/tandai dibaca)
 
 ### Fase 6: Konten dan sosial
 - [ ] **31.** Klinik: tambah provinsi/kabupaten/kecamatan, layanan, jadwal, rating. Daftar + pencarian terdekat (haversine).
