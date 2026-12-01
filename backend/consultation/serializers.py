@@ -10,7 +10,7 @@ from accounts.models import User
 from core.models import AppSettings
 from livestock.models import Animal
 
-from .models import Consultation, Payment
+from .models import ChatMessage, Consultation, Payment, VetReview
 
 
 class PaymentSerializer(serializers.ModelSerializer):
@@ -106,3 +106,19 @@ class ConsultationCreateSerializer(serializers.Serializer):
 
 class RejectConsultationSerializer(serializers.Serializer):
     reason = serializers.CharField(required=False, allow_blank=True, max_length=1000, default="")
+
+
+class ChatMessageSerializer(serializers.ModelSerializer):
+    sender_name = serializers.CharField(source="sender.full_name", read_only=True)
+
+    class Meta:
+        model = ChatMessage
+        fields = ["id", "sender", "sender_name", "message", "sent_at"]
+        read_only_fields = ["id", "sender", "sender_name", "sent_at"]
+
+
+class VetReviewSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = VetReview
+        fields = ["id", "rating", "comment", "created_at"]
+        read_only_fields = ["id", "created_at"]

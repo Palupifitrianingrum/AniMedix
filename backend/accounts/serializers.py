@@ -288,14 +288,30 @@ class VetListSerializer(serializers.ModelSerializer):
     id = serializers.UUIDField(source="user_id", read_only=True)
     full_name = serializers.CharField(source="user.full_name", read_only=True)
     fee = serializers.SerializerMethodField(help_text="Tarif dokter; kalau kosong memakai tarif global.")
+    rating = serializers.SerializerMethodField()
+    consultation_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = VetProfile
-        fields = ["id", "full_name", "specialization", "city", "experience_years", "fee", "clinic"]
+        fields = [
+            "id",
+            "full_name",
+            "specialization",
+            "city",
+            "experience_years",
+            "fee",
+            "clinic",
+            "rating",
+            "consultation_count",
+        ]
         read_only_fields = fields
 
     def get_fee(self, obj) -> int:
         return int(obj.fee) if obj.fee is not None else self.context["default_fee"]
+
+    def get_rating(self, obj) -> float:
+        val = getattr(obj, "avg_rating", None)
+        return round(float(val), 1) if val is not None else 0.0
 
 
 # --- bentuk respons (dipakai untuk dokumentasi OpenAPI)

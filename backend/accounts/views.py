@@ -3,6 +3,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Avg, Count, Q
 from django.http import FileResponse
 from rest_framework import generics, serializers, status, viewsets
 from rest_framework.exceptions import NotFound
@@ -278,8 +279,18 @@ class VetListFilter(django_filters.FilterSet):
 
 
 class VetListView(generics.ListAPIView):
-    queryset = VetProfile.objects.filter(verification_status="verified").select_related("user").order_by(
-        "user__full_name"
+    queryset = (
+        VetProfile.objects.filter(verification_status="verified")
+        .select_related("user")
+        .annotate(
+            avg_rating=Avg("user__vet_reviews__rating"),
+            consultation_count=Count(
+                "user__vet_consultations",
+                filter=Q(user__vet_consultations__status="selesai"),
+                distinct=True,
+            ),
+        )
+        .order_by("user__full_name")
     )
     serializer_class = VetListSerializer
     permission_classes = [IsPeternak]

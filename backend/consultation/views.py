@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -8,16 +11,19 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsPeternak, IsVerifiedVet
+from accounts.permissions import IsAdmin, IsPeternak, IsVerifiedVet
 from config.exceptions import BadRequest
+from core.models import AppSettings
 
 from .midtrans import MidtransError, create_qris_charge, verify_signature
-from .models import Consultation, Payment
+from .models import ChatMessage, Consultation, Payment
 from .serializers import (
+    ChatMessageSerializer,
     ConsultationCreateSerializer,
     ConsultationSerializer,
     PaymentSerializer,
     RejectConsultationSerializer,
+    VetReviewSerializer,
 )
 
 
@@ -126,6 +132,76 @@ class ConsultationViewSet(
         consultation.ended_at = timezone.now()
         consultation.save(update_fields=["status", "ended_at"])
         return Response(ConsultationSerializer(consultation).data)
+
+    @extend_schema(request=ChatMessageSerializer, responses=ChatMessageSerializer(many=True))
+    @action(detail=True, methods=["get", "post"])
+    def messages(self, request, pk=None):
+        consultation = self.get_object()
+        if request.user.id not in (consultation.user_id, consultation.vet_id):
+            raise PermissionDenied()
+
+        if request.method == "GET":
+            qs = consultation.messages.select_related("sender")
+            after = request.query_params.get("after")
+            if after:
+                dt = parse_datetime(after)
+                if dt is None:
+                    raise BadRequest("Format parameter 'after' harus ISO datetime.")
+                qs = qs.filter(sent_at__gt=dt)
+            return Response(ChatMessageSerializer(qs, many=True).data)
+
+        if consultation.status != "berlangsung":
+            raise BadRequest("Chat hanya tersedia saat konsultasi berlangsung.")
+        payment = consultation.payments.order_by("-created_at").first()
+        if not payment or payment.status != "paid":
+            raise BadRequest("Pembayaran belum lunas.")
+
+        session_limit = timedelta(minutes=AppSettings.load().session_minutes)
+        if consultation.started_at and timezone.now() > consultation.started_at + session_limit:
+            consultation.status = "selesai"
+            consultation.ended_at = timezone.now()
+            consultation.save(update_fields=["status", "ended_at"])
+            raise BadRequest("Sesi konsultasi telah berakhir.")
+
+        s = ChatMessageSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        msg = ChatMessage.objects.create(
+            consultation=consultation, sender=request.user, message=s.validated_data["message"]
+        )
+        return Response(ChatMessageSerializer(msg).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=VetReviewSerializer, responses={201: VetReviewSerializer})
+    @action(detail=True, methods=["post"])
+    def review(self, request, pk=None):
+        consultation = self.get_object()
+        if consultation.user_id != request.user.id:
+            raise PermissionDenied()
+        if consultation.status != "selesai":
+            raise BadRequest("Ulasan hanya dapat diberikan setelah konsultasi selesai.")
+        if hasattr(consultation, "review"):
+            raise BadRequest("Ulasan sudah diberikan.")
+        s = VetReviewSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        rev = s.save(consultation=consultation, user=consultation.user, vet=consultation.vet)
+        return Response(VetReviewSerializer(rev).data, status=status.HTTP_201_CREATED)
+
+
+class AdminPaymentDisburseView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(request=None, responses=PaymentSerializer)
+    def post(self, request, pk=None):
+        payment = Payment.objects.select_related("consultation").filter(pk=pk).first()
+        if not payment:
+            raise BadRequest("Pembayaran tidak ditemukan.")
+        if payment.status != "paid" or payment.consultation.status != "selesai":
+            raise BadRequest("Pembayaran hanya bisa dicairkan setelah lunas dan konsultasi selesai.")
+        if payment.is_disbursed:
+            raise BadRequest("Komisi sudah dicairkan.")
+        payment.is_disbursed = True
+        payment.disbursed_at = timezone.now()
+        payment.save(update_fields=["is_disbursed", "disbursed_at"])
+        return Response(PaymentSerializer(payment).data)
 
 
 class MidtransWebhookView(APIView):
