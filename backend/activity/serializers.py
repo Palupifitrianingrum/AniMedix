@@ -76,3 +76,9 @@ class NotificationSerializer(serializers.ModelSerializer):
         model = Notification
         fields = ["id", "title", "message", "notif_type", "is_read", "created_at"]
         read_only_fields = fields
+
+
+class RegionAlertNotifySerializer(serializers.Serializer):
+    region = serializers.CharField(max_length=100)
+    disease_name = serializers.CharField(max_length=100)
+    message = serializers.CharField(required=False, allow_blank=True, max_length=1000, default="")
