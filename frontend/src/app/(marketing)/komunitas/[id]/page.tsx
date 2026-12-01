@@ -21,7 +21,7 @@ export default function DetailDiskusiPage() {
   const [text, setText] = React.useState("");
   const endRef = React.useRef<HTMLDivElement>(null);
 
-  const authorName = user?.full_name || "Prabowo";
+  const authorName = user?.full_name || "Prabowo Subianto";
   const post = posts.find((p) => p.id === id);
   const thread = comments[id] ?? [];
   const others = posts.filter((p) => p.id !== id).slice(0, 4);

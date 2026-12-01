@@ -130,7 +130,7 @@ export default function MarketingNavbar() {
             {menuOpen && loggedIn && (
               <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xl">
                 <div className="mb-1.5 rounded-xl bg-slate-50 p-3 text-xs border border-slate-100">
-                  <p className="font-display font-bold text-sm text-teal-dark">{user?.full_name || "Prabowo"}</p>
+                  <p className="font-display font-bold text-sm text-teal-dark">{user?.full_name || "Prabowo Subianto"}</p>
                   <p className="truncate text-slate-500 mt-0.5">{user?.email || "Peternak terverifikasi"}</p>
                 </div>
                 <div className="flex flex-col gap-0.5 text-sm font-medium text-slate-700">

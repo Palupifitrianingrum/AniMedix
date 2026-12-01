@@ -31,7 +31,7 @@ function SessionTimer({ endsAt, onExpire }: { endsAt: number; onExpire: () => vo
 function ChatRoom({ orderId }: { orderId: string }) {
   const { doctor, chatStartedAt, chatEnded, startChat, endChat } = useConsultationStore();
   const user = useAuthStore((s) => s.user);
-  const userName = user?.full_name || "Prabowo";
+  const userName = user?.full_name || "Prabowo Subianto";
   const doctorName = doctor?.name ?? "Dokter hewan";
   const doctorFirst = doctorName.replace(/^((Dr|dr|drh|Ir)\.\s*)+/i, "").split(/[\s,]+/)[0];
 

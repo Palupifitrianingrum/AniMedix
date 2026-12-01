@@ -22,7 +22,7 @@ export default function KomunitasPage() {
   const [tag, setTag] = React.useState("");
   const [filter, setFilter] = React.useState("");
 
-  const authorName = user?.full_name || "Prabowo";
+  const authorName = user?.full_name || "Prabowo Subianto";
   // Postingan tersimpan di localStorage, jadi baru ditampilkan setelah di browser.
   const visible = mounted ? posts.filter((p) => !filter || p.tag === filter) : [];
 

@@ -4,6 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useLivestockStore } from "@/store/useLivestockStore";
+import { useScanStore } from "@/store/useScanStore";
+import { useMounted } from "@/hooks/useMounted";
 import { Button, Badge } from "@/components/ui";
 import {
   Search,
@@ -59,72 +62,33 @@ export default function DashboardPeternakPage() {
 
   const displayName = user?.full_name ? user.full_name : "Prabowo Subianto";
 
-  const livestockList = [
-    {
-      id: "livestock-001",
-      tagId: "KMB-001",
-      statusLabel: "Sehat",
-      statusVariant: "success" as const,
-      category: "kambing" as const,
-      name: "Si Bimo",
-      breed: "Kambing Peranakan Etawa (Jantan)",
-      age: "2.5 Tahun",
-      weight: "74 Kg",
-      weightLabel: "Bobot",
-      iconType: "tag" as const,
-      noteType: "Catatan Medis Terakhir",
-      noteText:
-        "Vaksinasi booster PMK selesai. Gejala mulut berbusa sembuh total pasca diet rumput basah.",
-    },
-    {
-      id: "livestock-002",
-      tagId: "SP-002",
-      statusLabel: "Jadwal Vaksin",
-      statusVariant: "warning" as const,
-      category: "sapi" as const,
-      name: "Si Loreng",
-      breed: "Sapi Potong Limosin (Jantan)",
-      age: "3.2 Tahun",
-      weight: "650 Kg",
-      weightLabel: "Bobot",
-      iconType: "shield" as const,
-      noteType: "Tenggat Waktu Medis",
-      noteText:
-        "Waktunya suntik vitamin B kompleks dan pemotongan kuku berkala esok hari.",
-    },
-    {
-      id: "livestock-003",
-      tagId: "SP-003",
-      statusLabel: "Produksi Baik",
-      statusVariant: "success" as const,
-      category: "sapi" as const,
-      name: "Si Manis",
-      breed: "Sapi Friesian Holstein (Betina)",
-      age: "4 Tahun",
-      weight: "22 L/Hari",
-      weightLabel: "Produksi",
-      iconType: "milk" as const,
-      noteType: "Catatan Medis Terakhir",
-      noteText:
-        "Hasil tes mastitis subklinis negatif. Kebutuhan kalsium konsentrat stabil.",
-    },
-  ];
+  const mounted = useMounted();
+  const storeLivestock = useLivestockStore((s) => s.livestock);
+  const scanHistoryCount = useScanStore((s) => s.history.length);
+  const livestockList = mounted ? storeLivestock : storeLivestock.slice(0, 3);
+  const totalScans = mounted ? 2 + scanHistoryCount : 2;
+  const healthyCount = livestockList.filter((a) => a.statusVariant === "success").length;
+  const vaccineCount = livestockList.filter((a) => a.statusVariant === "warning").length;
 
   const filteredLivestock = livestockList.filter((item) => {
     const matchesCategory =
       selectedFilter === "all" || item.category === selectedFilter;
     const matchesQuery =
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.tagId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.breed.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesQuery;
   });
 
+  const healthyPct = livestockList.length
+    ? Math.round((healthyCount / livestockList.length) * 100)
+    : 0;
+
   const vitals = [
-    { label: "Total Ternak", value: "12", note: "Terdaftar aktif", accent: "text-teal-dark" },
-    { label: "Scan AI Bulan Ini", value: "48", note: "+6 minggu ini", accent: "text-teal-base" },
-    { label: "Kondisi Sehat", value: "11", note: "91,6% kawanan", accent: "text-olive-dark" },
-    { label: "Jadwal Vaksin", value: "1", note: "Jatuh tempo besok", accent: "text-coral-accent" },
+    { label: "Total Ternak", value: String(livestockList.length), note: "Terdaftar aktif", accent: "text-teal-dark" },
+    { label: "Scan AI", value: String(totalScans), note: "Total riwayat scan", accent: "text-teal-base" },
+    { label: "Kondisi Sehat", value: String(healthyCount), note: `${healthyPct}% kawanan`, accent: "text-olive-dark" },
+    { label: "Jadwal Vaksin", value: String(vaccineCount), note: vaccineCount ? "Perlu perhatian" : "Semua aman", accent: "text-coral-accent" },
   ];
 
   return (
@@ -183,7 +147,7 @@ export default function DashboardPeternakPage() {
                 <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-2 z-50">
                   <div className="p-3 bg-slate-50 rounded-xl mb-1.5 text-xs border border-slate-100">
                     <p className="font-display font-bold text-teal-dark">{displayName}</p>
-                    <p className="text-slate-500 truncate mt-0.5">{user?.email || "prabowo@gmail.com"}</p>
+                    <p className="text-slate-500 truncate mt-0.5">{user?.email || "prabowosubianto@gmail.com"}</p>
                   </div>
                   <div className="flex flex-col gap-0.5 text-sm font-medium text-slate-700">
                     <Link
@@ -333,7 +297,7 @@ export default function DashboardPeternakPage() {
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-semibold bg-teal-dark text-white px-2 py-0.5 rounded-md tabular-nums">
-                              {animal.tagId}
+                              {animal.id}
                             </span>
                             <h3 className="font-display font-bold text-base text-teal-dark">
                               {animal.name}
@@ -352,7 +316,7 @@ export default function DashboardPeternakPage() {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <Link href={`/ternak/${animal.tagId}`}>
+                        <Link href={`/ternak/${animal.id}`}>
                           <Button variant="outline" shape="rounded" size="sm">
                             Rekam Medis
                           </Button>
@@ -369,7 +333,7 @@ export default function DashboardPeternakPage() {
                       <span className="font-semibold text-teal-dark mr-1.5">
                         {animal.noteType}:
                       </span>
-                      {animal.noteText}
+                      {animal.history}
                     </div>
                   </div>
                 );
