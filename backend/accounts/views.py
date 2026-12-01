@@ -1,6 +1,8 @@
 import django_filters
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import FileResponse
 from rest_framework import generics, serializers, status, viewsets
 from rest_framework.exceptions import NotFound
@@ -18,19 +20,21 @@ from config.exceptions import BadRequest
 from core.models import AppSettings
 
 from .models import User, VetProfile
-from .otp import issue_otp, verify_otp
+from .otp import check_email_rate_limit, issue_otp, verify_otp
 from .permissions import IsAdmin, IsDokter, IsPeternak
 from .serializers import (
     AdminVetSerializer,
     AuthResponseSerializer,
     ChangePasswordSerializer,
     DetailSerializer,
+    ForgotPasswordSerializer,
     LoginSerializer,
     LogoutSerializer,
     ProfileUpdateSerializer,
     RegisterResponseSerializer,
     RegisterSerializer,
     ResendOTPSerializer,
+    ResetPasswordSerializer,
     UserActiveSerializer,
     UserSerializer,
     VerifyEmailSerializer,
@@ -38,6 +42,11 @@ from .serializers import (
     VetProfileSerializer,
     VetVerificationSerializer,
 )
+
+
+def revoke_all_tokens(user):
+    for token in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=token)
 
 
 @extend_schema(responses={201: RegisterResponseSerializer})
@@ -94,6 +103,46 @@ class ResendOTPView(APIView):
         return Response({"detail": "Jika email terdaftar dan belum terverifikasi, kode OTP telah dikirim."})
 
 
+class ForgotPasswordView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(request=ForgotPasswordSerializer, responses=DetailSerializer)
+    def post(self, request):
+        serializer = ForgotPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip().lower()
+        check_email_rate_limit(email, "reset_password")
+        user = User.objects.filter(email__iexact=email, email_verified=True, is_active=True).first()
+        if user:
+            issue_otp(user, "reset_password")
+        return Response({"detail": "Jika email terdaftar, kode reset password telah dikirim."})
+
+
+class ResetPasswordView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(request=ResetPasswordSerializer, responses=DetailSerializer)
+    def post(self, request):
+        serializer = ResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip().lower()
+        code = serializer.validated_data["code"]
+        new_password = serializer.validated_data["new_password"]
+
+        user = User.objects.filter(email__iexact=email, email_verified=True, is_active=True).first()
+        if not user or not verify_otp(user, "reset_password", code):
+            raise BadRequest("Kode OTP tidak valid atau sudah kedaluwarsa.")
+        try:
+            validate_password(new_password, user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"new_password": list(exc.messages)})
+
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        revoke_all_tokens(user)
+        return Response({"detail": "Password berhasil direset. Silakan login kembali."})
+
+
 @extend_schema(responses=AuthResponseSerializer)
 class LoginView(TokenObtainPairView):
     serializer_class = LoginSerializer
@@ -122,8 +171,7 @@ class PasswordChangeView(APIView):
         request.user.set_password(serializer.validated_data["new_password"])
         request.user.save(update_fields=["password"])
         # semua sesi lama harus login ulang
-        for token in OutstandingToken.objects.filter(user=request.user):
-            BlacklistedToken.objects.get_or_create(token=token)
+        revoke_all_tokens(request.user)
         return Response({"detail": "Password diubah. Silakan login kembali."})
 
 
