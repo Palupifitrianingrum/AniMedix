@@ -194,3 +194,7 @@ DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='AniMedix <noreply@ani
 # Midtrans
 MIDTRANS_SERVER_KEY = config('MIDTRANS_SERVER_KEY', default='')
 MIDTRANS_IS_PRODUCTION = config('MIDTRANS_IS_PRODUCTION', default=False, cast=bool)
+
+# Gemini LLM
+GEMINI_API_KEY = config('GEMINI_API_KEY', default='')
+GEMINI_MODEL = config('GEMINI_MODEL', default='gemini-2.5-flash')

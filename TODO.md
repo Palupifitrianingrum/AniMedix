@@ -19,7 +19,9 @@ Satu butir = satu commit, dengan test. Centang saat selesai. Penomoran butir tet
 | 4 | Konsultasi dan chat (19–24) | **Selesai** |
 | 5 | Portal admin (25–30) | **Selesai** |
 | 6 | Konten dan sosial (31–35) | **Selesai** |
-| 7 | Lintas fitur dan rilis (36–40) | Belum |
+| 7 | Penyempurnaan domain, rekomendasi, notifikasi & komunitas AI (41–45) | **Selesai** |
+| 8 | Integrasi Frontend Next.js ke Backend Django (46–48) | Belum |
+| 9 | Lintas fitur, testing, CI/CD & deploy (36–40) | Belum |
 
 ### Sudah ada (acuan untuk frontend)
 Dokumentasi interaktif: `/api/docs/` (aktif saat `DEBUG` atau `API_DOCS_ENABLED=True`), skema di `/api/schema/`.
@@ -377,7 +379,7 @@ Desain dan tutorial ada di [bagian 3](#3-otp-email-dan-tutorial-gmail-smtp).
 
 ### Fase 3: Scan dan diagnosis AI
 Alur lengkap di [bagian 2](#2-alur-diagnosis-foto--gejala--cv--tabular--llm). Butir 13–15 tidak butuh model, jadi bisa dikerjakan lebih dulu. Butir 15 dan 16 diuji dengan **mock** sampai model Anda tersedia.
-- [ ] **13.** Seed data `Disease`: PMK, LSD, mastitis, sehat, dengan `code` (sama dengan label model), deskripsi, rekomendasi terverifikasi, dan risiko `Rendah`/`Sedang`/`Tinggi`. Rapikan `severity_level` jadi pilihan tetap.
+- [ ] **13.** Seed data `Disease`: PMK, LSD, mastitis, sehat (dan penyakit untuk 6 jenis hewan fix), dengan `code` (sama dengan label model), deskripsi, rekomendasi terverifikasi, `recommended_specialization`, dan risiko `Rendah`/`Sedang`/`Tinggi`. Rapikan `severity_level` jadi pilihan tetap.
 - [ ] **13a.** Bank pertanyaan: model `Symptom` (jenis ternak, `code` unik per jenis, teks pertanyaan, urutan, aktif), registrasi di Django admin, `GET /api/symptoms/?species=`, seed awal (draf yang perlu divalidasi), perintah `check_ml_schema` (bandingkan `code` dengan fitur di `model_schema.json`)
 - [ ] **14.** Migrasi `scanning`:
   - `Scan`: `animal` tetap wajib, tambah `species`, `symptoms_text`, `image` (penyimpanan **privat**, ganti `image_url`), `status` (`questioning`/`done`/`abandoned`), `needs_review`, `review_status` (`Baru`/`Ditinjau`/`Diteruskan`), `region`
@@ -388,9 +390,9 @@ Alur lengkap di [bagian 2](#2-alur-diagnosis-foto--gejala--cv--tabular--llm). Bu
   - `artificial-intelligence/serving/`: FastAPI `POST /predict/image`, `POST /predict/symptoms`, `GET /health`, Dockerfile, service di compose, membaca `model_schema.json`
   - `scanning/ml.py`: klien dengan `ML_SERVICE_URL`, timeout 10 detik, error `MLUnavailable`, konfigurasi `CV_SPECIES` dan `SYMPTOM_MODEL_SPECIES`
   - **Butuh model dari Anda** (bobot CV, bobot tabular, `mean/std`, daftar kelas, urutan fitur). Sampai tersedia, test memakai klien tiruan.
-- [ ] **16.** `scanning/llm.py` dengan **Gemini**: prompt (sistem + kasus + referensi `Disease`), output JSON terstruktur dengan `disease_code` terbatas ke seed, timeout 20 detik + 1 retry, fallback ke `Disease`, bahasa Indonesia, tanpa dosis obat. Tambah `AppSettings.llm_send_image` (default mati, diatur admin). Env: `GEMINI_API_KEY`, `GEMINI_MODEL`. Test memakai mock, tanpa memanggil API sungguhan.
+- [ ] **16.** `scanning/llm.py` dengan **Gemini**: prompt (sistem + kasus + referensi `Disease` sebagai dokumen grounding), output JSON terstruktur dengan `disease_code` terbatas ke seed, `consistency_status` (`konsisten`/`kurang_konsisten`/`bertentangan`), `consistency_note`, dan `recommended_specialization`, timeout 20 detik + 1 retry, fallback ke `Disease`, bahasa Indonesia, tanpa dosis obat. Otomatis set `needs_review=True` jika kurang/tidak konsisten. Tambah `AppSettings.llm_send_image` (default mati, diatur admin). Env: `GEMINI_API_KEY`, `GEMINI_MODEL`. Test memakai mock, tanpa memanggil API sungguhan.
 - [ ] **17.** Endpoint sesi diagnosis (bagian 2.8): `POST /api/scans/`, `GET /api/scans/{id}/`, `POST /api/scans/{id}/submit/`, `GET /api/scans/`, `GET /api/scans/{id}/image/`. Validasi foto (tipe, ukuran, isi), semua pertanyaan wajib dijawab, batas panjang cerita, throttle 20 sesi per jam, aturan di bagian 2.3 (dua model tidak sepakat, keyakinan rendah, jalur tanpa model, fallback). Pembersihan sesi terbengkalai 24 jam.
-- [ ] **18.** `MedicalRecord` dan riwayat pemeriksaan gabungan (scan + konsultasi) untuk halaman riwayat
+- [ ] **18.** `MedicalRecord` otomatis saat scan selesai (`done`) dan endpoint riwayat pemeriksaan gabungan (scan + konsultasi) per hewan untuk halaman riwayat
 
 ### Fase 4: Konsultasi dan chat (selesai)
 - [x] **19.** Alur konsultasi: buat (dokter harus terverifikasi), terima/tolak dokter, selesai, transisi status eksplisit
@@ -415,12 +417,37 @@ Alur lengkap di [bagian 2](#2-alur-diagnosis-foto--gejala--cv--tabular--llm). Bu
 - [x] **34.** Edukasi: tambah `slug`, ringkasan, `read_minutes`, `featured`. Daftar publik dan detail.
 - [x] **35.** Preferensi pengguna (notifikasi, privasi, bahasa)
 
-### Fase 7: Lintas fitur dan rilis
-- [ ] **36.** Test untuk semua app (sekarang `accounts` dan `core`)
-- [ ] **37.** Penyimpanan objek untuk produksi (foto scan, avatar, dokumen dokter): sekarang volume lokal. Pilihan: Azure Blob atau S3. Tetap dengan validasi tipe dan ukuran.
-- [ ] **38.** Konfigurasi produksi: gunicorn, `DEBUG=False`, static/media, secret, relay email produksi (pengganti Gmail), tier Gemini berbayar
-- [ ] **39.** CI (GitHub Actions: test dan lint)
-- [ ] **40.** README backend (setup, env, menjalankan, daftar endpoint)
+### Fase 7: Penyempurnaan domain, rekomendasi, notifikasi & komunitas AI (selesai)
+Mengatasi seluruh kesenjangan backend yang tercatat di [docs/FLOW_APLIKASI.md](docs/FLOW_APLIKASI.md) Bagian 6.1.
+- [x] **41.** Migrasi 6 jenis hewan fix di `livestock`: perbarui `Animal.SPECIES`, `CheckConstraint` (`animals_species_valid`), dan `SPECIES_PREFIX` untuk **Sapi/Kerbau**, **Kambing/Domba**, **Ayam**, **Babi**, **Ikan Tambak**, dan **Udang Tambak** beserta tag otomatisnya.
+- [x] **42.** Konsultasi wajib 1 hewan, tautan scan & `MedicalRecord` otomatis: wajibkan `Consultation.animal` (non-null di model & `ConsultationCreateSerializer`), tambah FK opsional `Consultation.scan`, tambah FK `MedicalRecord.consultation`, dan buat `MedicalRecord` otomatis saat konsultasi selesai (`status="selesai"`).
+- [x] **43.** Standardisasi keahlian dokter, lokasi klinik & status online: seragamkan pilihan `VetProfile.specialization` dengan `Disease.recommended_specialization` dan output LLM; ekspos relasi `clinic` (nama, alamat, koordinat lat/lng) serta field `is_online` pada `GET /api/vets/`.
+- [x] **44.** Rekap pendapatan dokter & notifikasi otomatis:
+  - Buat endpoint `GET /api/vets/me/earnings/` (agregasi total pendapatan kotor, komisi bersih, saldo belum cair, saldo sudah cair, dan riwayat per konsultasi).
+  - Picu pembuatan `Notification` otomatis saat: konsultasi baru masuk ke dokter, pembayaran QRIS lunas, status verifikasi dokter berubah (`verified`/`revision`/`rejected`), dan komisi dicairkan admin (`disburse`).
+- [x] **45.** Fitur Tanya LLM per topik komunitas berkuota: tambah `ai_quota_used` pada `CommunityPost` (dan/atau model log `CommunityAIQuery`), tambah `AppSettings.community_ai_quota` (batas tanya AI per topik), serta buat endpoint `POST /api/community/posts/{id}/ask-ai/` dengan `transaction.atomic()` + `select_for_update()` untuk mengirim konteks topik + komentar terbaru + pertanyaan user ke Gemini dan menyimpan jawabannya.
+
+### Fase 8: Integrasi Frontend Next.js ke Backend Django
+Panduan lengkap menghubungkan `frontend/` (yang saat ini masih menggunakan mock data di `src/services/` dan `src/data/`) ke seluruh endpoint API backend:
+- [ ] **46.** API Client, Auth JWT & OTP:
+  - Buat HTTP client terpusat dengan `NEXT_PUBLIC_API_URL`, header `Authorization: Bearer <access>`, interceptor auto-refresh ke `POST /api/auth/token/refresh/` saat `401`, dan parser error seragam `{detail, errors}`.
+  - Hubungkan `/register` ke `POST /api/auth/register/` (hapus `nik`; kirim `username`, `full_name`, `email`, `password` min 8 karakter, `role`, dan `farm_scale` khusus peternak).
+  - Hubungkan halaman verifikasi OTP (`/verify-email/` & `resend-otp/` dengan timer 60 detik), `/login` (kirim field `login` untuk email/username, tangani HTTP `403 email_not_verified`), serta alur lupa password (`/forgot-password/` → `/reset-password/`).
+- [ ] **47.** Integrasi Dashboard Peternak:
+  - **Ternak (`/animals`, `/ternak`):** hubungkan ke CRUD `/api/animals/` dengan 6 jenis hewan fix dan upload foto multipart.
+  - **Scan AI (`/scan`, `/scan/hasil`):** ganti mock upload 1 langkah menjadi alur bertahap (`POST /api/scans/` → chat pertanyaan ya/tidak/tidak tahu + `final_question` → `POST /api/scans/{id}/submit/` → tampilkan `diagnosis`, `consistency_status`, `needs_review`, dan tombol konsultasi dokter terfilter `?specialization=recommended_specialization`; buang preset mock Scabies).
+  - **Konsultasi (`/konsultasi`, `/dokter`):** pilih dokter dari `GET /api/vets/`, wajib pilih 1 `animal` saat `POST /api/consultations/`, tampilkan QRIS dari `pay/`, polling status lunas & chat `GET/POST .../messages/?after=` dengan countdown `session_minutes`, serta form ulasan `review/`.
+  - **Komunitas, Edukasi, Klinik & Profil:** hubungkan `/komunitas` & `/arsip` (termasuk tombol Tanya AI per topik + sisa kuota), `/blog` (`/api/education/`), `/klinik` (geolokasi `?lat=&lng=`), `/riwayat` (riwayat medis gabungan per hewan), `/profil` & `/pengaturan` (`/api/users/me/`, `/me/password/`, `/me/preferences/`), dan lonceng notifikasi (`/api/notifications/`).
+- [ ] **48.** Integrasi Portal Dokter Hewan & Portal Admin:
+  - **Portal Dokter:** halaman unggah berkas verifikasi STR/SIP/Ijazah (`GET/POST /api/vets/me/verification/`, tampilkan status & catatan `revision_note`/`rejection_reason`), daftar konsultasi masuk (`accept`/`reject` + chat), halaman rekap pendapatan (`/api/vets/me/earnings/`), dan pengaturan tarif/lokasi/spesialisasi (`/api/users/me/`).
+  - **Portal Admin:** hubungkan `/admin` (`stats/`, `logs/`), `/admin/verifikasi` (antrean + unduh berkas privat + `verify`/`request-revision`/`reject`), `/admin/pengguna` (`suspend`/`activate`, hapus role `Koperasi` dari UI), `/admin/konsultasi` (`transactions/` + `disburse/`), `/admin/scan` (tinjau scan + `alerts/` + `alerts/notify/`), `/admin/pengaturan` (`AppSettings`), serta manajemen artikel edukasi (`/api/education/`) dan klinik (`/api/clinics/`).
+
+### Fase 9: Lintas fitur, testing, CI/CD dan deploy
+- [ ] **36.** Test menyeluruh untuk semua app (`accounts`, `core`, `livestock`, `scanning` dengan mock ML/LLM, `consultation`, `community`, `education`, `clinics`, `activity`)
+- [ ] **37.** Penyimpanan objek untuk produksi (foto scan, avatar, dokumen dokter): pindah dari volume lokal ke Azure Blob atau S3, tetap dengan validasi tipe dan ukuran
+- [ ] **38.** Konfigurasi produksi & deploy: gunicorn, `DEBUG=False`, static/media, secret, relay email produksi (pengganti Gmail, misalnya Brevo), tier Gemini berbayar, Midtrans production
+- [ ] **39.** CI/CD (GitHub Actions: automated test, lint, build image, dan pipeline deploy)
+- [ ] **40.** README backend & runbook deployment (setup, env, menjalankan, daftar endpoint)
 
 ---
 

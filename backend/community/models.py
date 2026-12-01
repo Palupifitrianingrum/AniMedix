@@ -11,6 +11,7 @@ class CommunityPost(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="posts")
     category = models.CharField(max_length=100)
     content = models.TextField()
+    ai_quota_used = models.PositiveSmallIntegerField(default=0)
     deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -52,3 +53,16 @@ class SavedPost(models.Model):
     class Meta:
         db_table = "community_saved_posts"
         constraints = [models.UniqueConstraint(fields=["user", "post"], name="unique_user_saved_post")]
+
+
+class CommunityAIQuery(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    post = models.ForeignKey(CommunityPost, on_delete=models.CASCADE, related_name="ai_queries")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="community_ai_queries")
+    question = models.TextField()
+    answer = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "community_ai_queries"
+        ordering = ["-created_at"]

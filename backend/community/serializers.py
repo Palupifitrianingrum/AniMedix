@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import CommunityComment, CommunityPost
+from .models import CommunityAIQuery, CommunityComment, CommunityPost
 
 
 class CommunityPostSerializer(serializers.ModelSerializer):
@@ -20,6 +20,7 @@ class CommunityPostSerializer(serializers.ModelSerializer):
             "author_role",
             "category",
             "content",
+            "ai_quota_used",
             "likes_count",
             "comments_count",
             "is_liked",
@@ -27,7 +28,7 @@ class CommunityPostSerializer(serializers.ModelSerializer):
             "deleted_at",
             "created_at",
         ]
-        read_only_fields = ["id", "user", "author_name", "author_role", "deleted_at", "created_at"]
+        read_only_fields = ["id", "user", "author_name", "author_role", "ai_quota_used", "deleted_at", "created_at"]
 
     def _has(self, rel, obj) -> bool:
         req = self.context.get("request")
@@ -50,3 +51,14 @@ class CommunityCommentSerializer(serializers.ModelSerializer):
         model = CommunityComment
         fields = ["id", "user", "author_name", "author_role", "content", "created_at"]
         read_only_fields = ["id", "user", "author_name", "author_role", "created_at"]
+
+
+class AskAISerializer(serializers.Serializer):
+    question = serializers.CharField(max_length=500)
+
+
+class CommunityAIQuerySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CommunityAIQuery
+        fields = ["id", "question", "answer", "created_at"]
+        read_only_fields = fields

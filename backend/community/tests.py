@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 from rest_framework.test import APITestCase
 
 from accounts.models import User
+from core.models import AppSettings
 
 
 def mk_user(role, email):
@@ -43,3 +46,26 @@ class CommunityTests(APITestCase):
         self.assertEqual(self.client.delete(f"/api/community/posts/{pid}/").status_code, 204)
         self.assertEqual(self.client.get("/api/community/posts/").data["count"], 0)
         self.assertEqual(self.client.get("/api/community/archive/?tab=deleted").data["count"], 1)
+
+    def test_ask_ai_with_quota_limit(self):
+        AppSettings.objects.filter(pk=1).update(community_ai_quota=2)
+        AppSettings.load()
+        AppSettings.objects.filter(pk=1).update(community_ai_quota=2)
+
+        pid = self.client.post(
+            "/api/community/posts/", {"category": "Kesehatan", "content": "Sapi kurang nafsu makan"}, format="json"
+        ).data["id"]
+
+        with patch("community.views.ask_community_ai", return_value="Periksa suhu tubuh dan hubungi dokter hewan."):
+            r1 = self.client.post(f"/api/community/posts/{pid}/ask-ai/", {"question": "Apa penyebabnya?"}, format="json")
+            self.assertEqual(r1.status_code, 201)
+            self.assertEqual(r1.data["ai_quota_used"], 1)
+            self.assertEqual(r1.data["remaining_quota"], 1)
+
+            r2 = self.client.post(f"/api/community/posts/{pid}/ask-ai/", {"question": "Perlu isolasi?"}, format="json")
+            self.assertEqual(r2.status_code, 201)
+            self.assertEqual(r2.data["remaining_quota"], 0)
+
+            # kuota ke-3 ditolak
+            r3 = self.client.post(f"/api/community/posts/{pid}/ask-ai/", {"question": "Lagi?"}, format="json")
+            self.assertEqual(r3.status_code, 400)

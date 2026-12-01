@@ -29,6 +29,9 @@ class AppSettings(models.Model):
     ai_region_alert_threshold = models.PositiveSmallIntegerField(
         default=2, validators=[MinValueValidator(1), MaxValueValidator(20)]
     )
+    community_ai_quota = models.PositiveSmallIntegerField(
+        default=3, validators=[MinValueValidator(1), MaxValueValidator(20)]
+    )
 
     class Meta:
         db_table = "app_settings"
