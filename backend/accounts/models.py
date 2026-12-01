@@ -45,6 +45,7 @@ class UserManager(BaseUserManager):
 
     def create_superuser(self, email, password=None, **extra):
         extra.setdefault("role", "admin")
+        extra.setdefault("email_verified", True)
         user = self.create_user(email, password, **extra)
         user.is_superuser = True
         user.save(using=self._db)
@@ -64,6 +65,7 @@ class User(AbstractBaseUser):
     bio = models.TextField(blank=True)
     avatar = models.ImageField(upload_to=avatar_path, blank=True)
     is_active = models.BooleanField(default=True)  # False = ditangguhkan admin
+    email_verified = models.BooleanField(default=False)  # terpisah dari is_active agar suspend tidak terbuka via OTP
     role = models.CharField(max_length=20, choices=ROLES)
     farm_scale = models.CharField(max_length=20, choices=SCALES, blank=True)
     is_superuser = models.BooleanField(default=False)
@@ -135,3 +137,23 @@ class VetProfile(models.Model):
 
     class Meta:
         db_table = "vet_profiles"
+
+
+class EmailOTP(models.Model):
+    PURPOSE = [
+        ("verify_email", "Verifikasi Email"),
+        ("reset_password", "Reset Password"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="otps")
+    purpose = models.CharField(max_length=20, choices=PURPOSE)
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "email_otps"
+        indexes = [models.Index(fields=["user", "purpose", "-created_at"])]
