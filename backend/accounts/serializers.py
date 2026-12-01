@@ -75,7 +75,11 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["username", "full_name", "email", "password", "phone", "role", "farm_scale"]
-        extra_kwargs = {"role": {"choices": [("peternak", "Peternak"), ("dokter", "Dokter")]}}
+        extra_kwargs = {
+            "role": {"choices": [("peternak", "Peternak"), ("dokter", "Dokter")]},
+            # unique email dicek manual di validate_email agar akun belum terverifikasi bisa ditimpa
+            "email": {"validators": []},
+        }
 
     def validate_username(self, value):
         value = value.lower()

@@ -8,7 +8,7 @@ from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.exceptions import Throttled
+from rest_framework.exceptions import APIException
 
 from .models import EmailOTP
 
@@ -23,9 +23,11 @@ _SUBJECTS = {
 }
 
 
-class OTPCooldownError(Throttled):
+class OTPCooldownError(APIException):
     """Dilempar saat permintaan kirim ulang OTP masih dalam masa jeda 60 detik atau batas per jam."""
 
+    status_code = 429
+    default_code = "throttled"
     default_detail = "Tunggu sebentar sebelum meminta kode OTP baru."
 
 
