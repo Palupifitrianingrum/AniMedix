@@ -2,11 +2,19 @@
 
 import * as React from "react";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useLivestockStore } from "@/store/useLivestockStore";
+import { useScanStore } from "@/store/useScanStore";
+import { useMounted } from "@/hooks/useMounted";
 import { StatCard, Button, Input, Modal, StatusModal } from "@/components/ui";
 import { MapPin, User, Edit3 } from "lucide-react";
 
 export default function ProfilePage() {
+  const mounted = useMounted();
   const { user, setUser } = useAuthStore();
+  const livestockCount = useLivestockStore((s) => s.livestock.length);
+  const scanHistoryCount = useScanStore((s) => s.history.length);
+  const totalAnimals = mounted ? livestockCount : 3;
+  const totalScans = mounted ? 2 + scanHistoryCount : 2;
 
   const fullName = user?.full_name || "Prabowo Subianto";
   const email = user?.email || "prabowosubianto@gmail.com";
@@ -124,14 +132,14 @@ export default function ProfilePage() {
             {/* Card 1: Animals Registered */}
             <StatCard
               label="TERNAK TERDAFTAR"
-              value="12 Ekor"
+              value={`${totalAnimals} Ekor`}
               variant="teal"
             />
 
             {/* Card 2: Scans Done */}
             <StatCard
               label="SCAN DILAKUKAN"
-              value="48 Kali"
+              value={`${totalScans} Kali`}
               variant="olive"
             />
 

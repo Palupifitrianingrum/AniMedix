@@ -43,7 +43,7 @@ export default function RiwayatPemeriksaanPage() {
       year: "numeric",
     }),
     diagnosis: `${item.diagnosis.diseaseName} (${item.diagnosis.confidence}% Akurasi)`,
-    doctorOrMethod: "AniMedix Vision AI (Model v2)",
+    doctorOrMethod: "AniMedix AI",
     statusText: "Selesai",
     statusVariant: "success",
     notes: item.diagnosis.summary,
@@ -57,7 +57,7 @@ export default function RiwayatPemeriksaanPage() {
       title: "Scan Kulit Si Bimo (Etawa)",
       date: "22 September 2026",
       diagnosis: "Indikasi Jamur Kulit Ringan",
-      doctorOrMethod: "Vision AI Screening (AniMedix AI)",
+      doctorOrMethod: "AniMedix AI",
       statusText: "Selesai",
       statusVariant: "success",
       notes:
@@ -85,7 +85,7 @@ export default function RiwayatPemeriksaanPage() {
       title: "Scan Feses & Pencernaan Si Loreng",
       date: "05 September 2026",
       diagnosis: "Kondisi Normal (Kadar Serat Baik)",
-      doctorOrMethod: "Vision AI Screening (AniMedix AI)",
+      doctorOrMethod: "AniMedix AI",
       statusText: "Selesai",
       statusVariant: "success",
       notes:

@@ -4,20 +4,15 @@ import * as React from "react";
 import Link from "next/link";
 import { Plus, Tag, Search, ArrowRight, ShieldCheck, Heart } from "lucide-react";
 import { Button, Input, Modal, StatusModal } from "@/components/ui";
-
-interface LivestockItem {
-  id: string;
-  tagId: string;
-  name: string;
-  breed: string;
-  age: string;
-  history: string;
-  category: "sapi" | "kambing" | "domba";
-  themeColor: "olive" | "teal" | "amber";
-  bgGradient: string;
-}
+import { useLivestockStore, type LivestockRecord } from "@/store/useLivestockStore";
+import { useMounted } from "@/hooks/useMounted";
 
 export default function AnimalListPage() {
+  const mounted = useMounted();
+  const storeLivestock = useLivestockStore((s) => s.livestock);
+  const addLivestock = useLivestockStore((s) => s.addLivestock);
+  const livestockList = mounted ? storeLivestock : storeLivestock.slice(0, 3);
+
   const [search, setSearch] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
@@ -30,53 +25,6 @@ export default function AnimalListPage() {
   const [newAge, setNewAge] = React.useState("");
   const [newHistory, setNewHistory] = React.useState("");
   const [newCategory, setNewCategory] = React.useState<"sapi" | "kambing" | "domba">("sapi");
-
-  const [livestockList, setLivestockList] = React.useState<LivestockItem[]>([
-    {
-      id: "SP-002",
-      tagId: "ID: SP-002",
-      name: "Si Loreng (Sapi Limosin)",
-      breed: "Limosin Jantan",
-      age: "3 Tahun",
-      history: "Pemeriksaan kuku rutin, berat badan 650kg stabil.",
-      category: "sapi",
-      themeColor: "olive",
-      bgGradient: "from-[#e4ded0] to-[#d6cbb8]",
-    },
-    {
-      id: "SP-003",
-      tagId: "ID: SP-002",
-      name: "Si Loreng (Sapi Limosin)",
-      breed: "Limosin Jantan",
-      age: "3 Tahun",
-      history: "Pemeriksaan kuku rutin, berat badan 650kg stabil.",
-      category: "sapi",
-      themeColor: "olive",
-      bgGradient: "from-[#ded8cc] to-[#cfc4b1]",
-    },
-    {
-      id: "KMB-001",
-      tagId: "ID: KMB-001",
-      name: "Si Bimo (Kambing Etawa)",
-      breed: "Etawa Jantan",
-      age: "2.5 Tahun",
-      history: "Vaksinasi PMK lengkap, pemulihan diare pada Juli 2026.",
-      category: "kambing",
-      themeColor: "teal",
-      bgGradient: "from-[#cadbd7] to-[#b7cbc7]",
-    },
-    {
-      id: "KMB-002",
-      tagId: "ID: KMB-001",
-      name: "Si Bimo (Kambing Etawa)",
-      breed: "Etawa Jantan",
-      age: "2.5 Tahun",
-      history: "Vaksinasi PMK lengkap, pemulihan diare pada Juli 2026.",
-      category: "kambing",
-      themeColor: "teal",
-      bgGradient: "from-[#c6d7d3] to-[#b2c8c4]",
-    },
-  ]);
 
   const filteredList = livestockList.filter((item) => {
     const matchCategory =
@@ -92,22 +40,29 @@ export default function AnimalListPage() {
     e.preventDefault();
     if (!newName || !newTagId) return;
 
-    const newItem: LivestockItem = {
-      id: newTagId.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() || `TRN-${Date.now()}`,
-      tagId: `ID: ${newTagId.toUpperCase()}`,
-      name: `${newName} (${newBreed || "Ternak Unggul"})`,
+    const cleanId = newTagId.replace(/[^a-zA-Z0-9-]/g, "").toUpperCase() || `TRN-${Date.now()}`;
+    const newItem: LivestockRecord = {
+      id: cleanId,
+      tagId: `ID: ${cleanId}`,
+      name: newName,
       breed: newBreed || "Ras Unggul",
       age: newAge ? `${newAge} Tahun` : "1.5 Tahun",
+      weight: "-",
+      weightLabel: "Bobot",
       history: newHistory || "Pemeriksaan berkala awal ternak baru terdaftar.",
+      noteType: "Catatan Medis Terakhir",
+      statusLabel: "Sehat",
+      statusVariant: "success",
       category: newCategory,
       themeColor: newCategory === "sapi" ? "olive" : "teal",
       bgGradient:
         newCategory === "sapi"
           ? "from-[#e4ded0] to-[#d6cbb8]"
           : "from-[#cadbd7] to-[#b7cbc7]",
+      iconType: newCategory === "sapi" ? "shield" : "tag",
     };
 
-    setLivestockList([newItem, ...livestockList]);
+    addLivestock(newItem);
     setIsAddModalOpen(false);
     setIsSuccessModalOpen(true);
 
