@@ -3,6 +3,8 @@ import uuid
 from django.conf import settings
 from django.db import models
 
+from core.models import SPECIALIZATIONS
+
 
 class Disease(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -10,6 +12,7 @@ class Disease(models.Model):
     description = models.TextField(blank=True)
     recommendation = models.TextField(blank=True)
     severity_level = models.CharField(max_length=50, blank=True)
+    recommended_specialization = models.CharField(max_length=100, choices=SPECIALIZATIONS, blank=True)
 
     class Meta:
         db_table = "diseases"

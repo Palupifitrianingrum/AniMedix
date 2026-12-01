@@ -6,6 +6,9 @@ from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from clinics.models import Clinic
+from core.models import SPECIALIZATIONS
+
 from .models import User, UserPreference, VetProfile
 from .otp import issue_otp
 
@@ -19,7 +22,7 @@ phone_validator = RegexValidator(
 )
 
 
-VET_FIELDS = ("specialization", "city", "experience_years", "fee")
+VET_FIELDS = ("specialization", "city", "experience_years", "fee", "is_online")
 DOC_KINDS = ("str", "sip", "diploma")
 MAX_DOC_BYTES = 5 * 1024 * 1024
 DOC_MAGIC = {"pdf": (b"%PDF",), "jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",), "png": (b"\x89PNG",)}
@@ -42,7 +45,7 @@ class VetProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = VetProfile
-        fields = ["str_number", "sip_number", "city", "specialization", "experience_years", "fee",
+        fields = ["str_number", "sip_number", "city", "specialization", "experience_years", "fee", "is_online",
                   "verification_status", "rejection_reason", "revision_note", "submitted_at",
                   "documents", "clinic"]
         read_only_fields = fields
@@ -132,10 +135,11 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 class ProfileUpdateSerializer(serializers.ModelSerializer):
     phone = serializers.CharField(required=False, allow_blank=True, validators=[phone_validator])
-    specialization = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    specialization = serializers.ChoiceField(choices=SPECIALIZATIONS, required=False, allow_blank=True)
     city = serializers.CharField(required=False, allow_blank=True, max_length=100)
     experience_years = serializers.IntegerField(required=False, min_value=0, max_value=80)
     fee = fee_field()
+    is_online = serializers.BooleanField(required=False)
 
     class Meta:
         model = User
@@ -283,11 +287,18 @@ class AdminVetSerializer(serializers.ModelSerializer):
         return documents(obj)
 
 
+class ClinicBriefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Clinic
+        fields = ["id", "name", "address", "latitude", "longitude"]
+
+
 class VetListSerializer(serializers.ModelSerializer):
     """Profil publik dokter untuk peternak; `id` = id User (dipakai saat membuat konsultasi)."""
     id = serializers.UUIDField(source="user_id", read_only=True)
     full_name = serializers.CharField(source="user.full_name", read_only=True)
     fee = serializers.SerializerMethodField(help_text="Tarif dokter; kalau kosong memakai tarif global.")
+    clinic = ClinicBriefSerializer(read_only=True)
     rating = serializers.SerializerMethodField()
     consultation_count = serializers.IntegerField(read_only=True, default=0)
 
@@ -300,6 +311,7 @@ class VetListSerializer(serializers.ModelSerializer):
             "city",
             "experience_years",
             "fee",
+            "is_online",
             "clinic",
             "rating",
             "consultation_count",

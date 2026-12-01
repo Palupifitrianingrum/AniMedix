@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdmin, IsPeternak, IsVerifiedVet
-from activity.models import log_activity
+from activity.models import log_activity, notify
 from config.exceptions import BadRequest
 from core.models import AppSettings
 from scanning.models import MedicalRecord
@@ -213,6 +213,12 @@ class AdminPaymentDisburseView(APIView):
         payment.disbursed_at = timezone.now()
         payment.save(update_fields=["is_disbursed", "disbursed_at"])
         log_activity(request.user, "payment_disbursed", f"Komisi {payment.order_id} dicairkan", payment.id)
+        notify(
+            payment.consultation.vet,
+            "Komisi Dicairkan",
+            f"Komisi untuk order {payment.order_id} sebesar Rp{int(payment.vet_commission)} telah dicairkan.",
+            "payment_disbursed",
+        )
         return Response(PaymentSerializer(payment).data)
 
 
@@ -241,6 +247,18 @@ class MidtransWebhookView(APIView):
             else:
                 payment.status = "paid"
                 payment.paid_at = now
+                notify(
+                    payment.consultation.user,
+                    "Pembayaran Lunas",
+                    f"Pembayaran konsultasi {payment.order_id} berhasil diterima.",
+                    "payment_paid",
+                )
+                notify(
+                    payment.consultation.vet,
+                    "Pembayaran Konsultasi Lunas",
+                    f"Pembayaran {payment.order_id} lunas. Anda dapat memulai sesi konsultasi.",
+                    "payment_paid",
+                )
             payment.save(update_fields=["status", "paid_at"])
         elif tx in ("expire", "cancel", "deny") and payment.status == "pending":
             payment.status = "expired"

@@ -36,7 +36,18 @@ class VetListTests(APITestCase):
         self.assertEqual(r.data["results"][0]["fee"], 50000)  # angka, bukan string
         self.assertEqual(
             set(r.data["results"][0]),
-            {"id", "full_name", "specialization", "city", "experience_years", "fee", "clinic", "rating", "consultation_count"},
+            {
+                "id",
+                "full_name",
+                "specialization",
+                "city",
+                "experience_years",
+                "fee",
+                "is_online",
+                "clinic",
+                "rating",
+                "consultation_count",
+            },
         )
 
     def test_fee_falls_back_to_global_tarif(self):

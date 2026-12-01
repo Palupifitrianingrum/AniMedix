@@ -145,10 +145,10 @@ class VetVerificationTests(APITestCase):
     def test_vet_profile_fields_via_me(self):
         self.client.force_authenticate(self.vet)
         r = self.client.patch("/api/users/me/", {"city": "Sleman", "experience_years": 7, "fee": 40000,
-                                                  "specialization": "sapi"}, format="json")
+                                                  "specialization": "ruminansia", "is_online": True}, format="json")
         self.assertEqual(r.status_code, 200, r.data)
         vp = r.data["vet_profile"]
-        self.assertEqual((vp["city"], vp["experience_years"], vp["fee"]), ("Sleman", 7, 40000))
+        self.assertEqual((vp["city"], vp["experience_years"], vp["fee"], vp["is_online"]), ("Sleman", 7, 40000, True))
         self.assertEqual(self.client.patch("/api/users/me/", {"fee": -1}, format="json").status_code, 400)
         self.client.force_authenticate(mk("peternak", "p@x.co"))
         self.assertEqual(self.client.patch("/api/users/me/", {"fee": 1000}, format="json").status_code, 400)

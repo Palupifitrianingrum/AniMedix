@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from accounts.models import User, VetProfile
+from activity.models import Notification
 from core.models import AppSettings
 from livestock.models import Animal
 from scanning.models import MedicalRecord, Scan
@@ -147,6 +148,20 @@ class ConsultationE2ETests(APITestCase):
         r_disb = self.client.post(f"/api/payments/{pid}/disburse/")
         self.assertEqual(r_disb.status_code, 200)
         self.assertTrue(r_disb.data["is_disbursed"])
+
+        # rekap pendapatan dokter & notifikasi otomatis
+        self.client.force_authenticate(self.vet)
+        r_earn = self.client.get("/api/vets/me/earnings/")
+        self.assertEqual(r_earn.status_code, 200)
+        self.assertEqual(r_earn.data["gross_total"], 50000.0)
+        self.assertEqual(r_earn.data["net_commission"], 40000.0)
+        self.assertEqual(r_earn.data["disbursed_total"], 40000.0)
+        self.assertEqual(r_earn.data["pending_disbursement"], 0.0)
+        self.assertEqual(len(r_earn.data["history"]), 1)
+
+        vet_notifs = set(Notification.objects.filter(user=self.vet).values_list("notif_type", flat=True))
+        self.assertTrue({"consultation_new", "payment_paid", "payment_disbursed"}.issubset(vet_notifs))
+        self.assertTrue(Notification.objects.filter(user=self.peternak, notif_type="payment_paid").exists())
 
     def test_payment_expiry_and_vet_reject_refund(self):
         self.client.force_authenticate(self.peternak)

@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from accounts.models import User
+from activity.models import notify
 from core.models import AppSettings
 from livestock.models import Animal
 from scanning.models import Scan
@@ -110,6 +111,12 @@ class ConsultationCreateSerializer(serializers.Serializer):
             amount=amount,
             vet_commission=commission,
             expires_at=timezone.now() + timedelta(minutes=app.payment_minutes),
+        )
+        notify(
+            vet,
+            "Konsultasi Baru",
+            f"Permintaan konsultasi baru dari {user.full_name} untuk {consultation.animal.name_or_code}.",
+            "consultation_new",
         )
         return consultation
 

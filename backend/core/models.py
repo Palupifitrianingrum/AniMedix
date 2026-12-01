@@ -2,6 +2,14 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
+SPECIALIZATIONS = [
+    ("ruminansia", "Ruminansia"),
+    ("unggas", "Unggas"),
+    ("babi", "Babi"),
+    ("akuakultur", "Akuakultur"),
+    ("umum", "Umum"),
+]
+
 
 class AppSettings(models.Model):
     """Pengaturan global yang diatur admin. Hanya boleh ada satu baris (id=1)."""

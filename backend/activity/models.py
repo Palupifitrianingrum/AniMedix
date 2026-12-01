@@ -42,3 +42,7 @@ class Notification(models.Model):
     class Meta:
         db_table = "notifications"
         ordering = ["-created_at"]
+
+
+def notify(user, title: str, message: str, notif_type: str = "info") -> Notification:
+    return Notification.objects.create(user=user, title=title, message=message, notif_type=notif_type)

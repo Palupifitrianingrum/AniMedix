@@ -8,6 +8,8 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 
+from core.models import SPECIALIZATIONS
+
 
 def avatar_path(instance, filename):
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "img"
@@ -121,8 +123,9 @@ class VetProfile(models.Model):
     str_number = models.CharField(max_length=100, blank=True)  # Surat Tanda Registrasi
     sip_number = models.CharField(max_length=100, blank=True)  # Surat Izin Praktik
     city = models.CharField(max_length=100, blank=True)
-    specialization = models.CharField(max_length=100, blank=True)
+    specialization = models.CharField(max_length=100, choices=SPECIALIZATIONS, blank=True)
     experience_years = models.PositiveSmallIntegerField(null=True, blank=True)
+    is_online = models.BooleanField(default=False)
     fee = models.DecimalField(  # tarif konsultasi; kosong = pakai tarif global
         max_digits=10, decimal_places=0, null=True, blank=True, validators=[MinValueValidator(0)]
     )

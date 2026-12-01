@@ -27,4 +27,5 @@ admin_patterns = _admin.urls
 vet_patterns = [
     path("", views.VetListView.as_view()),
     path("me/verification/", views.VetVerificationView.as_view()),
+    path("me/earnings/", views.VetEarningsView.as_view()),
 ]
