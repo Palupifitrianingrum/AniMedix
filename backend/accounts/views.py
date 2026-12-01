@@ -21,7 +21,7 @@ from activity.models import log_activity
 from config.exceptions import BadRequest
 from core.models import AppSettings
 
-from .models import User, VetProfile
+from .models import User, UserPreference, VetProfile
 from .otp import check_email_rate_limit, issue_otp, verify_otp
 from .permissions import IsAdmin, IsDokter, IsPeternak
 from .serializers import (
@@ -38,6 +38,7 @@ from .serializers import (
     ResendOTPSerializer,
     ResetPasswordSerializer,
     UserActiveSerializer,
+    UserPreferenceSerializer,
     UserSerializer,
     VerifyEmailSerializer,
     VetListSerializer,
@@ -191,6 +192,14 @@ class MeView(generics.RetrieveUpdateAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response(UserSerializer(user, context={"request": request}).data)
+
+
+class UserPreferenceView(generics.RetrieveUpdateAPIView):
+    serializer_class = UserPreferenceSerializer
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_object(self):
+        return UserPreference.objects.get_or_create(user=self.request.user)[0]
 
 
 class VetFilter(django_filters.FilterSet):

@@ -6,7 +6,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .models import User, VetProfile
+from .models import User, UserPreference, VetProfile
 from .otp import issue_otp
 
 username_validator = RegexValidator(
@@ -337,3 +337,10 @@ class AuthResponseSerializer(serializers.Serializer):
 class RegisterResponseSerializer(serializers.Serializer):
     detail = serializers.CharField()
     user = UserSerializer()
+
+
+class UserPreferenceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserPreference
+        fields = ["notify_email", "notify_push", "profile_public", "language", "updated_at"]
+        read_only_fields = ["updated_at"]

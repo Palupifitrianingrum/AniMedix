@@ -17,6 +17,7 @@ auth_patterns = [
 user_patterns = [
     path("me/", views.MeView.as_view()),
     path("me/password/", views.PasswordChangeView.as_view()),
+    path("me/preferences/", views.UserPreferenceView.as_view()),
 ]
 
 _admin = SimpleRouter()
