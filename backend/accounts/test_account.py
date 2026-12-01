@@ -22,6 +22,7 @@ def png(size=(4, 4)):
 
 
 def mk(role, email, **extra):
+    extra.setdefault("email_verified", True)
     return User.objects.create_user(email, PASSWORD, full_name=role, role=role,
                                     username=email.split("@")[0], **extra)
 

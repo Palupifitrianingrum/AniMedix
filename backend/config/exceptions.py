@@ -16,7 +16,10 @@ def api_exception_handler(exc, context):
         return None
     data = response.data
     if isinstance(data, dict) and "detail" in data:
-        response.data = {"detail": str(data["detail"]), "errors": None}
+        body = {"detail": str(data["detail"]), "errors": None}
+        if getattr(exc, "default_code", None) == "email_not_verified":
+            body["code"] = "email_not_verified"
+        response.data = body
     else:
         response.data = {"detail": "Data tidak valid.", "errors": data}
     return response

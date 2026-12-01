@@ -3,9 +3,11 @@ from django.core.validators import RegexValidator
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import User, VetProfile
+from .otp import issue_otp
 
 username_validator = RegexValidator(
     r"^[A-Za-z0-9_]{3,30}$", "Username 3-30 karakter: huruf, angka, atau underscore."
@@ -77,13 +79,17 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate_username(self, value):
         value = value.lower()
-        if User.objects.filter(username__iexact=value).exists():
+        email = (self.initial_data.get("email") or "").strip().lower()
+        qs = User.objects.filter(username__iexact=value)
+        if email:
+            qs = qs.exclude(email__iexact=email, email_verified=False)
+        if qs.exists():
             raise serializers.ValidationError("Username sudah dipakai.")
         return value
 
     def validate_email(self, value):
         value = value.lower()
-        if User.objects.filter(email__iexact=value).exists():
+        if User.objects.filter(email__iexact=value, email_verified=True).exists():
             raise serializers.ValidationError("Email sudah terdaftar.")
         return value
 
@@ -99,9 +105,24 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated):
-        user = User.objects.create_user(**validated)
-        if user.role == "dokter":
-            VetProfile.objects.create(user=user)  # nomor izin diisi nanti di tahap verifikasi
+        existing = User.objects.filter(email__iexact=validated["email"], email_verified=False).first()
+        password = validated.pop("password")
+        if existing:
+            # timpa akun yang belum terverifikasi agar pemilik asli email tetap bisa mendaftar
+            for k, v in validated.items():
+                setattr(existing, k, v)
+            existing.set_password(password)
+            existing.save()
+            user = existing
+            if user.role == "dokter":
+                VetProfile.objects.get_or_create(user=user)
+            else:
+                VetProfile.objects.filter(user=user).delete()
+        else:
+            user = User.objects.create_user(password=password, **validated)
+            if user.role == "dokter":
+                VetProfile.objects.create(user=user)  # nomor izin diisi nanti di tahap verifikasi
+        issue_otp(user, "verify_email")
         return user
 
 
@@ -142,6 +163,12 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
         return super().update(instance, validated)
 
 
+class EmailNotVerified(APIException):
+    status_code = 403
+    default_code = "email_not_verified"
+    default_detail = "Email belum diverifikasi."
+
+
 class LoginSerializer(TokenObtainPairSerializer):
     """Login dengan `login` = email atau username. Pesan gagal sama untuk semua sebab."""
 
@@ -155,8 +182,19 @@ class LoginSerializer(TokenObtainPairSerializer):
         user = User.objects.filter(**{"email" if "@" in login else "username": login}).first()
         attrs["email"] = user.email if user else login  # tak ketemu -> authenticate gagal, pesan sama
         data = super().validate(attrs)
+        if not self.user.email_verified:
+            raise EmailNotVerified()
         data["user"] = UserSerializer(self.user, context=self.context).data
         return data
+
+
+class VerifyEmailSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.CharField(min_length=6, max_length=6)
+
+
+class ResendOTPSerializer(serializers.Serializer):
+    email = serializers.EmailField()
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -263,4 +301,9 @@ class UserActiveSerializer(serializers.Serializer):
 class AuthResponseSerializer(serializers.Serializer):
     access = serializers.CharField()
     refresh = serializers.CharField()
+    user = UserSerializer()
+
+
+class RegisterResponseSerializer(serializers.Serializer):
+    detail = serializers.CharField()
     user = UserSerializer()

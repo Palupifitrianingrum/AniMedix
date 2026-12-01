@@ -18,6 +18,7 @@ from config.exceptions import BadRequest
 from core.models import AppSettings
 
 from .models import User, VetProfile
+from .otp import issue_otp, verify_otp
 from .permissions import IsAdmin, IsDokter, IsPeternak
 from .serializers import (
     AdminVetSerializer,
@@ -27,16 +28,19 @@ from .serializers import (
     LoginSerializer,
     LogoutSerializer,
     ProfileUpdateSerializer,
+    RegisterResponseSerializer,
     RegisterSerializer,
+    ResendOTPSerializer,
     UserActiveSerializer,
     UserSerializer,
+    VerifyEmailSerializer,
     VetListSerializer,
     VetProfileSerializer,
     VetVerificationSerializer,
 )
 
 
-@extend_schema(responses={201: AuthResponseSerializer})
+@extend_schema(responses={201: RegisterResponseSerializer})
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
@@ -47,11 +51,47 @@ class RegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        refresh = RefreshToken.for_user(user)
         return Response(
-            {"access": str(refresh.access_token), "refresh": str(refresh), "user": UserSerializer(user, context={"request": request}).data},
+            {"detail": "Kode OTP dikirim ke email Anda.", "user": UserSerializer(user, context={"request": request}).data},
             status=status.HTTP_201_CREATED,
         )
+
+
+class VerifyEmailView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(request=VerifyEmailSerializer, responses=AuthResponseSerializer)
+    def post(self, request):
+        serializer = VerifyEmailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip().lower()
+        code = serializer.validated_data["code"]
+        user = User.objects.filter(email__iexact=email).first()
+        if not user or not verify_otp(user, "verify_email", code):
+            raise BadRequest("Kode OTP tidak valid atau sudah kedaluwarsa.")
+        if not user.is_active:
+            raise BadRequest("Akun sedang ditangguhkan.")
+        if not user.email_verified:
+            user.email_verified = True
+            user.save(update_fields=["email_verified"])
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {"access": str(refresh.access_token), "refresh": str(refresh), "user": UserSerializer(user, context={"request": request}).data}
+        )
+
+
+class ResendOTPView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(request=ResendOTPSerializer, responses=DetailSerializer)
+    def post(self, request):
+        serializer = ResendOTPSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip().lower()
+        user = User.objects.filter(email__iexact=email).first()
+        if user and not user.email_verified:
+            issue_otp(user, "verify_email", enforce_cooldown=True)
+        return Response({"detail": "Jika email terdaftar dan belum terverifikasi, kode OTP telah dikirim."})
 
 
 @extend_schema(responses=AuthResponseSerializer)

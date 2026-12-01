@@ -4,15 +4,18 @@ import secrets
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
+from rest_framework.exceptions import Throttled
 
 from .models import EmailOTP
 
 OTP_TTL = timedelta(minutes=10)
 OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_COOLDOWN = timedelta(seconds=60)
+OTP_HOURLY_LIMIT = 5
 
 _SUBJECTS = {
     "verify_email": "Kode Verifikasi Email AniMedix",
@@ -20,8 +23,22 @@ _SUBJECTS = {
 }
 
 
-class OTPCooldownError(Exception):
-    """Dilempar saat permintaan kirim ulang OTP masih dalam masa jeda 60 detik."""
+class OTPCooldownError(Throttled):
+    """Dilempar saat permintaan kirim ulang OTP masih dalam masa jeda 60 detik atau batas per jam."""
+
+    default_detail = "Tunggu sebentar sebelum meminta kode OTP baru."
+
+
+def check_email_rate_limit(email: str, purpose: str) -> None:
+    """Batasi maksimal 5 permintaan OTP per jam per email."""
+    key = f"otp_rate:{purpose}:{email.lower()}"
+    count = cache.get(key, 0)
+    if count >= OTP_HOURLY_LIMIT:
+        raise OTPCooldownError("Terlalu banyak permintaan OTP. Coba lagi dalam 1 jam.")
+    if count == 0:
+        cache.set(key, 1, timeout=3600)
+    else:
+        cache.incr(key)
 
 
 def hash_otp(code: str) -> str:
@@ -36,6 +53,7 @@ def issue_otp(user, purpose: str, *, enforce_cooldown: bool = False) -> EmailOTP
         recent = EmailOTP.objects.filter(user=user, purpose=purpose, created_at__gt=now - OTP_RESEND_COOLDOWN).exists()
         if recent:
             raise OTPCooldownError("Tunggu 60 detik sebelum meminta kode baru.")
+        check_email_rate_limit(user.email, purpose)
 
     # kode lama otomatis hangus saat kode baru dibuat
     EmailOTP.objects.filter(user=user, purpose=purpose, used_at__isnull=True).update(used_at=now)
@@ -46,8 +64,8 @@ def issue_otp(user, purpose: str, *, enforce_cooldown: bool = False) -> EmailOTP
         code_hash=hash_otp(code),
         expires_at=now + OTP_TTL,
     )
-    # kirim email di akhir transaksi agar tidak terkirim jika DB rollback
-    transaction.on_commit(lambda: send_otp_email(user.email, code, purpose))
+    # kirim di dalam transaksi agar jika SMTP gagal, OTP tidak tersimpan sia-sia
+    send_otp_email(user.email, code, purpose)
     return otp
 
 

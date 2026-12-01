@@ -6,6 +6,8 @@ from . import views
 
 auth_patterns = [
     path("register/", views.RegisterView.as_view()),
+    path("verify-email/", views.VerifyEmailView.as_view()),
+    path("resend-otp/", views.ResendOTPView.as_view()),
     path("login/", views.LoginView.as_view()),
     path("token/refresh/", TokenRefreshView.as_view()),
     path("logout/", views.LogoutView.as_view()),
