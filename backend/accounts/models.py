@@ -157,3 +157,18 @@ class EmailOTP(models.Model):
     class Meta:
         db_table = "email_otps"
         indexes = [models.Index(fields=["user", "purpose", "-created_at"])]
+
+
+class UserPreference(models.Model):
+    LANGUAGES = [("id", "Indonesia"), ("en", "English")]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="preferences")
+    notify_email = models.BooleanField(default=True)
+    notify_push = models.BooleanField(default=True)
+    profile_public = models.BooleanField(default=True)
+    language = models.CharField(max_length=5, choices=LANGUAGES, default="id")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "user_preferences"
