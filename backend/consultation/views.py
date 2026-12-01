@@ -15,6 +15,7 @@ from accounts.permissions import IsAdmin, IsPeternak, IsVerifiedVet
 from activity.models import log_activity
 from config.exceptions import BadRequest
 from core.models import AppSettings
+from scanning.models import MedicalRecord
 
 from .midtrans import MidtransError, create_qris_charge, verify_signature
 from .models import ChatMessage, Consultation, Payment
@@ -32,6 +33,18 @@ def _sync_expired(payment: Payment) -> None:
     if payment.status == "pending" and payment.expires_at and timezone.now() > payment.expires_at:
         payment.status = "expired"
         payment.save(update_fields=["status"])
+
+
+def _complete_consultation(consultation: Consultation) -> None:
+    consultation.status = "selesai"
+    consultation.ended_at = timezone.now()
+    consultation.save(update_fields=["status", "ended_at"])
+    MedicalRecord.objects.create(
+        animal=consultation.animal,
+        consultation=consultation,
+        notes=consultation.notes or f"Konsultasi selesai dengan {consultation.vet.full_name}",
+        status="dalam_perawatan",
+    )
 
 
 class ConsultationViewSet(
@@ -123,15 +136,14 @@ class ConsultationViewSet(
 
     @extend_schema(request=None, responses=ConsultationSerializer)
     @action(detail=True, methods=["post"])
+    @transaction.atomic
     def complete(self, request, pk=None):
         consultation = self.get_object()
         if request.user.id not in (consultation.user_id, consultation.vet_id):
             raise PermissionDenied()
         if consultation.status != "berlangsung":
             raise BadRequest("Hanya konsultasi berlangsung yang dapat diselesaikan.")
-        consultation.status = "selesai"
-        consultation.ended_at = timezone.now()
-        consultation.save(update_fields=["status", "ended_at"])
+        _complete_consultation(consultation)
         return Response(ConsultationSerializer(consultation).data)
 
     @extend_schema(request=ChatMessageSerializer, responses=ChatMessageSerializer(many=True))
@@ -159,9 +171,7 @@ class ConsultationViewSet(
 
         session_limit = timedelta(minutes=AppSettings.load().session_minutes)
         if consultation.started_at and timezone.now() > consultation.started_at + session_limit:
-            consultation.status = "selesai"
-            consultation.ended_at = timezone.now()
-            consultation.save(update_fields=["status", "ended_at"])
+            _complete_consultation(consultation)
             raise BadRequest("Sesi konsultasi telah berakhir.")
 
         s = ChatMessageSerializer(data=request.data)

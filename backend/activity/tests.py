@@ -32,7 +32,9 @@ class AdminPortalTests(APITestCase):
         DetectionResult.objects.create(scan=self.scan1, disease=self.disease, confidence_score=90)
         DetectionResult.objects.create(scan=self.scan2, disease=self.disease, confidence_score=85)
 
-        c = Consultation.objects.create(user=self.peternak, vet=self.vet, status="selesai", ended_at=timezone.now())
+        c = Consultation.objects.create(
+            user=self.peternak, vet=self.vet, animal=self.animal, status="selesai", ended_at=timezone.now()
+        )
         Payment.objects.create(
             consultation=c, order_id="AMX-TEST01", amount=50000, vet_commission=40000, status="paid", paid_at=timezone.now()
         )

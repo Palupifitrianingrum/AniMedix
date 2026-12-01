@@ -54,6 +54,9 @@ class MedicalRecord(models.Model):
     animal = models.ForeignKey("livestock.Animal", on_delete=models.CASCADE, related_name="medical_records")
     disease = models.ForeignKey(Disease, null=True, blank=True, on_delete=models.SET_NULL)
     detection_result = models.ForeignKey(DetectionResult, null=True, blank=True, on_delete=models.SET_NULL)
+    consultation = models.ForeignKey(
+        "consultation.Consultation", null=True, blank=True, on_delete=models.SET_NULL, related_name="medical_records"
+    )
     notes = models.TextField(blank=True)
     status = models.CharField(max_length=20, choices=STATUS)
     recorded_at = models.DateTimeField(auto_now_add=True)

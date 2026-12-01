@@ -9,6 +9,7 @@ from rest_framework import serializers
 from accounts.models import User
 from core.models import AppSettings
 from livestock.models import Animal
+from scanning.models import Scan
 
 from .models import ChatMessage, Consultation, Payment, VetReview
 
@@ -45,6 +46,7 @@ class ConsultationSerializer(serializers.ModelSerializer):
             "vet",
             "vet_name",
             "animal",
+            "scan",
             "notes",
             "rejection_reason",
             "status",
@@ -62,7 +64,8 @@ class ConsultationSerializer(serializers.ModelSerializer):
 
 class ConsultationCreateSerializer(serializers.Serializer):
     vet = serializers.UUIDField()
-    animal = serializers.UUIDField(required=False, allow_null=True)
+    animal = serializers.UUIDField()
+    scan = serializers.UUIDField(required=False, allow_null=True)
     notes = serializers.CharField(required=False, allow_blank=True, max_length=1000, default="")
 
     def validate_vet(self, value):
@@ -72,12 +75,18 @@ class ConsultationCreateSerializer(serializers.Serializer):
         return vet
 
     def validate_animal(self, value):
-        if value is None:
-            return None
         animal = Animal.objects.filter(pk=value, user=self.context["request"].user).first()
         if not animal:
             raise serializers.ValidationError("Ternak tidak ditemukan.")
         return animal
+
+    def validate_scan(self, value):
+        if value is None:
+            return None
+        scan = Scan.objects.filter(pk=value, user=self.context["request"].user).first()
+        if not scan:
+            raise serializers.ValidationError("Hasil scan tidak ditemukan.")
+        return scan
 
     @transaction.atomic
     def create(self, validated):
@@ -91,7 +100,8 @@ class ConsultationCreateSerializer(serializers.Serializer):
         consultation = Consultation.objects.create(
             user=user,
             vet=vet,
-            animal=validated.get("animal"),
+            animal=validated["animal"],
+            scan=validated.get("scan"),
             notes=validated.get("notes", ""),
         )
         Payment.objects.create(
