@@ -362,35 +362,31 @@ export default function ScanPage() {
                 <div className="absolute -bottom-1 -left-1 w-8 h-8 border-b-2 border-l-2 border-[#21abb8] rounded-bl-lg" />
                 <div className="absolute -bottom-1 -right-1 w-8 h-8 border-b-2 border-r-2 border-[#21abb8] rounded-br-lg" />
 
-                {/* Inner Outline with subtle pulse */}
-                <div className="w-full h-full border border-[#21abb8]/40 rounded-2xl flex items-center justify-center">
-                  <span className="font-body font-bold text-xs sm:text-sm tracking-widest text-[#21abb8] uppercase px-4 py-1.5 rounded-full bg-teal-dark/60 backdrop-blur-sm shadow-sm">
-                    POSISIKAN AREA GEJALA
-                  </span>
-                </div>
+                {/* Inner Outline */}
+                <div className="w-full h-full border border-[#21abb8]/40 rounded-2xl" />
               </div>
 
               {/* Bottom Controls Bar */}
               <div className="absolute bottom-6 inset-x-6 z-20 flex items-center justify-between pointer-events-none">
-                {/* Bottom-Left: Use Picture From Gallery Button (Sesuai Wireframe) */}
+                {/* Bottom-Left: Pilih gambar dari galeri */}
                 <button
                   type="button"
                   onClick={() => setMode("gallery")}
                   className="pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-black/60 hover:bg-black/85 backdrop-blur-md text-white text-xs sm:text-sm font-body font-bold border border-white/20 transition-all hover:scale-105 active:scale-95 shadow-xl cursor-pointer"
                 >
                   <ImageIcon className="w-4 h-4 text-teal-accent" />
-                  <span>Use picture from gallery</span>
+                  <span>Pilih gambar dari galeri</span>
                 </button>
 
-                {/* Bottom-Center: Big Camera Shutter Button (Sesuai Wireframe) */}
+                {/* Bottom-Center: Big Camera Shutter Button */}
                 <div className="absolute left-1/2 -translate-x-1/2 bottom-0 pointer-events-auto">
                   <button
                     type="button"
                     onClick={handleCapturePhoto}
-                    className="w-18 h-18 sm:w-20 sm:h-20 rounded-full border-4 border-white bg-transparent flex items-center justify-center p-1.5 shadow-[0_0_30px_rgba(33,171,184,0.4)] transition-all hover:scale-105 active:scale-90 cursor-pointer"
+                    className="w-18 h-18 sm:w-20 sm:h-20 rounded-full border-4 border-white bg-transparent flex items-center justify-center p-1.5 shadow-lg transition-all hover:scale-105 active:scale-90 cursor-pointer"
                     aria-label="Ambil foto untuk scan"
                   >
-                    <div className="w-full h-full rounded-full bg-[#21abb8] shadow-inner" />
+                    <div className="w-full h-full rounded-full bg-white" />
                   </button>
                 </div>
 
