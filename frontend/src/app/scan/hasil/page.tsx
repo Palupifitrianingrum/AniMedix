@@ -72,14 +72,9 @@ export default function HasilScanPage() {
       {/* Top Banner Status */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border-hairline">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-tint text-teal-base border border-teal-accent/30">
-              <Sparkles className="w-3.5 h-3.5" /> Hasil Identifikasi Vision AI
-            </span>
-            <span className="text-xs text-slate-400 font-mono">
-              Ref: {id}
-            </span>
-          </div>
+          <span className="text-xs text-slate-400 font-mono block mb-1">
+            Ref: {id}
+          </span>
           <h1 className="font-display text-2xl sm:text-3xl text-teal-dark tracking-tight">
             Laporan Analisis Kesehatan Ternak
           </h1>
@@ -118,31 +113,14 @@ export default function HasilScanPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column (5 cols): Citra Hasil Scan & Metrik AI */}
         <div className="lg:col-span-5 flex flex-col gap-6">
-          {/* Card Gambar dengan Bounding Box Reticle */}
-          <div className="relative rounded-2xl overflow-hidden bg-black border border-slate-200 shadow-md group">
+          {/* Citra Hasil Scan */}
+          <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-border-hairline">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imageUrl}
               alt="Foto hasil scan hewan"
-              className="w-full h-[320px] sm:h-[380px] object-cover opacity-90"
+              className="w-full h-[320px] sm:h-[380px] object-cover"
             />
-
-            {/* Bounding Box Simulasi AI Vision */}
-            <div className="absolute inset-8 border-2 border-teal-accent/80 rounded-2xl pointer-events-none flex flex-col justify-between p-3 bg-teal-accent/5">
-              <div className="flex justify-between items-start">
-                <span className="bg-teal-dark/80 backdrop-blur-md text-teal-accent text-[11px] font-mono font-bold px-2.5 py-1 rounded-md border border-teal-accent/40 shadow-sm">
-                  TARGET: DETECTED_SYMPTOM
-                </span>
-                <span className="bg-teal-dark/80 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-md border border-white/20">
-                  {diagnosis.confidence}% Akurasi
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] tracking-widest uppercase font-mono text-teal-accent bg-black/60 px-2 py-0.5 rounded">
-                  MODEL: ANIMEDIX-VISION-V2
-                </span>
-              </div>
-            </div>
           </div>
 
           {/* KPI Summary Tiles */}

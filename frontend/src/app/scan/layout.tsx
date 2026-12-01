@@ -27,9 +27,6 @@ export default function ScanLayout({ children }: { children: React.ReactNode }) 
             <span className="font-[family-name:var(--font-editorial)] uppercase text-2xl tracking-[-0.02em] text-[#133539] leading-none">
               AniMedix
             </span>
-            <span className="text-[10px] uppercase tracking-[0.12em] text-[#1f646b] font-mono font-medium flex items-center gap-1 border-l border-[#cbd5e1] pl-2.5">
-              <Sparkles className="w-3 h-3" /> Vision AI
-            </span>
           </Link>
 
           {/* Spacer kanan untuk menjaga keseimbangan posisi logo di tengah */}
