@@ -11,11 +11,25 @@ def animal_photo_path(instance, filename):
     return f"animals/{uuid.uuid4().hex}.{ext}"
 
 
-SPECIES_PREFIX = {"sapi": "SP", "kambing": "KB", "domba": "DM"}
+SPECIES_PREFIX = {
+    "sapi_kerbau": "SK",
+    "kambing_domba": "KD",
+    "ayam": "AY",
+    "babi": "BB",
+    "ikan_tambak": "IK",
+    "udang_tambak": "UD",
+}
 
 
 class Animal(models.Model):
-    SPECIES = [("sapi", "Sapi"), ("kambing", "Kambing"), ("domba", "Domba")]
+    SPECIES = [
+        ("sapi_kerbau", "Sapi/Kerbau"),
+        ("kambing_domba", "Kambing/Domba"),
+        ("ayam", "Ayam"),
+        ("babi", "Babi"),
+        ("ikan_tambak", "Ikan Tambak"),
+        ("udang_tambak", "Udang Tambak"),
+    ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="animals")
@@ -33,7 +47,7 @@ class Animal(models.Model):
         ordering = ["-created_at"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(species__in=["sapi", "kambing", "domba"]),
+                condition=Q(species__in=list(SPECIES_PREFIX)),
                 name="animals_species_valid",
             ),
             models.UniqueConstraint(
@@ -49,7 +63,7 @@ class Animal(models.Model):
 
 
 def generate_animal_tag(user, species: str) -> str:
-    """Buat tag berurutan per jenis dan pemilik (SP-001, KB-001, DM-001)."""
+    """Buat tag berurutan per jenis dan pemilik (SK-001, KD-001, AY-001, dll.)."""
     prefix = SPECIES_PREFIX[species]
     existing = Animal.objects.filter(user=user, tag_id__istartswith=f"{prefix}-").values_list("tag_id", flat=True)
     nums = [int(t.split("-", 1)[1]) for t in existing if "-" in t and t.split("-", 1)[1].isdigit()]

@@ -21,7 +21,7 @@ class AdminPortalTests(APITestCase):
         self.peternak = mk_user("peternak", "andi@x.co", address="Sleman, DIY")
         self.vet = mk_user("dokter", "sari@x.co")
 
-        self.animal = Animal.objects.create(user=self.peternak, tag_id="SP-001", name_or_code="Sapi A", species="sapi")
+        self.animal = Animal.objects.create(user=self.peternak, tag_id="SK-001", name_or_code="Sapi A", species="sapi_kerbau")
         self.disease = Disease.objects.create(name="PMK", severity_level="Tinggi")
         self.scan1 = Scan.objects.create(
             user=self.peternak, animal=self.animal, image_url="s1.jpg", needs_review=True, region="Sleman"
