@@ -16,5 +16,7 @@ class AnimalViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at", "name_or_code", "tag_id"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Animal.objects.none()
         qs = Animal.objects.all()
         return qs.filter(user=self.request.user) if self.action == "list" else qs

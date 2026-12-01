@@ -14,7 +14,7 @@ Satu butir = satu commit, dengan test. Centang saat selesai. Penomoran butir tet
 | 0 | Model, auth JWT, permission, pagination, verifikasi dokter dasar | Selesai |
 | 1 | Fondasi dan akun (butir 5–10) | **Selesai** |
 | 1b | OTP email: verifikasi register dan lupa password (butir 10a–10d) | **Selesai** |
-| 2 | Ternak (11–12) | Belum |
+| 2 | Ternak (11–12) | **Selesai** |
 | 3 | Scan dan diagnosis AI: sesi foto + gejala + dua model + LLM (13–18) | Belum |
 | 4 | Konsultasi dan chat (19–24) | Belum |
 | 5 | Portal admin (25–30) | Belum |
@@ -371,9 +371,9 @@ Desain dan tutorial ada di [bagian 3](#3-otp-email-dan-tutorial-gmail-smtp).
 - [x] **10c.** Lupa password: `forgot-password` (respons seragam), `reset-password` (cabut semua sesi), throttle per email
 - [x] **10d.** Pembersihan akun yang tidak diverifikasi (management command, 7 hari) dan test alur lengkap (register → OTP → login; lupa password)
 
-### Fase 2: Ternak
-- [ ] **11.** `Animal`: tambah `breed`, `history`, kategori (sapi/kambing/domba), tag unik per pemilik (dipakai juga oleh pembuatan profil otomatis di butir 14a)
-- [ ] **12.** CRUD `/api/animals/` (milik sendiri, `IsOwner`, filter kategori dan pencarian) + upload foto
+### Fase 2: Ternak (selesai)
+- [x] **11.** `Animal`: tambah `breed`, `history`, kategori (sapi/kambing/domba), tag unik per pemilik (dipakai juga oleh pembuatan profil otomatis di butir 14a)
+- [x] **12.** CRUD `/api/animals/` (milik sendiri, `IsOwner`, filter kategori dan pencarian) + upload foto
 
 ### Fase 3: Scan dan diagnosis AI
 Alur lengkap di [bagian 2](#2-alur-diagnosis-foto--gejala--cv--tabular--llm). Butir 13–15 tidak butuh model, jadi bisa dikerjakan lebih dulu. Butir 15 dan 16 diuji dengan **mock** sampai model Anda tersedia.
