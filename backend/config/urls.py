@@ -32,6 +32,7 @@ urlpatterns = [
     path('api/settings/', include(settings_public_patterns)),
     path('api/vets/', include(vet_patterns)),
     path('api/users/', include(user_patterns)),
+    path('api/animals/', include('livestock.urls')),
 ]
 
 if settings.API_DOCS_ENABLED:
