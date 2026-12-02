@@ -6,9 +6,6 @@ import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   Camera,
-  Tag,
-  Sparkles,
-  Calendar,
   ShieldCheck,
   Stethoscope,
   Activity,
@@ -121,12 +118,9 @@ export default function AnimalDetailPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-body">
               NAME / CODE
             </span>
-            <div className="flex items-center gap-2">
-              <Tag className="w-5 h-5 text-teal-accent" />
-              <span className="font-display text-2xl text-teal-dark">
-                {animal.name}
-              </span>
-            </div>
+            <span className="font-display text-2xl text-teal-dark">
+              {animal.name}
+            </span>
             <span className="inline-block mt-1 text-xs font-bold text-teal-dark bg-teal-tint px-2.5 py-1 rounded-lg w-max font-body">
               {animal.tagId}
             </span>
@@ -137,12 +131,9 @@ export default function AnimalDetailPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-body">
               JENIS
             </span>
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-olive-base" />
-              <span className="font-display text-2xl text-teal-dark">
-                {animal.breed}
-              </span>
-            </div>
+            <span className="font-display text-2xl text-teal-dark">
+              {animal.breed}
+            </span>
             <span className="text-xs font-body font-semibold text-slate-500 mt-1">
               {animal.category}
             </span>
@@ -153,12 +144,9 @@ export default function AnimalDetailPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-body">
               USIA
             </span>
-            <div className="flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-amber-600" />
-              <span className="font-display text-2xl text-teal-dark">
-                {animal.age}
-              </span>
-            </div>
+            <span className="font-display text-2xl text-teal-dark">
+              {animal.age}
+            </span>
             <span className="text-xs font-body font-semibold text-slate-500 mt-1">
               {animal.weight}
             </span>
