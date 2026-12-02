@@ -59,10 +59,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
         )}
       >
         <Link href="/admin" className="mb-6 flex items-center gap-3 px-2" onClick={onClose}>
-          <span>
-            <strong className="block font-[family-name:var(--font-editorial)] uppercase text-2xl tracking-[-0.02em] leading-none text-[#f8fafc]">AniMedix</strong>
-            <small className="text-[11px] font-mono tracking-wide text-[#21abb8] mt-1 block">Portal Admin</small>
-          </span>
+          <strong className="block font-[family-name:var(--font-editorial)] uppercase text-2xl tracking-[-0.02em] leading-none text-[#f8fafc]">AniMedix</strong>
         </Link>
 
         <nav aria-label="Menu admin" className="flex flex-col gap-1">

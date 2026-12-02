@@ -59,6 +59,23 @@ function extractErrorMessage(data: unknown, fallback: string): { message: string
   const obj = data as Record<string, unknown>;
   const code = typeof obj.code === "string" ? obj.code : undefined;
 
+  if (obj.errors && typeof obj.errors === "object") {
+    for (const [field, val] of Object.entries(obj.errors as Record<string, unknown>)) {
+      const msg =
+        typeof val === "string"
+          ? val
+          : Array.isArray(val) && typeof val[0] === "string"
+          ? val[0]
+          : null;
+      if (msg) {
+        return {
+          message: field === "non_field_errors" ? msg : `${field}: ${msg}`,
+          code,
+        };
+      }
+    }
+  }
+
   if (typeof obj.detail === "string") {
     return { message: obj.detail, code };
   }
