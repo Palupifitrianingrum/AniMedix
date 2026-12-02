@@ -84,14 +84,6 @@ export default function TanyaDokterPage() {
       <PageHeader
         title="Tanya Dokter"
         description="Konsultasikan keluhan hewan Anda dengan dokter hewan berpengalaman"
-        action={
-          <Link
-            href="/register"
-            className="inline-flex items-center justify-center rounded-2xl border border-border-hairline bg-white px-5 py-3 text-sm font-bold text-teal-dark hover:bg-slate-50"
-          >
-            Daftar sebagai dokter
-          </Link>
-        }
       />
 
       {/* Filter */}
