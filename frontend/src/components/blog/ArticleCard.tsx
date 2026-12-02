@@ -44,16 +44,12 @@ export default function ArticleCard({ article, className }: { article: Article; 
         className
       )}
     >
-      <div className={cn("relative flex h-40 w-full items-center justify-center bg-gradient-to-br", article.gradient)}>
-        <ArticleIconMark article={article} />
-        <div className="absolute left-4 top-4">
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <div className="mb-1">
           <Badge variant={article.tone} size="sm" shape="pill">
             {article.category}
           </Badge>
         </div>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-2 p-5">
         <span className="text-xs font-body font-medium text-slate-400 tabular-nums">
           {formatArticleDate(article.date)} • {article.readMinutes} Menit Baca
         </span>
