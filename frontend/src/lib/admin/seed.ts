@@ -5,7 +5,7 @@
 import { DAY_MS, rp } from "@/lib/format";
 
 export type VetStatus = "menunggu" | "revisi" | "disetujui" | "ditolak";
-export type UserRole = "Peternak" | "Koperasi" | "Dokter hewan";
+export type UserRole = "Peternak" | "Dokter hewan";
 export type UserStatus = "Aktif" | "Ditangguhkan";
 export type TrxStatus = "Lunas" | "Menunggu" | "Kedaluwarsa" | "Dikembalikan";
 export type Risk = "Rendah" | "Sedang" | "Tinggi";
@@ -171,9 +171,6 @@ export function seedAdminData(now: number = Date.now()): AdminData {
       ["Dewi Lestari", "Peternak", "dewi.l@email.com", "Bantul, DIY", 11, "Aktif", 28],
       ["Agus Salim", "Peternak", "0856-7788-3300", "Lampung Tengah", 52, "Aktif", 21],
       ["Nur Hasanah", "Peternak", "nur.h@email.com", "Probolinggo, Jatim", 29, "Ditangguhkan", 15],
-      ["Koperasi Ternak Makmur", "Koperasi", "info@ternakmakmur.id", "Sleman, DIY", 820, "Aktif", 200],
-      ["KUD Sido Rukun", "Koperasi", "0274-889-120", "Kulon Progo, DIY", 410, "Aktif", 180],
-      ["KUD Sumber Rejeki", "Koperasi", "kud.sr@email.com", "Boyolali, Jateng", 655, "Aktif", 150],
       ["drh. Rina Kusumawati", "Dokter hewan", "rina.k@vet.id", "Bantul, DIY", 0, "Aktif", 14],
       ["drh. Doni Saputra", "Dokter hewan", "doni.s@vet.id", "Lampung Tengah", 0, "Aktif", 21],
       ["drh. Sari Wulandari", "Dokter hewan", "sari.w@vet.id", "Bandung Barat", 0, "Aktif", 24],
