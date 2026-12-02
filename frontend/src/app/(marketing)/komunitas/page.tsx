@@ -17,11 +17,15 @@ import { cn } from "@/lib/utils";
 
 export default function KomunitasPage() {
   const mounted = useMounted();
-  const { posts, comments, addPost } = useCommunityStore();
+  const { posts, comments, addPost, fetchPosts } = useCommunityStore();
   const user = useAuthStore((s) => s.user);
   const [text, setText] = React.useState("");
   const [tag, setTag] = React.useState("");
   const [filter, setFilter] = React.useState("");
+
+  React.useEffect(() => {
+    if (mounted) fetchPosts();
+  }, [mounted, fetchPosts]);
 
   const authorName = user?.full_name || "Prabowo Subianto";
   // Postingan tersimpan di localStorage, jadi baru ditampilkan setelah di browser.

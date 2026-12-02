@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, SearchX } from "lucide-react";
 import { Button, DoctorCard, PageHeader, Select } from "@/components/ui";
-import { DOCTORS, DOCTOR_FILTERS } from "@/data/doctors";
+import { DOCTORS, DOCTOR_FILTERS, type Doctor } from "@/data/doctors";
+import { vetsService } from "@/services/vets";
 import { useConsultationStore } from "@/store/useConsultationStore";
 
 /* Tanya Dokter.png - katalog & filter dokter hewan */
@@ -18,13 +19,23 @@ export default function TanyaDokterPage() {
   const router = useRouter();
   const selectDoctor = useConsultationStore((s) => s.selectDoctor);
 
+  const [allDoctors, setAllDoctors] = React.useState<Doctor[]>(DOCTORS);
   const [spec, setSpec] = React.useState(ALL);
   const [animal, setAnimal] = React.useState(ALL);
   const [part, setPart] = React.useState(ALL);
   const [sort, setSort] = React.useState<SortKey>("rating");
 
+  React.useEffect(() => {
+    vetsService
+      .list()
+      .then((rows) => {
+        if (rows.length > 0) setAllDoctors(rows);
+      })
+      .catch(() => {});
+  }, []);
+
   const doctors = React.useMemo(() => {
-    const rows = DOCTORS.filter(
+    const rows = allDoctors.filter(
       (d) =>
         (spec === ALL || d.specialization === spec) &&
         (animal === ALL || d.animals.includes(animal)) &&
@@ -34,7 +45,7 @@ export default function TanyaDokterPage() {
       if (sort === "price") return a.fee - b.fee || b.rating - a.rating;
       return b.rating - a.rating;
     });
-  }, [spec, animal, part, sort]);
+  }, [allDoctors, spec, animal, part, sort]);
 
   const resetFilter = () => {
     setSpec(ALL);
@@ -44,7 +55,7 @@ export default function TanyaDokterPage() {
   };
 
   const handleConsult = (id: string) => {
-    const doctor = DOCTORS.find((d) => d.id === id);
+    const doctor = allDoctors.find((d) => d.id === id);
     if (!doctor || !doctor.isOnline) return;
     const orderId = selectDoctor(doctor);
     router.push(`/konsultasi/bayar/${orderId}`);

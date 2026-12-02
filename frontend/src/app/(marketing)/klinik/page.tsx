@@ -3,7 +3,8 @@
 import * as React from "react";
 import { Search, SlidersHorizontal, MapPinOff } from "lucide-react";
 import { Button, ClinicCard, Input, PageHeader, Select } from "@/components/ui";
-import { CLINICS, REGIONS, mapsSearchUrl } from "@/data/clinics";
+import { CLINICS, REGIONS, mapsSearchUrl, type Clinic } from "@/data/clinics";
+import { clinicsService } from "@/services/clinics";
 
 /* Lokasi Klinik.png - direktori klinik dengan filter wilayah bertingkat */
 
@@ -16,18 +17,28 @@ export default function KlinikPage() {
   const [village, setVillage] = React.useState("");
   // Kecamatan & kelurahan baru diterapkan saat tombol "Cari Klinik" ditekan.
   const [applied, setApplied] = React.useState({ district: "", village: "" });
+  const [allClinics, setAllClinics] = React.useState<Clinic[]>(CLINICS);
+
+  React.useEffect(() => {
+    clinicsService
+      .list()
+      .then((rows) => {
+        if (rows.length > 0) setAllClinics(rows);
+      })
+      .catch(() => {});
+  }, []);
 
   const clinics = React.useMemo(() => {
     const kec = applied.district.trim().toLowerCase();
     const kel = applied.village.trim().toLowerCase();
-    return CLINICS.filter(
+    return allClinics.filter(
       (c) =>
         c.province === province &&
         c.regency === regency &&
         (!kec || `${c.district} ${c.address}`.toLowerCase().includes(kec)) &&
         (!kel || c.address.toLowerCase().includes(kel))
     );
-  }, [province, regency, applied]);
+  }, [allClinics, province, regency, applied]);
 
   const changeProvince = (p: string) => {
     setProvince(p);

@@ -17,7 +17,13 @@ import { toast } from "@/store/useToastStore";
 export default function DetailDiskusiPage() {
   const { id } = useParams<{ id: string }>();
   const mounted = useMounted();
-  const { posts, comments, likes, likedIds, addComment, toggleLike } = useCommunityStore();
+  const { posts, comments, likes, likedIds, addComment, toggleLike, fetchComments } = useCommunityStore();
+
+  React.useEffect(() => {
+    if (mounted && id) {
+      fetchComments(id);
+    }
+  }, [mounted, id, fetchComments]);
   const user = useAuthStore((s) => s.user);
   const [text, setText] = React.useState("");
   const [replyTo, setReplyTo] = React.useState<{ id: string; authorName: string } | null>(null);

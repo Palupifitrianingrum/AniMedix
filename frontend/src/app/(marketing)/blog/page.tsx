@@ -4,27 +4,42 @@ import * as React from "react";
 import { Search, SearchX } from "lucide-react";
 import { Button, Input, PageHeader } from "@/components/ui";
 import ArticleCard from "@/components/blog/ArticleCard";
-import { getArticlesByDate } from "@/data/blog";
+import { getArticlesByDate, type Article } from "@/data/blog";
+import { educationService } from "@/services/education";
 import { cn } from "@/lib/utils";
 
 /* Blog Edukasi - daftar artikel dengan filter kategori & pencarian */
 
 const ALL = "Semua";
-const ARTICLES = getArticlesByDate();
-const CATEGORIES = [ALL, ...Array.from(new Set(ARTICLES.map((a) => a.category)))];
+const INITIAL_ARTICLES = getArticlesByDate();
 
 export default function BlogPage() {
+  const [articles, setArticles] = React.useState<Article[]>(INITIAL_ARTICLES);
   const [category, setCategory] = React.useState(ALL);
   const [query, setQuery] = React.useState("");
 
+  React.useEffect(() => {
+    educationService
+      .list()
+      .then((rows) => {
+        if (rows.length > 0) setArticles(rows);
+      })
+      .catch(() => {});
+  }, []);
+
+  const categories = React.useMemo(
+    () => [ALL, ...Array.from(new Set(articles.map((a) => a.category)))],
+    [articles]
+  );
+
   const visible = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ARTICLES.filter(
+    return articles.filter(
       (a) =>
         (category === ALL || a.category === category) &&
         (!q || `${a.title} ${a.desc} ${a.category}`.toLowerCase().includes(q))
     );
-  }, [category, query]);
+  }, [articles, category, query]);
 
   const reset = () => {
     setCategory(ALL);
@@ -41,7 +56,7 @@ export default function BlogPage() {
 
       <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div role="group" aria-label="Filter kategori" className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c}
               type="button"
