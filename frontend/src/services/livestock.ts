@@ -1,11 +1,14 @@
 import { apiFetch, unwrapList } from "@/lib/api";
-import type { LivestockRecord } from "@/store/useLivestockStore";
+import type {
+  LivestockRecord,
+  LivestockSpecies,
+} from "@/store/useLivestockStore";
 
 export interface BackendAnimal {
   id: string;
   tag_id: string;
   name_or_code: string;
-  species: "sapi" | "kambing" | "domba";
+  species: string;
   breed: string;
   age_group: string;
   history: string;
@@ -13,8 +16,34 @@ export interface BackendAnimal {
   created_at: string;
 }
 
+export interface BackendMedicalRecord {
+  id: string;
+  title?: string;
+  disease_name?: string;
+  notes: string;
+  status: string;
+  recorded_at: string;
+  source?: "scan" | "consultation" | "manual";
+}
+
+export function normalizeSpecies(raw: string): LivestockSpecies {
+  const s = raw.toLowerCase();
+  if (s === "sapi" || s === "kerbau" || s === "sapi/kerbau" || s === "sapi_kerbau") {
+    return "sapi_kerbau";
+  }
+  if (s === "kambing" || s === "domba" || s === "kambing/domba" || s === "kambing_domba") {
+    return "kambing_domba";
+  }
+  if (s === "ayam") return "ayam";
+  if (s === "babi") return "babi";
+  if (s === "ikan" || s === "ikan_tambak" || s === "ikan tambak") return "ikan_tambak";
+  if (s === "udang" || s === "udang_tambak" || s === "udang tambak") return "udang_tambak";
+  return "sapi_kerbau";
+}
+
 export function mapBackendAnimal(a: BackendAnimal): LivestockRecord {
-  const isSapi = a.species === "sapi";
+  const category = normalizeSpecies(a.species);
+  const isLarge = category === "sapi_kerbau" || category === "babi";
   return {
     id: a.id,
     tagId: a.tag_id ? `ID: ${a.tag_id}` : `ID: ${a.id.slice(0, 8).toUpperCase()}`,
@@ -27,12 +56,12 @@ export function mapBackendAnimal(a: BackendAnimal): LivestockRecord {
     noteType: "Catatan Medis Terakhir",
     statusLabel: "Sehat",
     statusVariant: "success",
-    category: a.species,
-    themeColor: isSapi ? "olive" : "teal",
-    bgGradient: isSapi
+    category,
+    themeColor: isLarge ? "olive" : "teal",
+    bgGradient: isLarge
       ? "from-[#e4ded0] to-[#d6cbb8]"
       : "from-[#d8eae5] to-[#c2dcd5]",
-    iconType: isSapi ? "shield" : "tag",
+    iconType: isLarge ? "shield" : "tag",
     photoUrl: a.photo || undefined,
   };
 }
@@ -52,7 +81,7 @@ export const livestockService = {
   async create(payload: {
     tag_id?: string;
     name_or_code: string;
-    species: "sapi" | "kambing" | "domba";
+    species: LivestockSpecies;
     breed?: string;
     age_group?: string;
     history?: string;
@@ -64,8 +93,42 @@ export const livestockService = {
     return mapBackendAnimal(created);
   },
 
+  async update(
+    id: string,
+    payload: {
+      tag_id?: string;
+      name_or_code?: string;
+      species?: LivestockSpecies;
+      breed?: string;
+      age_group?: string;
+      history?: string;
+    }
+  ): Promise<LivestockRecord> {
+    const updated = await apiFetch<BackendAnimal>(`/api/animals/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    return mapBackendAnimal(updated);
+  },
+
+  async updatePhoto(id: string, file: File): Promise<LivestockRecord> {
+    const form = new FormData();
+    form.append("photo", file);
+    const updated = await apiFetch<BackendAnimal>(`/api/animals/${id}/`, {
+      method: "PATCH",
+      body: form,
+    });
+    return mapBackendAnimal(updated);
+  },
+
   async remove(id: string): Promise<void> {
     await apiFetch(`/api/animals/${id}/`, { method: "DELETE" });
   },
-};
 
+  async getMedicalRecords(id: string): Promise<BackendMedicalRecord[]> {
+    const data = await apiFetch<
+      BackendMedicalRecord[] | { results: BackendMedicalRecord[] }
+    >(`/api/animals/${id}/medical-records/`);
+    return unwrapList(data);
+  },
+};

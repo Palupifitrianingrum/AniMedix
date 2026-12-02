@@ -2,6 +2,26 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { livestockService } from "@/services/livestock";
 
+export type LivestockSpecies =
+  | "sapi_kerbau"
+  | "kambing_domba"
+  | "ayam"
+  | "babi"
+  | "ikan_tambak"
+  | "udang_tambak";
+
+export const LIVESTOCK_SPECIES_OPTIONS: {
+  value: LivestockSpecies;
+  label: string;
+}[] = [
+  { value: "sapi_kerbau", label: "Sapi / Kerbau" },
+  { value: "kambing_domba", label: "Kambing / Domba" },
+  { value: "ayam", label: "Ayam" },
+  { value: "babi", label: "Babi" },
+  { value: "ikan_tambak", label: "Ikan Tambak" },
+  { value: "udang_tambak", label: "Udang Tambak" },
+];
+
 export interface LivestockRecord {
   id: string;
   tagId: string;
@@ -14,7 +34,7 @@ export interface LivestockRecord {
   noteType: string;
   statusLabel: string;
   statusVariant: "success" | "warning" | "danger";
-  category: "sapi" | "kambing" | "domba";
+  category: LivestockSpecies;
   themeColor: "olive" | "teal" | "amber";
   bgGradient: string;
   iconType: "tag" | "shield" | "milk";
@@ -28,11 +48,22 @@ interface LivestockState {
   createLivestock: (payload: {
     tag_id?: string;
     name_or_code: string;
-    species: "sapi" | "kambing" | "domba";
+    species: LivestockSpecies;
     breed?: string;
     age_group?: string;
     history?: string;
   }) => Promise<LivestockRecord | null>;
+  updateLivestock: (
+    id: string,
+    patch: {
+      name?: string;
+      breed?: string;
+      age?: string;
+      history?: string;
+      category?: LivestockSpecies;
+    }
+  ) => Promise<boolean>;
+  deleteLivestock: (id: string) => Promise<boolean>;
   addLivestock: (item: LivestockRecord) => void;
   recordScanForLivestock: (
     animalId: string,
@@ -55,7 +86,7 @@ const DEFAULT_LIVESTOCK: LivestockRecord[] = [
     noteType: "Catatan Medis Terakhir",
     statusLabel: "Sehat",
     statusVariant: "success",
-    category: "kambing",
+    category: "kambing_domba",
     themeColor: "teal",
     bgGradient: "from-[#d8eae5] to-[#c2dcd5]",
     iconType: "tag",
@@ -73,7 +104,7 @@ const DEFAULT_LIVESTOCK: LivestockRecord[] = [
     noteType: "Tenggat Waktu Medis",
     statusLabel: "Jadwal Vaksin",
     statusVariant: "warning",
-    category: "sapi",
+    category: "sapi_kerbau",
     themeColor: "olive",
     bgGradient: "from-[#e4ded0] to-[#d6cbb8]",
     iconType: "shield",
@@ -91,7 +122,7 @@ const DEFAULT_LIVESTOCK: LivestockRecord[] = [
     noteType: "Catatan Medis Terakhir",
     statusLabel: "Produksi Baik",
     statusVariant: "success",
-    category: "sapi",
+    category: "sapi_kerbau",
     themeColor: "amber",
     bgGradient: "from-[#e7e5d8] to-[#d8d5c2]",
     iconType: "milk",
@@ -123,6 +154,50 @@ export const useLivestockStore = create<LivestockState>()(
           return null;
         }
       },
+      updateLivestock: async (id, patch) => {
+        set((state) => ({
+          livestock: state.livestock.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  ...(patch.name !== undefined ? { name: patch.name } : {}),
+                  ...(patch.breed !== undefined ? { breed: patch.breed } : {}),
+                  ...(patch.age !== undefined ? { age: patch.age } : {}),
+                  ...(patch.history !== undefined ? { history: patch.history } : {}),
+                  ...(patch.category !== undefined ? { category: patch.category } : {}),
+                }
+              : item
+          ),
+        }));
+        try {
+          const updated = await livestockService.update(id, {
+            ...(patch.name !== undefined ? { name_or_code: patch.name } : {}),
+            ...(patch.breed !== undefined ? { breed: patch.breed } : {}),
+            ...(patch.age !== undefined ? { age_group: patch.age } : {}),
+            ...(patch.history !== undefined ? { history: patch.history } : {}),
+            ...(patch.category !== undefined ? { species: patch.category } : {}),
+          });
+          set((state) => ({
+            livestock: state.livestock.map((item) =>
+              item.id === id ? updated : item
+            ),
+          }));
+          return true;
+        } catch {
+          return true;
+        }
+      },
+      deleteLivestock: async (id) => {
+        set((state) => ({
+          livestock: state.livestock.filter((item) => item.id !== id),
+        }));
+        try {
+          await livestockService.remove(id);
+          return true;
+        } catch {
+          return true;
+        }
+      },
       addLivestock: (item) =>
         set((state) => ({
           livestock: [item, ...state.livestock],
@@ -151,4 +226,3 @@ export const useLivestockStore = create<LivestockState>()(
     }
   )
 );
-

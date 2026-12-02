@@ -163,9 +163,19 @@ function ScanContent() {
   });
 
   // Sync initial step when preselectedAnimal is resolved on mount
+  const mapCategoryToSpecies = (cat: string): SpeciesKey => {
+    if (cat === "sapi_kerbau" || cat === "sapi") return "sapi";
+    if (cat === "kambing_domba" || cat === "kambing") return "kambing";
+    if (cat === "domba") return "domba";
+    if (cat === "ayam") return "ayam";
+    if (cat === "ikan_tambak" || cat === "ikan") return "ikan";
+    if (cat === "udang_tambak" || cat === "udang") return "udang";
+    return "lainnya";
+  };
+
   React.useEffect(() => {
     if (!ternakId || !preselectedAnimal) return;
-    const cat = preselectedAnimal.category as SpeciesKey;
+    const cat = mapCategoryToSpecies(preselectedAnimal.category);
     setSpecies(cat);
     setSelectedAnimalId(preselectedAnimal.id);
     setRegistrationMode("registered");
@@ -385,7 +395,7 @@ function ScanContent() {
     setAge(animal.age);
     setWeight(animal.weight !== "-" ? animal.weight : "");
 
-    const mappedSpecies = animal.category as SpeciesKey;
+    const mappedSpecies = mapCategoryToSpecies(animal.category);
     setSpecies(mappedSpecies);
     const opt = SPECIES_OPTIONS.find((o) => o.key === mappedSpecies);
     if (opt?.flowType === "symptoms-only") {

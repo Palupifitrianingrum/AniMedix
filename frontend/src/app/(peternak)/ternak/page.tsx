@@ -4,7 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import { Plus, Tag, Search, ArrowRight, ShieldCheck, Heart } from "lucide-react";
 import { Button, Input, Modal, StatusModal } from "@/components/ui";
-import { useLivestockStore, type LivestockRecord } from "@/store/useLivestockStore";
+import {
+  useLivestockStore,
+  LIVESTOCK_SPECIES_OPTIONS,
+  type LivestockRecord,
+  type LivestockSpecies,
+} from "@/store/useLivestockStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMounted } from "@/hooks/useMounted";
 
@@ -33,7 +38,7 @@ export default function AnimalListPage() {
   const [newBreed, setNewBreed] = React.useState("");
   const [newAge, setNewAge] = React.useState("");
   const [newHistory, setNewHistory] = React.useState("");
-  const [newCategory, setNewCategory] = React.useState<"sapi" | "kambing" | "domba">("sapi");
+  const [newCategory, setNewCategory] = React.useState<LivestockSpecies>("sapi_kerbau");
 
   const filteredList = livestockList.filter((item) => {
     return (
@@ -83,12 +88,12 @@ export default function AnimalListPage() {
       statusLabel: "Sehat",
       statusVariant: "success",
       category: newCategory,
-      themeColor: newCategory === "sapi" ? "olive" : "teal",
+      themeColor: newCategory === "sapi_kerbau" || newCategory === "babi" ? "olive" : "teal",
       bgGradient:
-        newCategory === "sapi"
+        newCategory === "sapi_kerbau" || newCategory === "babi"
           ? "from-[#e4ded0] to-[#d6cbb8]"
           : "from-[#cadbd7] to-[#b7cbc7]",
-      iconType: newCategory === "sapi" ? "shield" : "tag",
+      iconType: newCategory === "sapi_kerbau" || newCategory === "babi" ? "shield" : "tag",
     };
 
     addLivestock(newItem);
@@ -247,13 +252,15 @@ export default function AnimalListPage() {
               <select
                 value={newCategory}
                 onChange={(e) =>
-                  setNewCategory(e.target.value as "sapi" | "kambing" | "domba")
+                  setNewCategory(e.target.value as LivestockSpecies)
                 }
                 className="w-full h-11 px-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-body text-teal-dark focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-accent transition-all"
               >
-                <option value="sapi">Sapi</option>
-                <option value="kambing">Kambing</option>
-                <option value="domba">Domba</option>
+                {LIVESTOCK_SPECIES_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
