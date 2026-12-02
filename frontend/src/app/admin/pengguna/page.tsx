@@ -24,6 +24,8 @@ import {
   type Tone,
 } from "@/components/admin/AdminUI";
 import { useAdminStore, adminName, matches } from "@/store/useAdminStore";
+import { adminService } from "@/services/admin";
+import { getAccessToken } from "@/lib/api";
 import type { AppUser, UserRole } from "@/lib/admin/seed";
 import { useTable } from "@/hooks/useTable";
 import { confirmDialog } from "@/store/useConfirmStore";
@@ -61,6 +63,12 @@ export default function PenggunaPage() {
       },
       { jenis: "Pengguna", teks: `${me} ${next === "Aktif" ? "mengaktifkan" : "menangguhkan"} akun ${u.nama}` }
     );
+    if (getAccessToken()) {
+      (next === "Aktif"
+        ? adminService.activateUser(u.id)
+        : adminService.suspendUser(u.id)
+      ).catch(() => {});
+    }
     toast(`Akun ${u.nama} ${next === "Aktif" ? "diaktifkan" : "ditangguhkan"}`);
   };
 

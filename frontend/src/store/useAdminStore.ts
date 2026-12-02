@@ -7,7 +7,11 @@ import {
   DEFAULT_SETTINGS,
   LogRole,
   seedAdminData,
+  type AppUser,
+  type Vet,
+  type Scan,
 } from "@/lib/admin/seed";
+import { adminService } from "@/services/admin";
 
 /*
  * State portal admin. Semua data disimpan di localStorage supaya perubahan
@@ -22,6 +26,7 @@ interface AdminState {
   setQuery: (q: string) => void;
   /** Ubah data lewat salinan, opsional sekaligus mencatat log aktivitas admin. */
   update: (fn: (d: AdminData) => void, log?: { jenis: string; teks: string; peran?: LogRole }) => void;
+  syncFromBackend: () => Promise<void>;
   resetData: () => void;
 }
 
@@ -41,6 +46,141 @@ export const useAdminStore = create<AdminState>()(
           }
           return { data: d };
         }),
+      syncFromBackend: async () => {
+        const [usersRes, vetsRes, trxRes, logsRes, scansRes, settingsRes] =
+          await Promise.allSettled([
+            adminService.listUsers(),
+            adminService.listVets(),
+            adminService.listTransactions(),
+            adminService.listLogs(),
+            adminService.listScans(),
+            adminService.getSettings(),
+          ]);
+
+        set((s) => {
+          const d = structuredClone(s.data);
+
+          if (usersRes.status === "fulfilled" && usersRes.value.length > 0) {
+            d.users = usersRes.value.map(
+              (u): AppUser => ({
+                id: u.id,
+                nama: u.full_name || u.username,
+                peran: u.role === "dokter" ? "Dokter hewan" : "Peternak",
+                kontak: u.phone || u.email,
+                wilayah: "-",
+                ternak: 0,
+                status: u.is_active ? "Aktif" : "Ditangguhkan",
+                gabung: new Date(u.created_at).toLocaleDateString("id-ID", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                }),
+              })
+            );
+          }
+
+          if (vetsRes.status === "fulfilled" && vetsRes.value.length > 0) {
+            const statusMap: Record<string, Vet["status"]> = {
+              pending: "menunggu",
+              revision: "revisi",
+              verified: "disetujui",
+              rejected: "ditolak",
+            };
+            d.vets = vetsRes.value.map(
+              (v): Vet => ({
+                id: v.id,
+                nama: v.full_name,
+                str: v.str_number || "-",
+                sip: v.sip_number || "-",
+                kota: v.city || "-",
+                tgl: v.submitted_at
+                  ? new Date(v.submitted_at).toLocaleDateString("id-ID")
+                  : "-",
+                status: statusMap[v.verification_status] ?? "menunggu",
+                spesialis: v.specialization || "Dokter Hewan",
+                pengalaman: `${v.experience_years || 0} tahun`,
+                hp: v.email || "-",
+              })
+            );
+          }
+
+          if (trxRes.status === "fulfilled" && trxRes.value.length > 0) {
+            const statusMap: Record<string, Consultation["status"]> = {
+              paid: "Lunas",
+              pending: "Menunggu",
+              expired: "Kedaluwarsa",
+              refunded: "Dikembalikan",
+            };
+            d.konsultasi = trxRes.value.map(
+              (t): Consultation => ({
+                id: t.id,
+                tgl: new Date(t.created_at).toLocaleDateString("id-ID"),
+                peternak: t.order_id,
+                dokter: "Dokter Hewan",
+                topik: "Konsultasi Online",
+                durasi: d.settings.durasi,
+                tarif: Number(t.amount) || d.settings.tarif,
+                status: statusMap[t.status] ?? "Menunggu",
+                cair: t.is_disbursed,
+              })
+            );
+          }
+
+          if (logsRes.status === "fulfilled" && logsRes.value.length > 0) {
+            d.logs = logsRes.value.map((l) => ({
+              ts: new Date(l.created_at).getTime(),
+              peran:
+                l.role === "dokter"
+                  ? "Dokter hewan"
+                  : l.role === "peternak"
+                  ? "Peternak"
+                  : "Admin",
+              jenis: l.activity_type,
+              teks: l.description,
+            }));
+          }
+
+          if (scansRes.status === "fulfilled" && scansRes.value.length > 0) {
+            d.scans = scansRes.value.map(
+              (sc): Scan => ({
+                id: sc.id,
+                ternak: sc.species || "Ternak",
+                pemilik: "-",
+                wilayah: sc.region || "-",
+                deteksi: sc.severity_level || "-",
+                yakin: sc.confidence ?? 0,
+                risiko:
+                  sc.severity_level === "Tinggi"
+                    ? "Tinggi"
+                    : sc.severity_level === "Sedang"
+                    ? "Sedang"
+                    : "Rendah",
+                status:
+                  sc.review_status === "Ditinjau" || sc.review_status === "Diteruskan"
+                    ? sc.review_status
+                    : "Baru",
+                saran: sc.admin_advice || "",
+                ts: new Date(sc.created_at).getTime(),
+              })
+            );
+          }
+
+          if (settingsRes.status === "fulfilled") {
+            const st = settingsRes.value;
+            d.settings = {
+              ...d.settings,
+              tarif: Number(st.tarif),
+              durasi: st.session_minutes,
+              komisi: st.vet_commission_percent,
+              aiMin: st.ai_min_confidence,
+              aiFlag: st.ai_flag_low_confidence,
+              aiWabah: st.ai_region_alert_threshold,
+            };
+          }
+
+          return { data: d };
+        });
+      },
       resetData: () => set({ data: seedAdminData() }),
     }),
     {

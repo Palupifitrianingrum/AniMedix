@@ -200,6 +200,14 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const mounted = useMounted();
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const syncFromBackend = useAdminStore((s) => s.syncFromBackend);
+  const { isLoggedIn, user } = useAuthStore();
+
+  React.useEffect(() => {
+    if (mounted && isLoggedIn && user?.role === "admin") {
+      syncFromBackend();
+    }
+  }, [mounted, isLoggedIn, user?.role, syncFromBackend]);
 
   // Data admin dibaca dari localStorage, jadi tunggu sampai di browser.
   if (!mounted) {

@@ -4,6 +4,8 @@ import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui";
+import { adminService } from "@/services/admin";
+import { getAccessToken } from "@/lib/api";
 import AdminDialog from "@/components/admin/AdminDialog";
 import {
   AdminPageHead,
@@ -71,6 +73,9 @@ function VerifikasiContent() {
         d.logs.unshift({ ts: Date.now(), peran: "Admin", jenis: "Verifikasi", teks });
       });
     });
+    if (getAccessToken()) {
+      ids.forEach((id) => adminService.verifyVet(id).catch(() => {}));
+    }
     toast(`${ids.length} dokter disetujui`);
     setSelected(new Set());
   };
@@ -91,6 +96,15 @@ function VerifikasiContent() {
       const teks = applyVetStatus(d, vet.id, status, note.trim());
       d.logs.unshift({ ts: Date.now(), peran: "Admin", jenis: "Verifikasi", teks });
     });
+    if (getAccessToken()) {
+      const req =
+        status === "disetujui"
+          ? adminService.verifyVet(vet.id)
+          : status === "revisi"
+          ? adminService.requestVetRevision(vet.id, note.trim())
+          : adminService.rejectVet(vet.id, note.trim());
+      req.catch(() => {});
+    }
     toast(status === "disetujui" ? `${vet.nama} disetujui` : status === "ditolak" ? `${vet.nama} ditolak` : "Permintaan dokumen dikirim");
     close();
   };

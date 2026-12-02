@@ -5,6 +5,8 @@ import { Button } from "@/components/ui";
 import AdminDialog from "@/components/admin/AdminDialog";
 import { AdminPageHead, FieldLabel, MiniItem, Panel, Seg, Tag, adminInput } from "@/components/admin/AdminUI";
 import { useAdminStore, adminName, matches } from "@/store/useAdminStore";
+import { adminService } from "@/services/admin";
+import { getAccessToken } from "@/lib/api";
 import type { AdminSettings } from "@/lib/admin/seed";
 import { confirmDialog } from "@/store/useConfirmStore";
 import { toast } from "@/store/useToastStore";
@@ -65,6 +67,18 @@ export default function PengaturanPage() {
 
   const save = (label: string, patch: Partial<AdminSettings>) => {
     update((d) => Object.assign(d.settings, patch), { jenis: "Pengaturan", teks: `${me} memperbarui ${label}` });
+    if (getAccessToken()) {
+      adminService
+        .updateSettings({
+          ...(patch.tarif !== undefined ? { tarif: patch.tarif } : {}),
+          ...(patch.durasi !== undefined ? { session_minutes: patch.durasi } : {}),
+          ...(patch.komisi !== undefined ? { vet_commission_percent: patch.komisi } : {}),
+          ...(patch.aiMin !== undefined ? { ai_min_confidence: patch.aiMin } : {}),
+          ...(patch.aiFlag !== undefined ? { ai_flag_low_confidence: patch.aiFlag } : {}),
+          ...(patch.aiWabah !== undefined ? { ai_region_alert_threshold: patch.aiWabah } : {}),
+        })
+        .catch(() => {});
+    }
     toast("Perubahan disimpan");
   };
 
