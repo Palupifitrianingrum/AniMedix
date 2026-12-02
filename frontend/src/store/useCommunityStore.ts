@@ -8,6 +8,7 @@ import {
   STARTER_POSTS,
 } from "@/data/community";
 import { getAccessToken } from "@/lib/api";
+import { useAuthStore } from "@/store/useAuthStore";
 import {
   communityService,
   mapBackendComment,
@@ -40,6 +41,8 @@ interface CommunityState {
   fetchPosts: () => Promise<void>;
   fetchComments: (postId: string) => Promise<void>;
   addPost: (post: Omit<CommunityPost, "id" | "time">) => string;
+  updatePost: (postId: string, patch: { text: string; tag: string }) => void;
+  deletePost: (postId: string) => void;
   addComment: (
     postId: string,
     comment: {
@@ -103,8 +106,9 @@ export const useCommunityStore = create<CommunityState>()(
       },
       addPost: (post) => {
         const tempId = "post-" + Date.now();
+        const authorId = post.authorId ?? useAuthStore.getState().user?.id;
         set((s) => ({
-          posts: [{ ...post, id: tempId, time: "Baru saja" }, ...s.posts],
+          posts: [{ ...post, authorId, id: tempId, time: "Baru saja" }, ...s.posts],
           comments: { ...s.comments, [tempId]: [] },
           likes: { ...s.likes, [tempId]: 0 },
           reposts: { ...s.reposts, [tempId]: 0 },
@@ -125,6 +129,29 @@ export const useCommunityStore = create<CommunityState>()(
             .catch(() => {});
         }
         return tempId;
+      },
+      updatePost: (postId, patch) => {
+        set((s) => ({
+          posts: s.posts.map((p) =>
+            p.id === postId ? { ...p, text: patch.text, tag: patch.tag } : p
+          ),
+        }));
+        if (getAccessToken() && !postId.startsWith("post-")) {
+          communityService
+            .updatePost(postId, {
+              content: patch.text,
+              category: patch.tag || "Umum",
+            })
+            .catch(() => {});
+        }
+      },
+      deletePost: (postId) => {
+        set((s) => ({
+          posts: s.posts.filter((p) => p.id !== postId),
+        }));
+        if (getAccessToken() && !postId.startsWith("post-")) {
+          communityService.deletePost(postId).catch(() => {});
+        }
       },
       addComment: (postId, { role = "Peternak", ...comment }) => {
         const tempId = `c-${postId}-${Date.now()}`;

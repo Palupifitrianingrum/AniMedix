@@ -43,6 +43,7 @@ function formatRelativeTime(iso: string): string {
 export function mapBackendPost(p: BackendCommunityPost): CommunityPost {
   return {
     id: p.id,
+    authorId: p.user,
     authorInitials: initials(p.author_name || "AN"),
     authorName: p.author_name || "Peternak",
     text: p.content,
@@ -79,6 +80,17 @@ export const communityService = {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  },
+
+  async updatePost(postId: string, payload: { category?: string; content?: string }) {
+    return apiFetch<BackendCommunityPost>(`/api/community/posts/${postId}/`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async deletePost(postId: string) {
+    await apiFetch(`/api/community/posts/${postId}/`, { method: "DELETE" });
   },
 
   async listComments(postId: string) {

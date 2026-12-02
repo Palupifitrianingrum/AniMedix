@@ -2,6 +2,7 @@
 
 export interface CommunityPost {
   id: string;
+  authorId?: string;
   authorInitials: string;
   authorName: string;
   text: string;

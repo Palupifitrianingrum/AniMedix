@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MessagesSquare } from "lucide-react";
 import { Avatar, Badge, Button, PageHeader, Select } from "@/components/ui";
 import { PostActionBar } from "./PostActionBar";
+import { PostOwnerMenu } from "./PostOwnerMenu";
 import { COMMUNITY_TAGS } from "@/data/community";
 import { useCommunityStore } from "@/store/useCommunityStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -27,7 +28,7 @@ export default function KomunitasPage() {
     if (mounted) fetchPosts();
   }, [mounted, fetchPosts]);
 
-  const authorName = user?.full_name || "Prabowo Subianto";
+  const authorName = user?.full_name || "Peternak";
   // Postingan tersimpan di localStorage, jadi baru ditampilkan setelah di browser.
   const visible = mounted ? posts.filter((p) => !filter || p.tag === filter) : [];
 
@@ -89,9 +90,10 @@ export default function KomunitasPage() {
                 <article className="flex gap-4 rounded-2xl border border-border-hairline bg-white p-6 transition-all group-hover:border-teal-accent/50 group-hover:shadow-[0_8px_24px_-8px_rgba(19,53,57,0.15)]">
                   <Avatar name={p.authorInitials} size="lg" colorPreset="neutral" className="rounded-2xl" />
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-2">
                       <b className="font-display text-lg text-teal-dark">{p.authorName}</b>
                       <small className="text-xs font-bold text-slate-400">{p.time}</small>
+                      <PostOwnerMenu post={p} />
                     </div>
                     <p className="text-base text-teal-dark">{p.text}</p>
                     {p.tag && (

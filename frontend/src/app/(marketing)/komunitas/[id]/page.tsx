@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Heart, MessageCircle, MessagesSquare, Send, X } from "lucide-react";
 import { Avatar, Badge, Button } from "@/components/ui";
 import { PostActionBar } from "../PostActionBar";
+import { PostOwnerMenu } from "../PostOwnerMenu";
 import { useCommunityStore } from "@/store/useCommunityStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMounted } from "@/hooks/useMounted";
@@ -15,6 +16,7 @@ import { toast } from "@/store/useToastStore";
 /* Detail diskusi komunitas - isi pertanyaan, daftar komentar, dan form balasan */
 
 export default function DetailDiskusiPage() {
+  const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const mounted = useMounted();
   const { posts, comments, likes, likedIds, addComment, toggleLike, fetchComments } = useCommunityStore();
@@ -30,7 +32,7 @@ export default function DetailDiskusiPage() {
   const [expandedReplies, setExpandedReplies] = React.useState<Record<string, boolean>>({});
   const endRef = React.useRef<HTMLDivElement>(null);
 
-  const authorName = user?.full_name || "Prabowo Subianto";
+  const authorName = user?.full_name || "Peternak";
   const post = posts.find((p) => p.id === id);
   const thread = comments[id] ?? [];
   const others = posts.filter((p) => p.id !== id).slice(0, 4);
@@ -116,9 +118,10 @@ export default function DetailDiskusiPage() {
           <article className="flex gap-4 rounded-2xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)]">
             <Avatar name={post.authorInitials} size="lg" colorPreset="neutral" className="rounded-2xl" />
             <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <b className="font-display text-xl text-teal-dark">{post.authorName}</b>
                 <small className="text-xs font-bold text-slate-400">{post.time}</small>
+                <PostOwnerMenu post={post} onDeleted={() => router.push("/komunitas")} />
               </div>
               <h1 className="font-body text-xl leading-snug text-teal-dark sm:text-2xl">{post.text}</h1>
               {post.tag && (
