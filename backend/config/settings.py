@@ -198,3 +198,7 @@ MIDTRANS_IS_PRODUCTION = config('MIDTRANS_IS_PRODUCTION', default=False, cast=bo
 # Gemini LLM
 GEMINI_API_KEY = config('GEMINI_API_KEY', default='')
 GEMINI_MODEL = config('GEMINI_MODEL', default='gemini-2.5-flash')
+
+# ML Service (CV)
+ML_SERVICE_URL = config('ML_SERVICE_URL', default='http://localhost:8001')
+CV_SPECIES = config('CV_SPECIES', default='sapi_kerbau,ayam,ikan_tambak,udang_tambak', cast=Csv())
