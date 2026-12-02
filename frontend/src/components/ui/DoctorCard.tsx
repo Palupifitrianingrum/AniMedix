@@ -27,7 +27,7 @@ export default function DoctorCard({
   experienceYears,
   consultationCount,
   fee,
-  isOnline,
+  isOnline = true,
   avatarUrl,
   colorPreset = "olive",
   onConsult,
@@ -99,10 +99,15 @@ export default function DoctorCard({
           variant="primary"
           shape="rounded"
           size="sm"
-          className="px-5 py-2.5 text-sm"
-          onClick={() => onConsult && onConsult(id)}
+          disabled={!isOnline}
+          className={cn(
+            "px-5 py-2.5 text-sm",
+            !isOnline &&
+              "!bg-slate-200 !text-slate-500 hover:!bg-slate-200 border-slate-200 shadow-none cursor-not-allowed"
+          )}
+          onClick={() => isOnline && onConsult && onConsult(id)}
         >
-          Konsultasi Sekarang
+          {isOnline ? "Konsultasi Sekarang" : "Offline"}
         </Button>
       </div>
     </div>

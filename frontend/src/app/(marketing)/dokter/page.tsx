@@ -45,7 +45,7 @@ export default function TanyaDokterPage() {
 
   const handleConsult = (id: string) => {
     const doctor = DOCTORS.find((d) => d.id === id);
-    if (!doctor) return;
+    if (!doctor || !doctor.isOnline) return;
     const orderId = selectDoctor(doctor);
     router.push(`/konsultasi/bayar/${orderId}`);
   };
