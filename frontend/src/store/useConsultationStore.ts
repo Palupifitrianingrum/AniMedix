@@ -19,6 +19,8 @@ export type PaymentStatus = "pending" | "paid" | "failed";
 
 interface ConsultationState {
   orderId: string | null;
+  consultationId: string | null;
+  qrisUrl: string | null;
   doctor: SelectedDoctor | null;
   paymentStatus: PaymentStatus;
   payDeadline: number | null;
@@ -27,6 +29,7 @@ interface ConsultationState {
   chatEnded: boolean;
 
   selectDoctor: (doctor: Doctor) => string;
+  setBackendSession: (consultationId: string, qrisUrl?: string | null) => void;
   ensureDeadline: () => number;
   markPaid: () => void;
   markFailed: (reason?: string) => void;
@@ -40,6 +43,8 @@ const newOrderId = () => "TRX-" + Date.now().toString(36).toUpperCase();
 
 const empty = {
   orderId: null,
+  consultationId: null,
+  qrisUrl: null,
   doctor: null,
   paymentStatus: "pending" as PaymentStatus,
   payDeadline: null,
@@ -68,6 +73,9 @@ export const useConsultationStore = create<ConsultationState>()(
         });
         return orderId;
       },
+
+      setBackendSession: (consultationId, qrisUrl = null) =>
+        set({ consultationId, qrisUrl }),
 
       ensureDeadline: () => {
         const current = get().payDeadline;

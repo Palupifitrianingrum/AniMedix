@@ -3,12 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CheckCircle2, ChevronLeft, Loader2, SendHorizontal } from "lucide-react";
+import { CheckCircle2, ChevronLeft, Loader2, SendHorizontal, Star } from "lucide-react";
 import { Avatar, Badge, Button, CountdownTimer } from "@/components/ui";
 import { SESSION_MINUTES } from "@/data/doctors";
 import { sessionEndsAt, useConsultationStore } from "@/store/useConsultationStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { confirmDialog } from "@/store/useConfirmStore";
+import { consultationsService } from "@/services/consultations";
+import { getAccessToken } from "@/lib/api";
+import { toast } from "@/store/useToastStore";
 import { useMounted } from "@/hooks/useMounted";
 import { fmtTime, rupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -29,9 +32,10 @@ function SessionTimer({ endsAt, onExpire }: { endsAt: number; onExpire: () => vo
 }
 
 function ChatRoom({ orderId }: { orderId: string }) {
-  const { doctor, chatStartedAt, chatEnded, startChat, endChat } = useConsultationStore();
+  const { doctor, consultationId, chatStartedAt, chatEnded, startChat, endChat } =
+    useConsultationStore();
   const user = useAuthStore((s) => s.user);
-  const userName = user?.full_name || "Prabowo Subianto";
+  const userName = user?.full_name || "Peternak";
   const doctorName = doctor?.name ?? "Dokter hewan";
   const doctorFirst = doctorName.replace(/^((Dr|dr|drh|Ir)\.\s*)+/i, "").split(/[\s,]+/)[0];
 
@@ -40,27 +44,65 @@ function ChatRoom({ orderId }: { orderId: string }) {
       id: 1,
       from: "doctor",
       author: doctorName.split(",")[0],
-      text: `Selamat datang, Pak ${userName.split(" ")[0]}. Saya ${doctorFirst}. Ada keluhan apa pada ternak Bapak?`,
+      text: `Selamat datang, ${userName.split(" ")[0]}. Saya ${doctorFirst}. Ada keluhan apa pada ternak Anda?`,
       at: Date.now() - 2 * 60_000,
     },
   ]);
   const [text, setText] = React.useState("");
+  const [rating, setRating] = React.useState(5);
+  const [reviewComment, setReviewComment] = React.useState("");
+  const [reviewSent, setReviewSent] = React.useState(false);
   const listRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     startChat();
   }, [startChat]);
 
+  // Poll backend messages if consultationId exists
+  React.useEffect(() => {
+    if (!consultationId || !getAccessToken()) return;
+    let active = true;
+    const loadMessages = () => {
+      consultationsService
+        .listMessages(consultationId)
+        .then((rows) => {
+          if (!active || rows.length === 0) return;
+          setMessages(
+            rows.map((m, idx) => ({
+              id: idx + 1,
+              from: m.sender === user?.id ? "user" : "doctor",
+              author: m.sender_name || (m.sender === user?.id ? userName : doctorName),
+              text: m.message,
+              at: new Date(m.created_at).getTime(),
+            }))
+          );
+        })
+        .catch(() => {});
+    };
+    loadMessages();
+    const timer = setInterval(loadMessages, 4000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [consultationId, user?.id, userName, doctorName]);
+
   React.useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [messages]);
 
-  const send = (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent) => {
     e.preventDefault();
     const value = text.trim();
     if (!value || chatEnded) return;
-    setMessages((m) => [...m, { id: m.length + 1, from: "user", author: `${userName} (Peternak)`, text: value, at: Date.now() }]);
+    setMessages((m) => [
+      ...m,
+      { id: m.length + 1, from: "user", author: `${userName} (Peternak)`, text: value, at: Date.now() },
+    ]);
     setText("");
+    if (consultationId && getAccessToken()) {
+      consultationsService.sendMessage(consultationId, value).catch(() => {});
+    }
   };
 
   const askEnd = async () => {
@@ -70,7 +112,28 @@ function ChatRoom({ orderId }: { orderId: string }) {
       confirmText: "Akhiri sesi",
       isDestructive: true,
     });
-    if (ok) endChat();
+    if (ok) {
+      if (consultationId && getAccessToken()) {
+        consultationsService.complete(consultationId).catch(() => {});
+      }
+      endChat();
+    }
+  };
+
+  const submitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (consultationId && getAccessToken()) {
+      try {
+        await consultationsService.review(consultationId, {
+          rating,
+          comment: reviewComment.trim(),
+        });
+      } catch {
+        // Abaikan jika backend belum menandai selesai
+      }
+    }
+    setReviewSent(true);
+    toast("Terima kasih atas ulasan Anda");
   };
 
   return (
@@ -106,11 +169,51 @@ function ChatRoom({ orderId }: { orderId: string }) {
         </div>
 
         {chatEnded ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-hairline bg-olive-wash px-6 py-4">
-            <span className="font-display text-lg text-olive-dark">Sesi percakapan berakhir</span>
-            <Link href="/dokter" className="rounded-xl bg-olive-light px-4 py-2 text-sm font-bold text-teal-dark hover:bg-olive-base hover:text-white">
-              Mulai sesi baru
-            </Link>
+          <div className="border-t border-border-hairline bg-olive-wash px-6 py-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="font-display text-lg text-olive-dark">Sesi percakapan berakhir</span>
+              <Link href="/dokter" className="rounded-xl bg-olive-light px-4 py-2 text-sm font-bold text-teal-dark hover:bg-olive-base hover:text-white">
+                Mulai sesi baru
+              </Link>
+            </div>
+            {!reviewSent ? (
+              <form onSubmit={submitReview} className="flex flex-wrap items-center gap-2 pt-2 border-t border-olive-base/20">
+                <span className="text-xs font-semibold text-teal-dark mr-1">Beri rating:</span>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setRating(n)}
+                      aria-label={`Rating ${n}`}
+                      className="cursor-pointer"
+                    >
+                      <Star
+                        className={`h-4 w-4 ${
+                          n <= rating ? "fill-amber-400 stroke-amber-500" : "text-slate-300"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <input
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Tulis ulasan singkat (opsional)..."
+                  className="flex-1 min-w-[160px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-teal-dark"
+                />
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#133539] hover:bg-[#1f646b] text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                >
+                  Kirim Ulasan
+                </button>
+              </form>
+            ) : (
+              <p className="text-xs font-semibold text-emerald-700">
+                Ulasan ({rating}/5) terkirim. Terima kasih!
+              </p>
+            )}
           </div>
         ) : (
           <form onSubmit={send} className="flex gap-3 border-t border-border-hairline p-4">

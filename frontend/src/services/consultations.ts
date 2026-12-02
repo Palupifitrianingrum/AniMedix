@@ -83,5 +83,19 @@ export const consultationsService = {
       { method: "POST" }
     );
   },
+
+  async getById(consultationId: string): Promise<BackendConsultation> {
+    return apiFetch<BackendConsultation>(`/api/consultations/${consultationId}/`);
+  },
+
+  async review(
+    consultationId: string,
+    payload: { rating: number; comment?: string }
+  ): Promise<unknown> {
+    return apiFetch(`/api/consultations/${consultationId}/review/`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
 };
 

@@ -7,6 +7,8 @@ import { Search, SearchX } from "lucide-react";
 import { Button, DoctorCard, PageHeader, Select } from "@/components/ui";
 import { DOCTORS, DOCTOR_FILTERS, type Doctor } from "@/data/doctors";
 import { vetsService } from "@/services/vets";
+import { consultationsService } from "@/services/consultations";
+import { getAccessToken } from "@/lib/api";
 import { useConsultationStore } from "@/store/useConsultationStore";
 
 /* Tanya Dokter.png - katalog & filter dokter hewan */
@@ -18,6 +20,7 @@ const ALL = "all";
 export default function TanyaDokterPage() {
   const router = useRouter();
   const selectDoctor = useConsultationStore((s) => s.selectDoctor);
+  const setBackendSession = useConsultationStore((s) => s.setBackendSession);
 
   const [allDoctors, setAllDoctors] = React.useState<Doctor[]>(DOCTORS);
   const [spec, setSpec] = React.useState(ALL);
@@ -54,10 +57,25 @@ export default function TanyaDokterPage() {
     setSort("rating");
   };
 
-  const handleConsult = (id: string) => {
+  const handleConsult = async (id: string) => {
     const doctor = allDoctors.find((d) => d.id === id);
     if (!doctor || !doctor.isOnline) return;
     const orderId = selectDoctor(doctor);
+    if (getAccessToken()) {
+      try {
+        const created = await consultationsService.create({ vet: doctor.id });
+        let qrisUrl: string | null = created.payment?.qris_url ?? null;
+        try {
+          const pay = await consultationsService.pay(created.id);
+          qrisUrl = pay.qris_url || qrisUrl;
+        } catch {
+          // Abaikan jika Midtrans sandbox belum dikonfigurasi
+        }
+        setBackendSession(created.id, qrisUrl);
+      } catch {
+        // Fallback ke sesi lokal jika backend/dokter belum ada di DB
+      }
+    }
     router.push(`/konsultasi/bayar/${orderId}`);
   };
 

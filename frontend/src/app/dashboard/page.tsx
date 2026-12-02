@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useLivestockStore } from "@/store/useLivestockStore";
 import { useMounted } from "@/hooks/useMounted";
+import { notificationsService, type BackendNotification } from "@/services/notifications";
 import {
   Search,
   Bell,
@@ -33,13 +34,19 @@ export default function DashboardPeternakPage() {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = React.useState(false);
+  const [notifOpen, setNotifOpen] = React.useState(false);
+  const [notifications, setNotifications] = React.useState<BackendNotification[]>([]);
 
   const dropdownRef = React.useRef<HTMLDivElement>(null);
+  const notifRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setUserDropdownOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -52,7 +59,7 @@ export default function DashboardPeternakPage() {
     router.push("/login");
   };
 
-  const displayName = user?.full_name ? user.full_name : "Prabowo Subianto";
+  const displayName = user?.full_name ? user.full_name : "Peternak";
 
   const mounted = useMounted();
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
@@ -63,8 +70,23 @@ export default function DashboardPeternakPage() {
   React.useEffect(() => {
     if (mounted && isLoggedIn) {
       fetchLivestock();
+      notificationsService
+        .list()
+        .then(setNotifications)
+        .catch(() => {});
     }
   }, [mounted, isLoggedIn, fetchLivestock]);
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationsService.markAllRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    } catch {
+      // Abaikan jika gagal
+    }
+  };
 
   const filteredLivestock = livestockList.filter((item) => {
     return (
@@ -99,14 +121,57 @@ export default function DashboardPeternakPage() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              className="relative w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[#f8fafc] hover:bg-white/20 transition-colors cursor-pointer"
-              aria-label="Notifikasi"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#eb792b]" />
-            </button>
+            <div className="relative" ref={notifRef}>
+              <button
+                type="button"
+                onClick={() => setNotifOpen((prev) => !prev)}
+                className="relative w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[#f8fafc] hover:bg-white/20 transition-colors cursor-pointer"
+                aria-label="Notifikasi"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#eb792b]" />
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-[#e2e8f0] p-3 z-50 text-[#133539]">
+                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+                    <span className="font-display font-medium text-sm">Notifikasi</span>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="text-[11px] font-semibold text-teal-base hover:text-teal-dark cursor-pointer"
+                      >
+                        Tandai semua dibaca
+                      </button>
+                    )}
+                  </div>
+                  {notifications.length > 0 ? (
+                    <div className="max-h-64 overflow-y-auto space-y-2">
+                      {notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          className={`rounded-xl p-2.5 text-xs border ${
+                            n.is_read
+                              ? "bg-white border-slate-100 text-slate-500"
+                              : "bg-[#f0fdfa] border-[#21abb8]/25 text-[#133539]"
+                          }`}
+                        >
+                          <p className="font-semibold">{n.title}</p>
+                          <p className="mt-0.5 leading-relaxed">{n.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="py-4 text-center text-xs text-slate-400">
+                      Belum ada notifikasi.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div className="relative" ref={dropdownRef}>
               <button
@@ -127,7 +192,7 @@ export default function DashboardPeternakPage() {
                 <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-[#e2e8f0] p-2 z-50 text-[#133539]">
                   <div className="p-3 bg-[#f0fdfa] rounded-xl mb-1.5 text-xs border border-[#e2e8f0]">
                     <p className="font-display font-medium text-[#133539]">{displayName}</p>
-                    <p className="text-[#475569] truncate mt-0.5">{user?.email || "prabowosubianto@gmail.com"}</p>
+                    <p className="text-[#475569] truncate mt-0.5">{user?.email || "-"}</p>
                   </div>
                   <div className="flex flex-col gap-0.5 text-sm font-medium text-[#334155]">
                     <Link
