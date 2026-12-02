@@ -145,7 +145,7 @@ export default function ProfilePage() {
 
             {/* Card 3: Number of Posts */}
             <StatCard
-              label="JUMLAH UNGGAHAN"
+              label="JUMLAH POST"
               value="19 Unggahan"
               variant="orange"
             />
