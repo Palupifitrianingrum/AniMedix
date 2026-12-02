@@ -39,7 +39,7 @@ class ConsultationE2ETests(APITestCase):
         self.animal = Animal.objects.create(
             user=self.peternak, tag_id="SK-001", name_or_code="Sapi A", species="sapi_kerbau"
         )
-        self.scan = Scan.objects.create(user=self.peternak, animal=self.animal, image_url="s1.jpg")
+        self.scan = Scan.objects.create(user=self.peternak, animal=self.animal)
 
     def test_end_to_end_consultation_payment_chat_disburse_review(self):
         self.client.force_authenticate(self.peternak)

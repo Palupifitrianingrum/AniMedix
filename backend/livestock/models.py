@@ -1,7 +1,7 @@
 import uuid
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 from django.db.models.functions import Lower
 
@@ -68,3 +68,21 @@ def generate_animal_tag(user, species: str) -> str:
     existing = Animal.objects.filter(user=user, tag_id__istartswith=f"{prefix}-").values_list("tag_id", flat=True)
     nums = [int(t.split("-", 1)[1]) for t in existing if "-" in t and t.split("-", 1)[1].isdigit()]
     return f"{prefix}-{max(nums, default=0) + 1:03d}"
+
+
+@transaction.atomic
+def resolve_or_create_animal(user, species: str, animal_id=None, animal_name: str = "") -> tuple[Animal, bool]:
+    """Ambil hewan milik user jika diberikan, atau buat profil baru otomatis dalam transaksi."""
+    if animal_id:
+        animal = Animal.objects.filter(pk=animal_id, user=user).first()
+        if not animal:
+            raise Animal.DoesNotExist("Ternak tidak ditemukan.")
+        return animal, False
+    tag = generate_animal_tag(user, species)
+    animal = Animal.objects.create(
+        user=user,
+        tag_id=tag,
+        name_or_code=(animal_name or "").strip() or tag,
+        species=species,
+    )
+    return animal, True
