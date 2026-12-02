@@ -19,14 +19,21 @@ class Disease(models.Model):
 
 
 class Scan(models.Model):
+    REVIEW_STATUS = [("Baru", "Baru"), ("Ditinjau", "Ditinjau"), ("Diteruskan", "Diteruskan")]
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="scans")
     animal = models.ForeignKey("livestock.Animal", on_delete=models.CASCADE, related_name="scans")
     image_url = models.TextField()
+    needs_review = models.BooleanField(default=False)
+    review_status = models.CharField(max_length=20, choices=REVIEW_STATUS, default="Baru")
+    admin_advice = models.TextField(blank=True)
+    region = models.CharField(max_length=100, blank=True)
     scanned_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "scans"
+        ordering = ["-scanned_at"]
 
 
 class DetectionResult(models.Model):

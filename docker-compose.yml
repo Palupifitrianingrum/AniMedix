@@ -24,9 +24,14 @@ services:
       DB_PORT: "5432"
     ports:
       - "4000:4000"
+    volumes:
+      - media:/app/media
+      - private_media:/app/private_media
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   pgdata:
+  media:
+  private_media:

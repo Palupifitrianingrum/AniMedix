@@ -5,7 +5,7 @@ from .models import User, VetProfile
 
 
 def mk(role, email, name=None):
-    return User.objects.create_user(email, "x", full_name=name or role, role=role, phone="081234567890")
+    return User.objects.create_user(email, "x", full_name=name or role, role=role, phone="081234567890", username=email.split("@")[0])
 
 
 class VetListTests(APITestCase):
@@ -19,7 +19,7 @@ class VetListTests(APITestCase):
 
     def vet(self, email, name, spec, status):
         u = mk("dokter", email, name)
-        VetProfile.objects.create(user=u, license_number="L", specialization=spec, verification_status=status)
+        VetProfile.objects.create(user=u, specialization=spec, verification_status=status, city="Sleman", fee=50000)
         return u
 
     def test_only_peternak_can_list(self):
@@ -33,7 +33,21 @@ class VetListTests(APITestCase):
         r = self.client.get(self.url)
         self.assertEqual([v["full_name"] for v in r.data["results"]], ["drh. Andi", "drh. Bela"])
         self.assertEqual(r.data["results"][0]["id"], str(self.sapi.id))
-        self.assertEqual(set(r.data["results"][0]), {"id", "full_name", "specialization", "clinic"})
+        self.assertEqual(r.data["results"][0]["fee"], 50000)  # angka, bukan string
+        self.assertEqual(
+            set(r.data["results"][0]),
+            {"id", "full_name", "specialization", "city", "experience_years", "fee", "clinic", "rating", "consultation_count"},
+        )
+
+    def test_fee_falls_back_to_global_tarif(self):
+        from core.models import AppSettings
+
+        AppSettings.objects.update_or_create(pk=1, defaults={"tarif": 25000})
+        self.sapi.vet_profile.fee = None
+        self.sapi.vet_profile.save()
+        self.client.force_authenticate(mk("peternak", "p@x.co"))
+        fees = {v["full_name"]: v["fee"] for v in self.client.get(self.url).data["results"]}
+        self.assertEqual(fees, {"drh. Andi": 25000, "drh. Bela": 50000})
 
     def test_filter_by_specialization(self):
         self.client.force_authenticate(mk("peternak", "p@x.co"))
