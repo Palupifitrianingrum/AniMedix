@@ -225,6 +225,19 @@ export const authService = {
   },
 
   /**
+   * PATCH /api/users/me/ (multipart avatar upload)
+   */
+  async uploadAvatar(file: File): Promise<User> {
+    const form = new FormData();
+    form.append("avatar", file);
+    const user = await apiFetch<User>("/api/users/me/", {
+      method: "PATCH",
+      body: form,
+    });
+    return { ...user, avatarUrl: user.avatar || undefined };
+  },
+
+  /**
    * POST /api/users/me/password/
    */
   async changePassword(payload: {

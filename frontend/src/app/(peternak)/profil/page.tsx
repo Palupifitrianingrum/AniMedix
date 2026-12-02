@@ -4,24 +4,64 @@ import * as React from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useLivestockStore } from "@/store/useLivestockStore";
 import { useScanStore } from "@/store/useScanStore";
+import { useCommunityStore } from "@/store/useCommunityStore";
+import { communityService } from "@/services/community";
+import { authService } from "@/services/auth";
 import { useMounted } from "@/hooks/useMounted";
 import { StatCard, Button, Input, Modal, StatusModal } from "@/components/ui";
-import { MapPin, User, Edit3 } from "lucide-react";
+import { MapPin, User, Edit3, Camera } from "lucide-react";
 
 export default function ProfilePage() {
   const mounted = useMounted();
-  const { user, updateProfile } = useAuthStore();
-  const livestockCount = useLivestockStore((s) => s.livestock.length);
-  const scanHistoryCount = useScanStore((s) => s.history.length);
-  const totalAnimals = mounted ? livestockCount : 3;
-  const totalScans = mounted ? 2 + scanHistoryCount : 2;
+  const { user, isLoggedIn, updateProfile, setUser } = useAuthStore();
+  const avatarInputRef = React.useRef<HTMLInputElement>(null);
 
-  const fullName = user?.full_name || "Prabowo Subianto";
-  const email = user?.email || "prabowosubianto@gmail.com";
-  const address = user?.address || "Bojong Koneng, Babakan Madang, Bogor";
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !isLoggedIn) return;
+    try {
+      const updated = await authService.uploadAvatar(file);
+      setUser(updated);
+      setIsSuccessModalOpen(true);
+    } catch {
+      // Abaikan jika gagal
+    }
+  };
+  const livestockCount = useLivestockStore((s) => s.livestock.length);
+  const scanHistory = useScanStore((s) => s.history);
+  const communityPosts = useCommunityStore((s) => s.posts);
+
+  const [apiPostCount, setApiPostCount] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    if (!mounted || !isLoggedIn || !user?.id) return;
+    communityService
+      .listPosts()
+      .then((rows) => {
+        setApiPostCount(rows.filter((p) => p.user === user.id).length);
+      })
+      .catch(() => {});
+  }, [mounted, isLoggedIn, user?.id]);
+
+  const totalAnimals = mounted ? livestockCount : 0;
+  const totalScans = mounted
+    ? scanHistory.filter((s) => !user?.id || s.userId === user.id).length
+    : 0;
+  const localPostCount = mounted
+    ? communityPosts.filter((p) => user?.full_name && p.authorName === user.full_name).length
+    : 0;
+  const totalPosts = apiPostCount !== null ? apiPostCount : localPostCount;
+
+  const fullName = user?.full_name || "Peternak";
+  const email = user?.email || "-";
+  const address = user?.address || "Lokasi belum diatur";
   const [bio, setBio] = React.useState(
-    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. In et mollis mauris. Ut vehicula, nisl sit amet tincidunt sodales, velit ipsum rhoncus dolor, at egestas sapien elit in orci. Donec ac elit egestas, commodo orci nec, convallis eros. Mauris vel tellus nec felis ornare imperdiet. Aenean porta quis nunc vitae tincidunt. Maecenas eget ipsum orci. Morbi sed varius odio. Aliquam faucibus nisl at est congue pretium. Nulla facilisi. Nam mollis lectus nunc, id commodo enim luctus at. Nullam massa elit, faucibus in eros ac, euismod gravida enim. Phasellus nisl lorem, fringilla vitae bibendum quis, vulputate ac lorem. Nam vehicula consectetur est eget volutpat. Vivamus elementum, sem ac fringilla sollicitudin, ex quam blandit tortor, in efficitur risus eros ultrices tellus. Donec vel nulla eu sem varius commodo. Etiam placerat augue ac lacus convallis aliquam."
+    user?.bio || "Belum ada bio. Klik Ubah Profil untuk menambahkan informasi peternakan Anda."
   );
+
+  React.useEffect(() => {
+    if (user?.bio) setBio(user.bio);
+  }, [user?.bio]);
 
   // Edit Modal State
   const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
@@ -103,11 +143,38 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Right: Big Circular Gradient Avatar (Sesuai Wireframe) */}
-          <div className="shrink-0 flex items-center justify-center">
-            <div className="w-44 h-44 sm:w-52 sm:h-52 lg:w-60 lg:h-60 rounded-full bg-gradient-to-br from-[#276452] via-[#35755b] to-[#688c3a] flex items-center justify-center text-white shadow-xl ring-8 ring-[#276452]/5 transition-transform hover:scale-105 duration-300">
-              <User className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 stroke-[1.5]" />
-            </div>
+          {/* Right: Big Circular Gradient Avatar */}
+          <div className="shrink-0 flex flex-col items-center justify-center gap-3">
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarChange}
+            />
+            <button
+              type="button"
+              onClick={() => isLoggedIn && avatarInputRef.current?.click()}
+              title={isLoggedIn ? "Klik untuk ganti foto profil" : undefined}
+              className="relative w-44 h-44 sm:w-52 sm:h-52 lg:w-60 lg:h-60 rounded-full overflow-hidden bg-gradient-to-br from-[#276452] via-[#35755b] to-[#688c3a] flex items-center justify-center text-white shadow-xl ring-8 ring-[#276452]/5 transition-transform hover:scale-105 duration-300 cursor-pointer group"
+            >
+              {user?.avatarUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={user.avatarUrl}
+                  alt={fullName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 stroke-[1.5]" />
+              )}
+              {isLoggedIn && (
+                <span className="absolute inset-x-0 bottom-0 bg-black/45 py-2 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Ganti Foto</span>
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
@@ -138,7 +205,7 @@ export default function ProfilePage() {
             {/* Card 3: Number of Posts */}
             <StatCard
               label="JUMLAH POST"
-              value="19 Unggahan"
+              value={`${totalPosts} Post`}
               variant="orange"
             />
           </div>

@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 import { Button, Modal } from "@/components/ui";
 import { useScanStore } from "@/store/useScanStore";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useMounted } from "@/hooks/useMounted";
+import { consultationsService } from "@/services/consultations";
 
 interface ExaminationRecord {
   id: string;
@@ -29,85 +32,85 @@ interface ExaminationRecord {
 }
 
 export default function RiwayatPemeriksaanPage() {
+  const mounted = useMounted();
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const [filterType, setFilterType] = React.useState<"all" | "scan" | "consultation">("all");
   const [selectedRecord, setSelectedRecord] = React.useState<ExaminationRecord | null>(null);
+  const [consultationRecords, setConsultationRecords] = React.useState<ExaminationRecord[]>([]);
   const scanHistory = useScanStore((s) => s.history);
 
-  const dynamicScanRecords: ExaminationRecord[] = scanHistory.map((item) => ({
-    id: item.id,
-    type: "scan",
-    title: `Scan AI: ${item.diagnosis.diseaseName}`,
-    date: new Date(item.createdAt).toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }),
-    diagnosis: `${item.diagnosis.diseaseName} (${item.diagnosis.confidence}% Akurasi)`,
-    doctorOrMethod: "AniMedix AI",
-    statusText: "Selesai",
-    statusVariant: "success",
-    notes: item.diagnosis.summary,
-    treatment: item.diagnosis.firstAidActions.join(" "),
-  }));
+  React.useEffect(() => {
+    if (!mounted || !isLoggedIn) return;
+    consultationsService
+      .list()
+      .then((rows) => {
+        const mapped: ExaminationRecord[] = rows.map((c) => {
+          const statusMap: Record<string, { text: string; variant: "success" | "olive" }> = {
+            selesai: { text: "Selesai", variant: "success" },
+            berlangsung: { text: "Berlangsung", variant: "olive" },
+            menunggu: { text: "Menunggu", variant: "olive" },
+            ditolak: { text: "Ditolak", variant: "olive" },
+          };
+          const st = statusMap[c.status] ?? { text: c.status, variant: "olive" };
+          return {
+            id: c.id,
+            type: "consultation",
+            title: `Konsultasi ${c.vet_name || "Dokter Hewan"}`,
+            date: new Date(c.created_at).toLocaleDateString("id-ID", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            }),
+            diagnosis: c.notes || "Konsultasi Kesehatan Ternak",
+            doctorOrMethod: c.vet_name || "Dokter Hewan",
+            statusText: st.text,
+            statusVariant: st.variant,
+            notes: c.notes || "Tidak ada catatan keluhan tambahan.",
+            treatment:
+              c.status === "selesai"
+                ? "Sesi konsultasi telah selesai."
+                : c.status === "berlangsung"
+                ? "Sesi konsultasi sedang berlangsung."
+                : "Menunggu konfirmasi atau pembayaran.",
+          };
+        });
+        setConsultationRecords(mapped);
+      })
+      .catch(() => {});
+  }, [mounted, isLoggedIn]);
 
-  const defaultRecords: ExaminationRecord[] = [
-    {
-      id: "REC-001",
-      type: "scan",
-      title: "Scan Kulit Si Bimo (Etawa)",
-      date: "22 September 2026",
-      diagnosis: "Indikasi Jamur Kulit Ringan",
-      doctorOrMethod: "AniMedix AI",
-      statusText: "Selesai",
-      statusVariant: "success",
-      notes:
-        "Terdapat bercak alopecia ringan pada bagian daun telinga kanan dan leher. Suhu tubuh ternak normal 38.6°C.",
-      treatment:
-        "Oleskan salep antijamur ketoconazole 2% dua kali sehari setelah dibersihkan dengan air hangat.",
-    },
-    {
-      id: "REC-002",
-      type: "consultation",
-      title: "Konsultasi Dr. Palupi Fitria",
-      date: "18 September 2026",
-      diagnosis: "Kasus Mulut Berbusa",
-      doctorOrMethod: "drh. Palupi Fitria (Spesialis Ruminansia)",
-      statusText: "Terobati",
-      statusVariant: "olive",
-      notes:
-        "Mulut berbusa akibat makan rumput yang terpapar embun beracun/getah tanaman liar. Tidak ada lesi PMK pada lidah.",
-      treatment:
-        "Injeksi antihistamin 5ml dan pemberian air gula merah hangat untuk detoksifikasi alami rumen.",
-    },
-    {
-      id: "REC-003",
-      type: "scan",
-      title: "Scan Feses & Pencernaan Si Loreng",
-      date: "05 September 2026",
-      diagnosis: "Kondisi Normal (Kadar Serat Baik)",
-      doctorOrMethod: "AniMedix AI",
-      statusText: "Selesai",
-      statusVariant: "success",
-      notes:
-        "Tekstur feses padat normal, tidak ditemukan lendir atau darah. Fermentasi mikroba rumen berlangsung optimal.",
-      treatment: "Pertahankan porsi konsentrat dan silase hijauan harian.",
-    },
-    {
-      id: "REC-004",
-      type: "consultation",
-      title: "Konsultasi drh. Rahmat Santoso",
-      date: "28 Agustus 2026",
-      diagnosis: "Pemeriksaan Kebuntingan (USG Lapangan)",
-      doctorOrMethod: "drh. Rahmat Santoso (Klinik Sehat Makmur Vet)",
-      statusText: "Terobati",
-      statusVariant: "olive",
-      notes:
-        "Kebuntingan terkonfirmasi positif usia fetus 65 hari. Denyut jantung janin normal dan posisi plasenta baik.",
-      treatment: "Tambahan kalsium laktat dan vitamin A, D, E mingguan.",
-    },
-  ];
+  const dynamicScanRecords: ExaminationRecord[] = mounted
+    ? scanHistory
+        .filter((item) => !currentUserId || item.userId === currentUserId)
+        .map((item) => {
+        const labelSuffix = item.animalName
+          ? ` (${item.animalName})`
+          : item.species
+          ? ` (${item.species})`
+          : "";
+        return {
+          id: item.id,
+          type: "scan",
+          title: `Scan AI${labelSuffix}: ${item.diagnosis.diseaseName}`,
+          date: new Date(item.createdAt).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          }),
+          diagnosis: `${item.diagnosis.diseaseName} (${item.diagnosis.confidence}% Akurasi)`,
+          doctorOrMethod: "AniMedix AI",
+          statusText: "Selesai",
+          statusVariant: "success",
+          notes: item.symptomsDescription
+            ? `${item.symptomsDescription} — ${item.diagnosis.summary}`
+            : item.diagnosis.summary,
+          treatment: item.diagnosis.firstAidActions.join(" "),
+        };
+      })
+    : [];
 
-  const allRecords = [...dynamicScanRecords, ...defaultRecords];
+  const allRecords = [...dynamicScanRecords, ...consultationRecords];
 
   const filteredRecords = allRecords.filter((r) => {
     if (filterType === "all") return true;

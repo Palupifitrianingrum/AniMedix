@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { useAuthStore } from "@/store/useAuthStore";
 
 export type RiskLevel = "Rendah" | "Sedang" | "Tinggi";
 
@@ -34,6 +35,7 @@ export interface ScanResult {
   animalData?: ScanAnimalData;
   animalId?: string;
   animalName?: string;
+  userId?: string;
   isUnregistered?: boolean;
   diagnosis: DiseaseDiagnosis;
 }
@@ -114,6 +116,7 @@ export const DIAGNOSIS_PRESETS: DiseaseDiagnosis[] = [
 export interface ScanMeta {
   animalId?: string;
   animalName?: string;
+  userId?: string;
   isUnregistered?: boolean;
   species?: string;
   symptomsDescription?: string;
@@ -173,6 +176,8 @@ export const useScanStore = create<ScanState>()(
         const chosenPreset =
           DIAGNOSIS_PRESETS[Math.floor(Math.random() * (DIAGNOSIS_PRESETS.length - 1))];
 
+        const activeUserId = meta?.userId ?? useAuthStore.getState().user?.id;
+
         const newResult: ScanResult = {
           id: `SCN-${Date.now().toString(36).toUpperCase()}`,
           createdAt: new Date().toISOString(),
@@ -183,6 +188,7 @@ export const useScanStore = create<ScanState>()(
           animalData: meta?.animalData,
           animalId: meta?.animalId,
           animalName: meta?.animalName,
+          userId: activeUserId,
           isUnregistered: meta?.isUnregistered,
           diagnosis: chosenPreset,
         };
