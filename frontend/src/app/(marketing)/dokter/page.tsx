@@ -10,7 +10,7 @@ import { useConsultationStore } from "@/store/useConsultationStore";
 
 /* Tanya Dokter.png - katalog & filter dokter hewan */
 
-type SortKey = "rating" | "price" | "online";
+type SortKey = "rating" | "price";
 
 const ALL = "all";
 
@@ -32,7 +32,6 @@ export default function TanyaDokterPage() {
     );
     return [...rows].sort((a, b) => {
       if (sort === "price") return a.fee - b.fee || b.rating - a.rating;
-      if (sort === "online") return Number(b.isOnline) - Number(a.isOnline) || b.rating - a.rating;
       return b.rating - a.rating;
     });
   }, [spec, animal, part, sort]);
@@ -46,7 +45,7 @@ export default function TanyaDokterPage() {
 
   const handleConsult = (id: string) => {
     const doctor = DOCTORS.find((d) => d.id === id);
-    if (!doctor || !doctor.isOnline) return;
+    if (!doctor) return;
     const orderId = selectDoctor(doctor);
     router.push(`/konsultasi/bayar/${orderId}`);
   };
@@ -104,7 +103,6 @@ export default function TanyaDokterPage() {
             options={[
               { value: "rating", label: "Rating Tertinggi" },
               { value: "price", label: "Harga Terendah" },
-              { value: "online", label: "Online Dulu" },
             ]}
           />
         </label>

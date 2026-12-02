@@ -1,7 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import Avatar from "./Avatar";
-import Badge from "./Badge";
 import Button from "./Button";
 import { Star } from "lucide-react";
 
@@ -13,7 +12,7 @@ export interface DoctorCardProps {
   experienceYears: number;
   consultationCount?: number;
   fee: number;
-  isOnline: boolean;
+  isOnline?: boolean;
   avatarUrl?: string;
   colorPreset?: "teal" | "olive" | "neutral" | "amber";
   onConsult?: (id: string) => void;
@@ -53,7 +52,6 @@ export default function DoctorCard({
           src={avatarUrl}
           name={name}
           size="xl"
-          status={isOnline ? "online" : "offline"}
           colorPreset={colorPreset}
           className="shrink-0"
         />
@@ -63,14 +61,6 @@ export default function DoctorCard({
             <h4 className="font-display font-bold text-lg text-teal-dark tracking-tight">
               {name}
             </h4>
-            <Badge
-              variant={isOnline ? "success" : "neutral"}
-              size="sm"
-              shape="pill"
-              showDot
-            >
-              {isOnline ? "Online" : "Offline"}
-            </Badge>
           </div>
 
           <p className="text-teal-base font-body font-semibold text-sm">
@@ -110,11 +100,9 @@ export default function DoctorCard({
           shape="rounded"
           size="sm"
           className="px-5 py-2.5 text-sm"
-          disabled={!isOnline}
-          title={isOnline ? undefined : "Dokter sedang offline"}
           onClick={() => onConsult && onConsult(id)}
         >
-          {isOnline ? "Konsultasi Sekarang" : "Sedang Offline"}
+          Konsultasi Sekarang
         </Button>
       </div>
     </div>
