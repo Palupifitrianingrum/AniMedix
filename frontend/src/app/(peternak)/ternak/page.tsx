@@ -125,13 +125,7 @@ export default function AnimalListPage() {
                 className={`relative w-full h-44 sm:h-52 bg-gradient-to-br ${item.bgGradient} flex items-center justify-center`}
               >
                 {/* Badge Tag ID di Pojok Kiri Atas */}
-                <span
-                  className={`absolute top-4 left-4 text-[11px] font-bold tracking-wider px-3 py-1 rounded-md uppercase font-body text-white shadow-xs ${
-                    item.themeColor === "olive"
-                      ? "bg-[#799946]"
-                      : "bg-[#2e5954]"
-                  }`}
-                >
+                <span className="absolute top-4 left-4 text-[11px] font-bold tracking-wider px-3 py-1 rounded-md uppercase font-body text-white shadow-xs bg-[#2e5954]">
                   {item.tagId}
                 </span>
 
