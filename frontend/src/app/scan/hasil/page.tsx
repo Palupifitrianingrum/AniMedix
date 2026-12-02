@@ -45,7 +45,26 @@ export default function HasilScanPage() {
     );
   }
 
-  const { diagnosis, imageUrl, createdAt, id, source, animalId, animalName, isUnregistered } = result;
+  const {
+    diagnosis,
+    imageUrl,
+    createdAt,
+    id,
+    source,
+    species,
+    symptomsDescription,
+    animalData,
+    animalId,
+    animalName,
+    isUnregistered,
+  } = result;
+
+  const sourceLabel =
+    source === "camera"
+      ? "Kamera Langsung"
+      : source === "upload"
+      ? "Unggah Galeri"
+      : "Gejala & Data (Tanpa Foto)";
 
   const getRiskBadgeVariant = (risk: string) => {
     switch (risk) {
@@ -79,7 +98,8 @@ export default function HasilScanPage() {
             Laporan Analisis Kesehatan Ternak
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Dipindai pada {formattedDate} via {source === "camera" ? "Kamera Langsung" : "Unggah Galeri"}
+            Dipindai pada {formattedDate} via {sourceLabel}
+            {species ? ` • Jenis: ${species}` : ""}
           </p>
           {animalId ? (
             <Link
@@ -127,15 +147,73 @@ export default function HasilScanPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column (5 cols): Citra Hasil Scan & Metrik AI */}
         <div className="lg:col-span-5 flex flex-col gap-6">
-          {/* Citra Hasil Scan */}
-          <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-border-hairline">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={imageUrl}
-              alt="Foto hasil scan hewan"
-              className="w-full h-[320px] sm:h-[380px] object-cover"
-            />
-          </div>
+          {/* Citra Hasil Scan atau Ringkasan Input Gejala */}
+          {imageUrl ? (
+            <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-border-hairline">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imageUrl}
+                alt="Foto hasil scan hewan"
+                className="w-full h-[320px] sm:h-[380px] object-cover"
+              />
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-border-hairline bg-white p-6 space-y-3">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-teal-base">
+                <FileText className="w-4 h-4" />
+                <span>Pemeriksaan Tanpa Foto</span>
+              </div>
+              <h3 className="font-display text-lg text-teal-dark">
+                Analisis Berbasis Gejala &amp; Data {species || "Ternak"}
+              </h3>
+              {symptomsDescription && (
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {symptomsDescription}
+                </p>
+              )}
+            </div>
+          )}
+
+          {(symptomsDescription || animalData) && (
+            <div className="rounded-2xl border border-border-hairline bg-white p-5 space-y-3 text-xs text-slate-600">
+              <span className="font-bold uppercase tracking-wider text-slate-400 block">
+                Data Pemeriksaan Peternak
+              </span>
+              {imageUrl && symptomsDescription && (
+                <p className="text-sm text-teal-dark leading-relaxed">
+                  <b className="font-semibold">Gejala:</b> {symptomsDescription}
+                </p>
+              )}
+              {animalData && (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  {animalData.age && (
+                    <div className="rounded-xl bg-slate-50 px-3 py-2">
+                      <span className="block text-[10px] uppercase text-slate-400 font-bold">Usia</span>
+                      <span className="font-semibold text-teal-dark">{animalData.age}</span>
+                    </div>
+                  )}
+                  {animalData.weight && (
+                    <div className="rounded-xl bg-slate-50 px-3 py-2">
+                      <span className="block text-[10px] uppercase text-slate-400 font-bold">Bobot</span>
+                      <span className="font-semibold text-teal-dark">{animalData.weight}</span>
+                    </div>
+                  )}
+                  {animalData.duration && (
+                    <div className="rounded-xl bg-slate-50 px-3 py-2">
+                      <span className="block text-[10px] uppercase text-slate-400 font-bold">Lama Gejala</span>
+                      <span className="font-semibold text-teal-dark">{animalData.duration}</span>
+                    </div>
+                  )}
+                  {animalData.notes && (
+                    <div className="rounded-xl bg-slate-50 px-3 py-2 col-span-2">
+                      <span className="block text-[10px] uppercase text-slate-400 font-bold">Catatan</span>
+                      <span className="font-semibold text-teal-dark">{animalData.notes}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Unified KPI Summary Card */}
           <div className="bg-white border border-border-hairline rounded-2xl grid grid-cols-2 divide-x divide-border-hairline overflow-hidden">

@@ -15,11 +15,23 @@ export interface DiseaseDiagnosis {
   recommendedSpecialist: string;
 }
 
+export type ScanSource = "camera" | "upload" | "symptoms-only";
+
+export interface ScanAnimalData {
+  age?: string;
+  weight?: string;
+  duration?: string;
+  notes?: string;
+}
+
 export interface ScanResult {
   id: string;
   createdAt: string;
-  imageUrl: string;
-  source: "camera" | "upload";
+  imageUrl?: string | null;
+  source: ScanSource;
+  species?: string;
+  symptomsDescription?: string;
+  animalData?: ScanAnimalData;
   animalId?: string;
   animalName?: string;
   isUnregistered?: boolean;
@@ -103,21 +115,24 @@ export interface ScanMeta {
   animalId?: string;
   animalName?: string;
   isUnregistered?: boolean;
+  species?: string;
+  symptomsDescription?: string;
+  animalData?: ScanAnimalData;
 }
 
 interface ScanState {
   capturedImage: string | null;
-  captureSource: "camera" | "upload";
+  captureSource: ScanSource;
   isAnalyzing: boolean;
   analysisProgress: number; // 0 - 100
   currentResult: ScanResult | null;
   history: ScanResult[];
 
   // Actions
-  setCapturedImage: (image: string | null, source?: "camera" | "upload") => void;
+  setCapturedImage: (image: string | null, source?: ScanSource) => void;
   analyzeImage: (
-    image: string,
-    source: "camera" | "upload",
+    image: string | null,
+    source: ScanSource,
     meta?: ScanMeta
   ) => Promise<ScanResult>;
   resetCurrentScan: () => void;
@@ -163,6 +178,9 @@ export const useScanStore = create<ScanState>()(
           createdAt: new Date().toISOString(),
           imageUrl: image,
           source,
+          species: meta?.species,
+          symptomsDescription: meta?.symptomsDescription,
+          animalData: meta?.animalData,
           animalId: meta?.animalId,
           animalName: meta?.animalName,
           isUnregistered: meta?.isUnregistered,
