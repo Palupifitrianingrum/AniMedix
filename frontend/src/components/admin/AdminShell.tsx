@@ -16,6 +16,8 @@ import {
   Bell,
   Loader2,
   PawPrint,
+  Building2,
+  BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
@@ -31,6 +33,8 @@ const NAV = [
   { href: "/admin/verifikasi", label: "Verifikasi dokter", icon: ShieldCheck, badge: true },
   { href: "/admin/pengguna", label: "Pengguna", icon: Users },
   { href: "/admin/konsultasi", label: "Konsultasi & komisi", icon: MessageSquareText },
+  { href: "/admin/klinik", label: "Klinik", icon: Building2 },
+  { href: "/admin/edukasi", label: "Artikel edukasi", icon: BookOpen },
   { href: "/admin/scan", label: "Pemantauan scan AI", icon: ScanLine },
   { href: "/admin/log", label: "Log aktivitas", icon: Clock },
   { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings },
