@@ -8,7 +8,7 @@ from django.http import FileResponse
 from rest_framework import filters, generics, mixins, serializers, status, viewsets
 from rest_framework.exceptions import NotFound
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -236,6 +236,10 @@ class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
     @extend_schema(request=None, responses=AdminVetSerializer)
     @action(detail=True, methods=["post"])
     def verify(self, request, pk=None):
+        vet = self.get_object()
+        if vet.user.role == "peternak":
+            vet.user.role = "dokter"
+            vet.user.save(update_fields=["role"])
         return self._transition({"pending"}, "verified", rejection_reason="", revision_note="")
 
     @extend_schema(request=AdminReasonSerializer, responses=AdminVetSerializer)
@@ -265,17 +269,34 @@ class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class VetVerificationView(APIView):
-    """Dokter melihat dan mengirim berkas verifikasinya sendiri."""
+    """Dokter atau peternak yang mendaftar dokter melihat dan mengirim berkas verifikasi."""
 
-    permission_classes = [IsDokter]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(responses=VetProfileSerializer)
     def get(self, request):
-        profile, _ = VetProfile.objects.get_or_create(user=request.user)
+        profile = VetProfile.objects.filter(user=request.user).first()
+        if not profile:
+            if request.user.role == "dokter":
+                profile = VetProfile.objects.create(user=request.user)
+            else:
+                return Response(
+                    {
+                        "str_number": "",
+                        "sip_number": "",
+                        "verification_status": "pending",
+                        "rejection_reason": "",
+                        "revision_note": "",
+                        "submitted_at": None,
+                        "documents": [],
+                    }
+                )
         return Response(VetProfileSerializer(profile).data)
 
     @extend_schema(request=VetVerificationSerializer, responses=VetProfileSerializer)
     def post(self, request):
+        if request.user.role not in ("peternak", "dokter"):
+            raise BadRequest("Hanya peternak atau dokter yang dapat mengajukan verifikasi dokter.")
         profile, _ = VetProfile.objects.get_or_create(user=request.user)
         if profile.verification_status == "verified":
             raise BadRequest("Akun sudah terverifikasi.")
