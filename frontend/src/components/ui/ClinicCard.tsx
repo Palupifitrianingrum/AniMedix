@@ -1,10 +1,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import Badge from "./Badge";
-import Button from "./Button";
 import Avatar from "./Avatar";
-import { MapPin, Star, Navigation, ArrowUpRight } from "lucide-react";
+import { MapPin, Star, ArrowUpRight } from "lucide-react";
 
 export interface ActiveDoctor {
   name: string;
@@ -39,7 +37,6 @@ export default function ClinicCard({
   openSchedule,
   services,
   activeDoctor,
-  mapNavUrl,
   detailHref,
   className,
 }: ClinicCardProps) {
@@ -53,9 +50,14 @@ export default function ClinicCard({
       {/* Top Meta Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Badge variant={isOpen ? "success" : "danger"} size="sm" shape="pill" showDot>
-            {isOpen ? "Buka Hari Ini" : "Tutup"}
-          </Badge>
+          <span
+            className={cn(
+              "text-xs font-semibold font-body",
+              isOpen ? "text-emerald-600" : "text-rose-600"
+            )}
+          >
+            {isOpen ? "Buka" : "Tutup"}
+          </span>
           {distanceKm !== undefined && (
             <span className="text-xs font-semibold text-slate-500 font-body tabular-nums">
               {String(distanceKm).replace(".", ",")} km dari Anda
@@ -74,10 +76,8 @@ export default function ClinicCard({
         </div>
       </div>
 
-      {/* Main Content: Info & Map Box */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        {/* Left Info Column (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col gap-3">
+      {/* Main Content */}
+      <div className="flex flex-col gap-3">
           <div>
             <h4 className="font-display font-bold text-lg sm:text-xl text-teal-dark tracking-tight">
               {name}
@@ -130,44 +130,6 @@ export default function ClinicCard({
               <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
             </Link>
           )}
-        </div>
-
-        {/* Right Map Navigation Box (5 cols) */}
-        <div className="lg:col-span-5 bg-slate-50/80 border border-slate-200/80 rounded-xl p-5 flex flex-col items-center justify-center text-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-teal-dark flex items-center justify-center text-teal-accent shadow-xs">
-            <Navigation className="w-5 h-5 stroke-[2]" />
-          </div>
-
-          <div>
-            <h5 className="font-display font-bold text-sm text-teal-dark">
-              Peta Lokasi Klinik
-            </h5>
-            <p className="text-xs text-slate-500 font-body mt-0.5">
-              Buka petunjuk arah langsung di Google Maps
-            </p>
-          </div>
-
-          <Button
-            variant="teal"
-            shape="rounded"
-            size="sm"
-            className="w-full text-xs mt-1"
-            onClick={() => {
-              if (mapNavUrl) {
-                window.open(mapNavUrl, "_blank");
-              } else {
-                window.open(
-                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                    `${name} ${address}`
-                  )}`,
-                  "_blank"
-                );
-              }
-            }}
-          >
-            Buka Rute Navigasi
-          </Button>
-        </div>
       </div>
     </div>
   );

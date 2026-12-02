@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Navigation, Building2, Star } from "lucide-react";
-import { BackButton, Badge } from "@/components/ui";
+import { BackButton } from "@/components/ui";
 import { CLINICS, mapsEmbedUrl, mapsSearchUrl } from "@/data/clinics";
 
 /* Klinik Terdekat.png - detail klinik, peta, praktik dokter & jadwal */
@@ -45,9 +45,13 @@ export default function DetailKlinikPage() {
           <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-slate-100 border border-slate-200 text-slate-500">
             <Building2 className="h-20 w-20 stroke-[1.4]" aria-hidden="true" />
           </div>
-          <Badge variant={clinic.isOpen ? "success" : "danger"} size="sm" className="self-start">
-            {clinic.isOpen ? "Buka Hari Ini" : "Tutup"}
-          </Badge>
+          <span
+            className={`self-start text-xs font-semibold font-body ${
+              clinic.isOpen ? "text-emerald-600" : "text-rose-600"
+            }`}
+          >
+            {clinic.isOpen ? "Buka" : "Tutup"}
+          </span>
           <h1 className="font-display text-3xl leading-tight text-teal-dark">{clinic.name}</h1>
           <div>
             <InfoRow label="Jadwal Buka" value={clinic.openSchedule} />
