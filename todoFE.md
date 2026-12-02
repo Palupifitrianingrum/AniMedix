@@ -45,7 +45,7 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
   - *(Opsional sesuai `FLOW_APLIKASI.md`)* Tambahkan UI **Tanya LLM per Topik** (`POST /api/community/posts/{id}/ask-ai/`) + tampilan sisa kuota jika endpoint tersebut dibuat di backend.
 
 ### 3. Keamanan Route, Pengujian, & Operasional
-- [ ] **Route Guard Portal Peternak & Admin:** Lindungi `/dashboard`, `/ternak`, `/riwayat`, `/arsip`, `/profil`, `/pengaturan`, dan `/admin/*` agar user yang belum login diarahkan ke `/login` dan tiap role (`peternak`, `dokter`, `admin`) tidak bisa mengakses portal role lain. *(Portal `/dashboard/dokter/*` sudah memiliki guard `role === "dokter"`).*
+- [x] **Route Guard Portal Peternak, Dokter, & Admin:** `/dashboard`, `/ternak`, `/riwayat`, `/arsip`, `/profil`, `/pengaturan`, `/dashboard/dokter/*`, dan `/admin/*` sudah dilindungi `RoleGuard` (`frontend/src/components/auth/RoleGuard.tsx`) sehingga user yang belum login diarahkan ke `/login` dan tiap role tidak bisa mengakses portal role lain.
 - [ ] **Hapus Data Fallback Statis Produksi (Opsional):** Saat database backend sudah di-seed (klinik, artikel, dokter terverifikasi), nonaktifkan fallback array statis agar UI selalu mencerminkan isi database.
 - [ ] **Pengujian End-to-End (E2E):**
   - Restart container backend (`docker restart animedix_backend_1`) agar perubahan `backend/accounts/views.py` aktif.
