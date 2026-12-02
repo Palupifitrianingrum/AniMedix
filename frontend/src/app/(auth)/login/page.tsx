@@ -12,7 +12,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading, error, clearError, isLoggedIn, user } = useAuthStore();
 
-  const [emailOrUsername, setEmailOrUsername] = React.useState("");
+  const [loginInput, setLoginInput] = React.useState("");
   const [password, setPassword] = React.useState("");
 
   React.useEffect(() => {
@@ -24,11 +24,19 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
-    const success = await login({ emailOrUsername, password });
+    const success = await login({ login: loginInput, password });
     if (success) {
       const currentUser = useAuthStore.getState().user;
       const targetPath = getDashboardPathByRole(currentUser?.role);
       router.push(targetPath);
+      return;
+    }
+    const { requiresEmailVerification, pendingVerificationEmail } =
+      useAuthStore.getState();
+    if (requiresEmailVerification && pendingVerificationEmail) {
+      router.push(
+        `/verify-email?email=${encodeURIComponent(pendingVerificationEmail)}`
+      );
     }
   };
 
@@ -120,23 +128,33 @@ export default function LoginPage() {
               <Input
                 type="text"
                 placeholder="Masukkan username atau email"
-                value={emailOrUsername}
-                onChange={(e) => setEmailOrUsername(e.target.value)}
+                value={loginInput}
+                onChange={(e) => setLoginInput(e.target.value)}
                 required
                 className="h-12"
               />
             </FormField>
 
-            <FormField label="Kata Sandi">
-              <Input
-                type="password"
-                placeholder="Masukkan kata sandi Anda"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="h-12"
-              />
-            </FormField>
+            <div>
+              <FormField label="Kata Sandi">
+                <Input
+                  type="password"
+                  placeholder="Masukkan kata sandi Anda"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="h-12"
+                />
+              </FormField>
+              <div className="mt-2 flex justify-end">
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-semibold text-teal-base hover:text-teal-dark underline underline-offset-4"
+                >
+                  Lupa kata sandi?
+                </Link>
+              </div>
+            </div>
 
             <div className="pt-2 flex flex-col gap-5">
               <Button

@@ -6,20 +6,19 @@ export interface User {
   role: "peternak" | "dokter" | "admin";
   farm_scale?: "kecil" | "menengah" | "besar";
   address?: string;
-  nik?: string;
   username?: string;
+  email_verified?: boolean;
   avatarUrl?: string;
 }
 
 export interface LoginCredentials {
-  emailOrUsername: string;
+  login: string;
   password: string;
 }
 
 export interface RegisterPeternakPayload {
   // Step 1: Data Personal
   full_name: string;
-  nik: string;
   address: string;
   phone: string;
 
@@ -27,6 +26,27 @@ export interface RegisterPeternakPayload {
   username: string;
   email: string;
   password: string;
+  farm_scale?: "kecil" | "menengah" | "besar";
+}
+
+export interface RegisterResponse {
+  message: string;
+  email: string;
+}
+
+export interface VerifyEmailPayload {
+  email: string;
+  code: string;
+}
+
+export interface ForgotPasswordPayload {
+  email: string;
+}
+
+export interface ResetPasswordPayload {
+  email: string;
+  code: string;
+  new_password: string;
 }
 
 export interface AuthResponse {

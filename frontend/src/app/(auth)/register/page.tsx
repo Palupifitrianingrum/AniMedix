@@ -16,7 +16,6 @@ export default function RegisterPage() {
 
   const [formData, setFormData] = React.useState({
     fullName: "",
-    nik: "",
     address: "",
     phone: "",
     username: "",
@@ -60,8 +59,13 @@ export default function RegisterPage() {
     setValidationError(null);
     clearError();
 
-    if (!formData.email.trim() || !formData.password.trim()) {
-      setValidationError("Email dan kata sandi wajib diisi.");
+    if (!formData.username.trim() || !formData.email.trim() || !formData.password.trim()) {
+      setValidationError("Username, email, dan kata sandi wajib diisi.");
+      return;
+    }
+
+    if (formData.password.length < 8) {
+      setValidationError("Kata sandi minimal 8 karakter.");
       return;
     }
 
@@ -72,7 +76,6 @@ export default function RegisterPage() {
 
     const success = await register({
       full_name: formData.fullName,
-      nik: formData.nik,
       address: formData.address,
       phone: formData.phone,
       username: formData.username,
@@ -81,8 +84,7 @@ export default function RegisterPage() {
     });
 
     if (success) {
-      const currentUser = useAuthStore.getState().user;
-      router.push(getDashboardPathByRole(currentUser?.role));
+      router.push(`/verify-email?email=${encodeURIComponent(formData.email.trim())}`);
     }
   };
 
@@ -192,15 +194,6 @@ export default function RegisterPage() {
                 />
               </FormField>
 
-              <FormField label="NIK">
-                <Input
-                  name="nik"
-                  placeholder="16 Digit NIK (Opsional)"
-                  value={formData.nik}
-                  onChange={handleChange}
-                />
-              </FormField>
-
               <FormField label="Alamat Kandang / Domisili">
                 <Input
                   name="address"
@@ -243,12 +236,13 @@ export default function RegisterPage() {
 
           {step === 2 && (
             <form onSubmit={handleFinalSubmit} className="space-y-4">
-              <FormField label="Username">
+              <FormField label="Username" required>
                 <Input
                   name="username"
                   placeholder="Pilih username unik"
                   value={formData.username}
                   onChange={handleChange}
+                  required
                 />
               </FormField>
 
@@ -267,7 +261,7 @@ export default function RegisterPage() {
                 <Input
                   name="password"
                   type="password"
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Minimal 8 karakter"
                   value={formData.password}
                   onChange={handleChange}
                   required
