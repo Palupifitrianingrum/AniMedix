@@ -48,7 +48,10 @@ INSTALLED_APPS = [
     'corsheaders',
     'django_filters',
 
+    'drf_spectacular',
+
     'accounts',
+    'core',
     'scanning',
     'livestock',
     'activity',
@@ -105,6 +108,10 @@ DATABASES = {
 
 AUTH_USER_MODEL = 'accounts.User'
 
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'  # dokumen verifikasi, tidak pernah disajikan publik
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework_simplejwt.authentication.JWTAuthentication'],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
@@ -115,9 +122,19 @@ REST_FRAMEWORK = {
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.OrderingFilter',
     ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'EXCEPTION_HANDLER': 'config.exceptions.api_exception_handler',
-    'DEFAULT_THROTTLE_RATES': {'login': '5/min', 'register': '10/hour'},
+    'DEFAULT_THROTTLE_RATES': {'login': '5/min', 'register': '10/hour', 'password': '5/hour'},
 }
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'AniMedix API',
+    'DESCRIPTION': 'Backend Sahabat Ternak: deteksi penyakit ternak, konsultasi dokter hewan, dan komunitas.',
+    'VERSION': '0.1.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
+# dokumentasi hanya dibuka saat pengembangan, kecuali dinyalakan lewat env
+API_DOCS_ENABLED = config('API_DOCS_ENABLED', default=DEBUG, cast=bool)
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
@@ -166,9 +183,31 @@ STATIC_URL = 'static/'
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = config('EMAIL_HOST', default='smtp.gmail.com')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='AniMedix <noreply@animedix.local>')
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Midtrans
+MIDTRANS_SERVER_KEY = config('MIDTRANS_SERVER_KEY', default='')
+MIDTRANS_IS_PRODUCTION = config('MIDTRANS_IS_PRODUCTION', default=False, cast=bool)
+
+# Gemini LLM
+GEMINI_API_KEY = config('GEMINI_API_KEY', default='')
+GEMINI_MODEL = config('GEMINI_MODEL', default='gemini-2.5-flash')
+
+# ML Service (CV)
+ML_SERVICE_URL = config('ML_SERVICE_URL', default='http://localhost:8001')
+CV_SPECIES = config('CV_SPECIES', default='sapi_kerbau,ayam,ikan_tambak,udang_tambak', cast=Csv())
+
+# Azure OpenAI Multimodal
+AZURE_OPENAI_ENDPOINT = config('AZURE_OPENAI_ENDPOINT', default='')
+AZURE_OPENAI_API_KEY = config('AZURE_OPENAI_API_KEY', default='')
+AZURE_OPENAI_DEPLOYMENT = config('AZURE_OPENAI_DEPLOYMENT', default='')
+AZURE_OPENAI_API_VERSION = config('AZURE_OPENAI_API_VERSION', default='2024-10-21')
+
+# Throttle scan
+REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['scan'] = '20/hour'

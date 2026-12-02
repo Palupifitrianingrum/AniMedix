@@ -1,13 +1,25 @@
+import re
+
+from django.core import mail
 from django.core.cache import cache
 from django.db import IntegrityError
 from rest_framework.test import APITestCase
 
 from .models import User, VetProfile
 
-PETERNAK = {"full_name": "Budi Santoso", "email": "Budi@Example.com", "password": "rahasia-kuat-123",
+PETERNAK = {"username": "Budi_S", "full_name": "Budi Santoso", "email": "Budi@Example.com", "password": "rahasia-kuat-123",
             "role": "peternak", "farm_scale": "kecil", "phone": "081234567890"}
-DOKTER = {"full_name": "drh. Sari", "email": "sari@example.com", "password": "rahasia-kuat-123",
-          "role": "dokter", "license_number": "VET-001", "specialization": "sapi"}
+DOKTER = {"username": "drh_sari", "full_name": "drh. Sari", "email": "sari@example.com",
+          "password": "rahasia-kuat-123", "role": "dokter"}
+
+
+def register_and_verify(client, data):
+    r = client.post("/api/auth/register/", data, format="json")
+    assert r.status_code == 201, r.data
+    code = re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
+    v = client.post("/api/auth/verify-email/", {"email": data["email"], "code": code}, format="json")
+    assert v.status_code == 200, v.data
+    return v.data
 
 
 class AuthTests(APITestCase):
@@ -17,13 +29,15 @@ class AuthTests(APITestCase):
     def auth(self, token):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
 
-    def test_register_peternak_returns_tokens_and_hides_password(self):
+    def test_register_peternak_sends_otp_and_hides_password(self):
         r = self.client.post("/api/auth/register/", PETERNAK, format="json")
         self.assertEqual(r.status_code, 201)
         self.assertEqual(r.data["user"]["email"], "budi@example.com")
+        self.assertEqual(r.data["user"]["username"], "budi_s")
         self.assertNotIn("password", r.data["user"])
         self.assertNotIn("vet_profile", r.data["user"])
-        self.assertTrue(r.data["access"] and r.data["refresh"])
+        self.assertNotIn("access", r.data)
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_register_dokter_creates_pending_vet_profile(self):
         r = self.client.post("/api/auth/register/", DOKTER, format="json")
@@ -36,39 +50,58 @@ class AuthTests(APITestCase):
             {**PETERNAK, "role": "admin"},
             {**PETERNAK, "password": "12345678"},
             {**PETERNAK, "phone": "123"},
-            {k: v for k, v in DOKTER.items() if k != "license_number"},
             {**DOKTER, "farm_scale": "kecil"},
-            {**PETERNAK, "license_number": "X"},
+            {k: v for k, v in PETERNAK.items() if k != "username"},
+            {**PETERNAK, "username": "a b"},
+            {**PETERNAK, "username": "ab"},
         ]
         for body in bad:
             r = self.client.post("/api/auth/register/", body, format="json")
             self.assertEqual(r.status_code, 400, body)
         self.assertEqual(User.objects.count(), 0)
 
-    def test_duplicate_email_is_case_insensitive(self):
+    def test_duplicate_username_is_case_insensitive(self):
         self.client.post("/api/auth/register/", PETERNAK, format="json")
+        r = self.client.post("/api/auth/register/", {**PETERNAK, "email": "lain@example.com",
+                                                      "username": "BUDI_s"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("username", r.data["errors"])
+        with self.assertRaises(IntegrityError):
+            User.objects.bulk_create([User(full_name="x", email="z@example.com", username="BUDI_S",
+                                           role="peternak")])
+
+    def test_duplicate_email_is_case_insensitive(self):
+        register_and_verify(self.client, PETERNAK)
         r = self.client.post("/api/auth/register/", {**PETERNAK, "email": "BUDI@example.com"}, format="json")
         self.assertEqual(r.status_code, 400)
         with self.assertRaises(IntegrityError):  # constraint DB, bukan hanya validasi
             User.objects.bulk_create([User(full_name="x", email="BUDI@EXAMPLE.COM", role="peternak")])
 
     def test_login_ok_and_wrong_password_same_message_as_unknown_email(self):
-        self.client.post("/api/auth/register/", PETERNAK, format="json")
-        ok = self.client.post("/api/auth/login/", {"email": "BUDI@example.com", "password": PETERNAK["password"]})
+        register_and_verify(self.client, PETERNAK)
+        ok = self.client.post("/api/auth/login/", {"login": "BUDI@example.com", "password": PETERNAK["password"]})
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(ok.data["user"]["role"], "peternak")
-        wrong = self.client.post("/api/auth/login/", {"email": "budi@example.com", "password": "salah"})
-        unknown = self.client.post("/api/auth/login/", {"email": "x@example.com", "password": "salah"})
+        wrong = self.client.post("/api/auth/login/", {"login": "budi@example.com", "password": "salah"})
+        unknown = self.client.post("/api/auth/login/", {"login": "x@example.com", "password": "salah"})
         self.assertEqual((wrong.status_code, unknown.status_code), (401, 401))
         self.assertEqual(wrong.data, unknown.data)
 
+    def test_login_by_username_any_case(self):
+        register_and_verify(self.client, PETERNAK)
+        ok = self.client.post("/api/auth/login/", {"login": "BUDI_s", "password": PETERNAK["password"]})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.data["user"]["username"], "budi_s")
+        bad = self.client.post("/api/auth/login/", {"login": "budi_s", "password": "salah"})
+        self.assertEqual(bad.status_code, 401)
+
     def test_login_is_throttled(self):
-        codes = [self.client.post("/api/auth/login/", {"email": "a@b.co", "password": "x"}).status_code
+        codes = [self.client.post("/api/auth/login/", {"login": "a@b.co", "password": "x"}).status_code
                  for _ in range(6)]
         self.assertEqual(codes[-1], 429)
 
     def test_full_flow_me_refresh_logout(self):
-        tokens = self.client.post("/api/auth/register/", DOKTER, format="json").data
+        tokens = register_and_verify(self.client, DOKTER)
 
         self.assertEqual(self.client.get("/api/users/me/").status_code, 401)
         self.auth(tokens["access"])
@@ -101,7 +134,7 @@ class AuthTests(APITestCase):
         self.assertEqual(after.status_code, 401)
 
     def test_patch_role_specific_fields(self):
-        t = self.client.post("/api/auth/register/", PETERNAK, format="json").data
+        t = register_and_verify(self.client, PETERNAK)
         self.auth(t["access"])
         self.assertEqual(self.client.patch("/api/users/me/", {"specialization": "x"}, format="json").status_code, 400)
         r = self.client.patch("/api/users/me/", {"farm_scale": "besar"}, format="json")

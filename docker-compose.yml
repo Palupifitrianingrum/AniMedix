@@ -22,11 +22,26 @@ services:
       ALLOWED_HOSTS: localhost,127.0.0.1
       DB_HOST: db
       DB_PORT: "5432"
+      ML_SERVICE_URL: http://ml:8001
     ports:
       - "4000:4000"
+    volumes:
+      - media:/app/media
+      - private_media:/app/private_media
     depends_on:
       db:
         condition: service_healthy
 
+  ml:
+    build: ./artificial-intelligence/serving
+    environment:
+      MODEL_DIR: /models
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./artificial-intelligence/model:/models:ro
+
 volumes:
   pgdata:
+  media:
+  private_media:

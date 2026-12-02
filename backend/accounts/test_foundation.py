@@ -21,8 +21,8 @@ class FoundationTests(APITestCase):
 
     def test_pagination_filter_ordering(self):
         for i in range(25):
-            User.objects.create_user(f"u{i}@x.co", "x", full_name=f"n{i:02}", role="peternak")
-        User.objects.create_user("d@x.co", "x", full_name="d", role="dokter")
+            User.objects.create_user(f"u{i}@x.co", "x", full_name=f"n{i:02}", role="peternak", username=f"user{i}")
+        User.objects.create_user("d@x.co", "x", full_name="d", role="dokter", username="dokter")
         get = lambda q: UserList.as_view()(APIRequestFactory().get("/", q)).data
         page = get({})
         self.assertEqual((page["count"], len(page["results"])), (26, 20))

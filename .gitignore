@@ -27,3 +27,4 @@ backend/.env
 *.sqlite3
 node_modules/
 .next/
+private_media/
