@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { livestockService } from "@/services/livestock";
 
 export interface LivestockRecord {
   id: string;
@@ -17,10 +18,21 @@ export interface LivestockRecord {
   themeColor: "olive" | "teal" | "amber";
   bgGradient: string;
   iconType: "tag" | "shield" | "milk";
+  photoUrl?: string;
 }
 
 interface LivestockState {
   livestock: LivestockRecord[];
+  isLoading: boolean;
+  fetchLivestock: () => Promise<void>;
+  createLivestock: (payload: {
+    tag_id?: string;
+    name_or_code: string;
+    species: "sapi" | "kambing" | "domba";
+    breed?: string;
+    age_group?: string;
+    history?: string;
+  }) => Promise<LivestockRecord | null>;
   addLivestock: (item: LivestockRecord) => void;
   recordScanForLivestock: (
     animalId: string,
@@ -90,6 +102,27 @@ export const useLivestockStore = create<LivestockState>()(
   persist(
     (set) => ({
       livestock: DEFAULT_LIVESTOCK,
+      isLoading: false,
+      fetchLivestock: async () => {
+        set({ isLoading: true });
+        try {
+          const items = await livestockService.list();
+          set({ livestock: items, isLoading: false });
+        } catch {
+          set({ isLoading: false });
+        }
+      },
+      createLivestock: async (payload) => {
+        try {
+          const created = await livestockService.create(payload);
+          set((state) => ({
+            livestock: [created, ...state.livestock],
+          }));
+          return created;
+        } catch {
+          return null;
+        }
+      },
       addLivestock: (item) =>
         set((state) => ({
           livestock: [item, ...state.livestock],

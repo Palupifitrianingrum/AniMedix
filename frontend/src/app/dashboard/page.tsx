@@ -55,8 +55,16 @@ export default function DashboardPeternakPage() {
   const displayName = user?.full_name ? user.full_name : "Prabowo Subianto";
 
   const mounted = useMounted();
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const storeLivestock = useLivestockStore((s) => s.livestock);
+  const fetchLivestock = useLivestockStore((s) => s.fetchLivestock);
   const livestockList = mounted ? storeLivestock : storeLivestock.slice(0, 3);
+
+  React.useEffect(() => {
+    if (mounted && isLoggedIn) {
+      fetchLivestock();
+    }
+  }, [mounted, isLoggedIn, fetchLivestock]);
 
   const filteredLivestock = livestockList.filter((item) => {
     return (

@@ -5,13 +5,23 @@ import Link from "next/link";
 import { Plus, Tag, Search, ArrowRight, ShieldCheck, Heart } from "lucide-react";
 import { Button, Input, Modal, StatusModal } from "@/components/ui";
 import { useLivestockStore, type LivestockRecord } from "@/store/useLivestockStore";
+import { useAuthStore } from "@/store/useAuthStore";
 import { useMounted } from "@/hooks/useMounted";
 
 export default function AnimalListPage() {
   const mounted = useMounted();
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const storeLivestock = useLivestockStore((s) => s.livestock);
+  const fetchLivestock = useLivestockStore((s) => s.fetchLivestock);
+  const createLivestock = useLivestockStore((s) => s.createLivestock);
   const addLivestock = useLivestockStore((s) => s.addLivestock);
   const livestockList = mounted ? storeLivestock : storeLivestock.slice(0, 3);
+
+  React.useEffect(() => {
+    if (mounted && isLoggedIn) {
+      fetchLivestock();
+    }
+  }, [mounted, isLoggedIn, fetchLivestock]);
 
   const [search, setSearch] = React.useState("");
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
@@ -33,11 +43,33 @@ export default function AnimalListPage() {
     );
   });
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName || !newTagId) return;
 
     const cleanId = newTagId.replace(/[^a-zA-Z0-9-]/g, "").toUpperCase() || `TRN-${Date.now()}`;
+
+    if (isLoggedIn) {
+      const created = await createLivestock({
+        tag_id: cleanId,
+        name_or_code: newName,
+        species: newCategory,
+        breed: newBreed || "Ras Unggul",
+        age_group: newAge ? `${newAge} Tahun` : "1.5 Tahun",
+        history: newHistory || "Pemeriksaan berkala awal ternak baru terdaftar.",
+      });
+      if (created) {
+        setIsAddModalOpen(false);
+        setIsSuccessModalOpen(true);
+        setNewTagId("");
+        setNewName("");
+        setNewBreed("");
+        setNewAge("");
+        setNewHistory("");
+        return;
+      }
+    }
+
     const newItem: LivestockRecord = {
       id: cleanId,
       tagId: `ID: ${cleanId}`,
