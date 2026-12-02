@@ -1,7 +1,12 @@
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
 from rest_framework import filters, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 from accounts.permissions import IsOwner, IsPeternak
+from consultation.models import Consultation
+from scanning.models import MedicalRecord, Scan
 
 from .models import Animal
 from .serializers import AnimalSerializer
@@ -20,3 +25,29 @@ class AnimalViewSet(viewsets.ModelViewSet):
             return Animal.objects.none()
         qs = Animal.objects.all()
         return qs.filter(user=self.request.user) if self.action == "list" else qs
+
+    @extend_schema(responses={200: None})
+    @action(detail=True, methods=["get"])
+    def history(self, request, pk=None):
+        animal = self.get_object()
+        records = [
+            {
+                "id": str(r.id),
+                "disease": r.disease.name if r.disease else None,
+                "status": r.status,
+                "notes": r.notes,
+                "scan_id": str(r.detection_result.scan_id) if r.detection_result else None,
+                "consultation_id": str(r.consultation_id) if r.consultation_id else None,
+                "recorded_at": r.recorded_at,
+            }
+            for r in MedicalRecord.objects.filter(animal=animal).select_related("disease", "detection_result")
+        ]
+        scans = [
+            {"id": str(s.id), "status": s.status, "needs_review": s.needs_review, "scanned_at": s.scanned_at}
+            for s in Scan.objects.filter(animal=animal)
+        ]
+        consultations = [
+            {"id": str(c.id), "vet": c.vet.full_name, "status": c.status, "created_at": c.created_at}
+            for c in Consultation.objects.filter(animal=animal).select_related("vet")
+        ]
+        return Response({"medical_records": records, "scans": scans, "consultations": consultations})

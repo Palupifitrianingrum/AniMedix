@@ -15,7 +15,7 @@ Satu butir = satu commit, dengan test. Centang saat selesai. Penomoran butir tet
 | 1 | Fondasi dan akun (butir 5–10) | **Selesai** |
 | 1b | OTP email: verifikasi register dan lupa password (butir 10a–10d) | **Selesai** |
 | 2 | Ternak (11–12) | **Selesai** |
-| 3 | Scan dan diagnosis AI: sesi foto + gejala + dua model + LLM (13–18) | Belum |
+| 3 | Scan dan diagnosis AI: sesi foto + gejala + dua model + LLM (13–18) | **Selesai** |
 | 4 | Konsultasi dan chat (19–24) | **Selesai** |
 | 5 | Portal admin (25–30) | **Selesai** |
 | 6 | Konten dan sosial (31–35) | **Selesai** |
@@ -57,53 +57,46 @@ Format error seragam: `{"detail": "...", "errors": {field: [...]} | null}`.
 | Tarif | Per dokter (`fee`). Kalau kosong, memakai tarif global dari pengaturan admin. |
 | Alur konsultasi | Pilih dokter → bayar (batas 15 menit) → chat dibuka 30 menit → selesai. |
 | Chat | Polling REST dulu, WebSocket hanya kalau nanti perlu. |
-| Diagnosis | **Sesi bertahap**: foto + jenis ternak → pertanyaan gejala dari **bank pertanyaan per jenis hewan** (ya/tidak) → pertanyaan terakhir cerita bebas. Foto masuk **model CV**, jawaban ya/tidak masuk **model tabular**, keduanya ditambah cerita bebas masuk **Google Gemini** → diagnosis akhir + rekomendasi. Detail di bagian 2. |
-| Foto ke Gemini | **Tidak dikirim** secara default, tapi bisa diatur admin (pengaturan `llm_send_image`, default mati). |
+| Diagnosis | **1 langkah multimodal**: pilih jenis hewan + unggah foto (ayam: hewan/kotoran) + deskripsi kondisi (maks 200 kata) + data kesehatan opsional (suhu, berat, dll). Jenis ber-model CV (**Sapi/Kerbau, Ayam, Ikan Tambak, Udang Tambak**) masuk **Model CV** dulu; jenis lain (**Kambing/Domba, Babi**) langsung ke LLM. Foto dikompresi + hasil CV (jika ada) + deskripsi + data kesehatan dikirim ke **Azure OpenAI Multimodal** → diagnosis akhir + perawatan 5 aspek (non-medis). Detail di bagian 2. |
+| Foto ke LLM | **Selalu dikirim (dikompresi)** ke Azure OpenAI Multimodal (resize maks 1024px, JPEG 80%). |
 | Profil hewan | Scan **selalu terikat ke satu hewan**. Kalau peternak belum punya profil, backend **membuat profil hewan baru otomatis** dari jenis ternak. |
-| Model AI | Disediakan **Anda**, menyusul (CV dan tabular). Backend dibuat menyesuaikan lewat file skema fitur/kelas yang menyertai model. |
-| Jenis ternak | Daftar akhir bergantung pada dataset yang didapat (belum fix). Dibuat berbasis konfigurasi, sementara CV hanya **sapi**. |
+| Model AI | Model CV per jenis (`CV_SPECIES`: `sapi_kerbau`, `ayam`, `ikan_tambak`, `udang_tambak`). Model tabular & bank pertanyaan **tidak dipakai lagi**. |
+| Jenis ternak | Fix 6 jenis: **Sapi/Kerbau**, **Kambing/Domba**, **Ayam**, **Babi**, **Ikan Tambak**, **Udang Tambak**. |
 
 ---
 
-## 2. Alur diagnosis (foto + gejala → CV + tabular → LLM)
+## 2. Alur diagnosis (foto + deskripsi + data kesehatan → CV [opsional] + Azure LLM)
 
 ### 2.1 Alur
 
-Satu pemeriksaan adalah **satu sesi** dengan tiga masukan dan dua model, lalu LLM menggabungkan semuanya.
+Satu pemeriksaan adalah **satu sesi tunggal** (`POST /api/scans/`). Tidak ada lagi bank pertanyaan ya/tidak maupun model tabular.
 
 ```
- PETERNAK                  BACKEND (Django)                  SERVICE ML                 GEMINI
-    │                            │                                │                        │
-    │ A. foto + jenis ternak     │                                │                        │
-    ├───────────────────────────►│ cari/buat profil hewan         │                        │
-    │                            │ simpan Scan (status:           │                        │
-    │                            │   questioning)                 │                        │
-    │                            │ foto ─────────────────────────►│ MODEL CV               │
-    │                            │◄──────────── label + keyakinan ┤                        │
-    │◄───────────────────────────┤ daftar pertanyaan dari BANK    │                        │
-    │  pertanyaan ya/tidak       │ per jenis hewan                │                        │
-    │                            │                                │                        │
-    │ B. jawab satu per satu     │                                │                        │
-    │    (tampil seperti chat)   │                                │                        │
-    │ C. pertanyaan terakhir:    │                                │                        │
-    │    "ceritakan gejala       │                                │                        │
-    │     secara detail"         │                                │                        │
-    ├──── kirim semua jawaban ──►│ jawaban ya/tidak ─────────────►│ MODEL TABULAR          │
-    │                            │◄──────── probabilitas penyakit ┤                        │
-    │                            │ hasil CV + hasil tabular +     │                        │
-    │                            │ jawaban + cerita bebas + ──────┼───────────────────────►│ diagnosis akhir
-    │                            │ data referensi Disease         │                        │ + rekomendasi
-    │                            │◄───────────────────────────────┼───── JSON terstruktur ─┤
-    │◄───── hasil lengkap ───────┤ simpan + catat riwayat         │                        │
+ PETERNAK                  BACKEND (Django)                  SERVICE ML              AZURE OPENAI
+    │                            │                                │                       │
+    │ foto + jenis + deskripsi   │                                │                       │
+    │ + data kesehatan opsional  │                                │                       │
+    ├───────────────────────────►│ cari/buat profil hewan         │                       │
+    │                            │ simpan Scan (privately)        │                       │
+    │                            │ [jika CV_SPECIES]              │                       │
+    │                            │ foto ─────────────────────────►│ MODEL CV              │
+    │                            │◄──────────── label + keyakinan ┤                       │
+    │                            │ kompres gambar (max 1024px)    │                       │
+    │                            │ gambar terkompresi + hasil CV  │                       │
+    │                            │ + deskripsi + data kesehatan ──┼──────────────────────►│ verifikasi/detail
+    │                            │                                │                       │ diagnosis + perawatan
+    │                            │◄───────────────────────────────┼──── JSON terstruktur ─┤ 5 aspek + rujuk drh
+    │◄───── hasil lengkap ───────┤ simpan DetectionResult         │                       │
+    │                            │ + catat MedicalRecord          │                       │
 ```
 
-1. **Langkah A, foto dan jenis ternak.** Peternak mengunggah satu foto bagian tubuh yang sakit dan memilih **jenis ternak**. Boleh memilih hewan yang sudah terdaftar. Kalau tidak, backend **membuat profil hewan baru otomatis** (lihat 2.2). Foto langsung diproses model CV.
-2. **Langkah B, pertanyaan gejala.** Backend mengirim daftar pertanyaan ya/tidak dari **bank pertanyaan sesuai jenis hewan** (misalnya "Apakah ternak demam?", "Apakah ada lepuh di mulut?"). Frontend menampilkannya satu per satu seperti percakapan. Pilihan jawaban: ya, tidak, atau tidak tahu.
-3. **Langkah C, pertanyaan terakhir.** Selalu pertanyaan yang sama: **"Ceritakan gejala yang Anda lihat secara detail."** Isinya teks bebas (maksimal 1000 karakter).
-4. **Pemrosesan.** Jawaban ya/tidak masuk **model tabular** (keluaran: probabilitas per penyakit). Lalu semuanya masuk ke Gemini: hasil CV, hasil tabular, jawaban ya/tidak (dalam bentuk kalimat), cerita bebas, dan referensi penyakit. Gemini mengembalikan **diagnosis akhir dan rekomendasi perawatan**.
-5. **Simpan dan tampilkan.** Hasil disimpan, tampil di halaman hasil, lalu masuk riwayat pemeriksaan.
-
-Pertanyaan **hanya bergantung pada jenis hewan**, bukan pada hasil CV. Jadi CV dan pertanyaan tidak saling menunggu.
+1. **Input Peternak:** Memilih **jenis ternak** (dari 6 jenis fix) dan profil `Animal` (jika kosong, dibuat otomatis), mengunggah **1 foto** (khusus **ayam**: beri petunjuk memfoto hewan atau kotorannya), mengisi **deskripsi kondisi** (maks 200 kata), serta opsional mengisi **data kesehatan** (suhu, berat, nafsu makan, dll).
+2. **Jalur Model CV (`CV_SPECIES` = `sapi_kerbau`, `ayam`, `ikan_tambak`, `udang_tambak`):** Foto dikirim ke Service ML (`POST /predict/image`) untuk memperoleh `cv_label`, `cv_confidence`, dan probabilitas kelas.
+3. **Jalur Non-CV (`kambing_domba`, `babi`):** Langkah Service ML dilewati (`cv.available = false`).
+4. **Kompresi & Azure OpenAI Multimodal:** Foto dikompresi (resize maks 1024px, JPEG 80%) lalu dikirim bersama hasil CV (jika ada), jenis hewan, deskripsi peternak, dan data kesehatan ke **Azure OpenAI**.
+   - Jika hasil CV ada → LLM **memverifikasi & mendetailkan** diagnosis (mengarahkan ke diagnosis yang tepat bila bertentangan).
+   - Output LLM: diagnosis akhir, keyakinan (`0–100`), penjelasan penyakit, penanganan & perawatan non-medis pada **5 aspek** (hewan, kandang, lingkungan, pakan, obat alami — dilarang tindakan/dosis medis), saran ke drh untuk darurat medis, dan `recommended_specialization`.
+5. **Simpan:** Hasil disimpan ke `DetectionResult` dan otomatis dicatat ke `MedicalRecord` milik `Animal`. (Detail *System Prompt* & *User Query* ada di [docs/FLOW_APLIKASI.md](docs/FLOW_APLIKASI.md) Bagian 2.7).
 
 ### 2.2 Profil hewan otomatis
 - Scan selalu punya `animal`. Kalau permintaan membawa `animal` (id milik sendiri), pakai itu. Kalau tidak, backend membuat `Animal` baru dari jenis ternak.
@@ -377,22 +370,22 @@ Desain dan tutorial ada di [bagian 3](#3-otp-email-dan-tutorial-gmail-smtp).
 - [x] **11.** `Animal`: tambah `breed`, `history`, kategori (sapi/kambing/domba), tag unik per pemilik (dipakai juga oleh pembuatan profil otomatis di butir 14a)
 - [x] **12.** CRUD `/api/animals/` (milik sendiri, `IsOwner`, filter kategori dan pencarian) + upload foto
 
-### Fase 3: Scan dan diagnosis AI
-Alur lengkap di [bagian 2](#2-alur-diagnosis-foto--gejala--cv--tabular--llm). Butir 13–15 tidak butuh model, jadi bisa dikerjakan lebih dulu. Butir 15 dan 16 diuji dengan **mock** sampai model Anda tersedia.
-- [ ] **13.** Seed data `Disease`: PMK, LSD, mastitis, sehat (dan penyakit untuk 6 jenis hewan fix), dengan `code` (sama dengan label model), deskripsi, rekomendasi terverifikasi, `recommended_specialization`, dan risiko `Rendah`/`Sedang`/`Tinggi`. Rapikan `severity_level` jadi pilihan tetap.
-- [ ] **13a.** Bank pertanyaan: model `Symptom` (jenis ternak, `code` unik per jenis, teks pertanyaan, urutan, aktif), registrasi di Django admin, `GET /api/symptoms/?species=`, seed awal (draf yang perlu divalidasi), perintah `check_ml_schema` (bandingkan `code` dengan fitur di `model_schema.json`)
-- [ ] **14.** Migrasi `scanning`:
-  - `Scan`: `animal` tetap wajib, tambah `species`, `symptoms_text`, `image` (penyimpanan **privat**, ganti `image_url`), `status` (`questioning`/`done`/`abandoned`), `needs_review`, `review_status` (`Baru`/`Ditinjau`/`Diteruskan`), `region`
-  - Model baru `ScanAnswer` (`scan`, `symptom`, `answer` boolean nullable)
-  - Hasil: `DetectionResult.disease` boleh kosong (`tidak_pasti`), tambah `cv_label`, `cv_probs`, `symptom_probs`, `ai_analysis` (JSON), `ai_model`, `ai_status` (`ok`/`fallback`/`skipped`)
-- [ ] **14a.** Profil hewan otomatis: helper yang memakai hewan milik pengguna kalau `animal` diberikan, atau membuat `Animal` baru dengan kode otomatis per jenis (`SP-001`, `KB-001`, `DM-001`), dalam transaksi. Butuh butir 11.
-- [ ] **15.** Service ML dan kliennya:
-  - `artificial-intelligence/serving/`: FastAPI `POST /predict/image`, `POST /predict/symptoms`, `GET /health`, Dockerfile, service di compose, membaca `model_schema.json`
-  - `scanning/ml.py`: klien dengan `ML_SERVICE_URL`, timeout 10 detik, error `MLUnavailable`, konfigurasi `CV_SPECIES` dan `SYMPTOM_MODEL_SPECIES`
-  - **Butuh model dari Anda** (bobot CV, bobot tabular, `mean/std`, daftar kelas, urutan fitur). Sampai tersedia, test memakai klien tiruan.
-- [ ] **16.** `scanning/llm.py` dengan **Gemini**: prompt (sistem + kasus + referensi `Disease` sebagai dokumen grounding), output JSON terstruktur dengan `disease_code` terbatas ke seed, `consistency_status` (`konsisten`/`kurang_konsisten`/`bertentangan`), `consistency_note`, dan `recommended_specialization`, timeout 20 detik + 1 retry, fallback ke `Disease`, bahasa Indonesia, tanpa dosis obat. Otomatis set `needs_review=True` jika kurang/tidak konsisten. Tambah `AppSettings.llm_send_image` (default mati, diatur admin). Env: `GEMINI_API_KEY`, `GEMINI_MODEL`. Test memakai mock, tanpa memanggil API sungguhan.
-- [ ] **17.** Endpoint sesi diagnosis (bagian 2.8): `POST /api/scans/`, `GET /api/scans/{id}/`, `POST /api/scans/{id}/submit/`, `GET /api/scans/`, `GET /api/scans/{id}/image/`. Validasi foto (tipe, ukuran, isi), semua pertanyaan wajib dijawab, batas panjang cerita, throttle 20 sesi per jam, aturan di bagian 2.3 (dua model tidak sepakat, keyakinan rendah, jalur tanpa model, fallback). Pembersihan sesi terbengkalai 24 jam.
-- [ ] **18.** `MedicalRecord` otomatis saat scan selesai (`done`) dan endpoint riwayat pemeriksaan gabungan (scan + konsultasi) per hewan untuk halaman riwayat
+### Fase 3: Scan dan diagnosis AI (selesai)
+Alur lengkap di [bagian 2](#2-alur-diagnosis-foto--deskripsi--data-kesehatan--cv-opsional--azure-llm) dan [docs/FLOW_APLIKASI.md](docs/FLOW_APLIKASI.md) Bagian 2.7.
+- [x] **13.** Seed data `Disease`: penyakit utama untuk 6 jenis hewan fix (PMK, LSD, mastitis, sehat, dll.), dengan `code`, deskripsi, rekomendasi terverifikasi, `recommended_specialization`, dan risiko `Rendah`/`Sedang`/`Tinggi`. Rapikan `severity_level` jadi pilihan tetap.
+- [x] **14.** Migrasi `scanning`:
+  - `Scan`: `animal` tetap wajib, tambah `species`, `symptoms_text` (maks 200 kata), `health_metrics` (JSON opsional: suhu, berat, dll.), `image` (penyimpanan **privat**, ganti `image_url`), `status` (`processing`/`done`/`failed`), `needs_review`, `review_status` (`Baru`/`Ditinjau`/`Diteruskan`), `region`
+  - Hasil: `DetectionResult.disease` boleh kosong (`tidak_pasti`), tambah `cv_label`, `cv_probs`, `ai_analysis` (JSON berisi diagnosis, keyakinan, penjelasan, perawatan 5 aspek, peringatan drh), `ai_model`, `ai_status` (`ok`/`fallback`/`skipped`)
+- [x] **14a.** Profil hewan otomatis: helper yang memakai hewan milik pengguna kalau `animal` diberikan, atau membuat `Animal` baru dengan kode otomatis per jenis dalam transaksi.
+- [x] **15.** Service ML dan kliennya:
+  - `artificial-intelligence/serving/`: FastAPI `POST /predict/image` dan `GET /health`, Dockerfile, service di compose, membaca `model_schema.json` untuk model CV (`CV_SPECIES`: `sapi_kerbau`, `ayam`, `ikan_tambak`, `udang_tambak`)
+  - `scanning/ml.py`: klien dengan `ML_SERVICE_URL`, timeout 10 detik, error `MLUnavailable`, konfigurasi `CV_SPECIES`
+- [x] **16.** `scanning/llm.py` dengan **Azure OpenAI Multimodal** + util kompresi gambar (`Pillow`, maks 1024px, JPEG 80%):
+  - System prompt & query multimodal (gambar terkompresi + hasil CV jika ada + jenis hewan + deskripsi maks 200 kata + `health_metrics` opsional + referensi `Disease`)
+  - Output JSON terstruktur: verifikasi/detail diagnosis, keyakinan (`0-100`), penjelasan penyakit, perawatan 5 aspek non-medis (`care_hewan`, `care_kandang`, `care_lingkungan`, `care_pakan`, `care_alami`), `emergency_vet_advice`, `treatment_warnings`, `recommended_specialization`
+  - Env: `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_VERSION`. Timeout 25 detik + 1 retry, fallback ke `Disease`. Test memakai mock.
+- [x] **17.** Endpoint diagnosis: `POST /api/scans/` (1 langkah: validasi foto, kompresi, panggil CV jika `CV_SPECIES`, panggil Azure OpenAI, simpan hasil), `GET /api/scans/`, `GET /api/scans/{id}/`, `GET /api/scans/{id}/image/`. Throttle 20 sesi per jam, set `needs_review=True` jika keyakinan < `ai_min_confidence` atau bertentangan dengan CV.
+- [x] **18.** `MedicalRecord` otomatis saat scan selesai (`done`) dan endpoint riwayat pemeriksaan gabungan (scan + konsultasi) per hewan untuk halaman riwayat
 
 ### Fase 4: Konsultasi dan chat (selesai)
 - [x] **19.** Alur konsultasi: buat (dokter harus terverifikasi), terima/tolak dokter, selesai, transisi status eksplisit
@@ -435,7 +428,7 @@ Panduan lengkap menghubungkan `frontend/` (yang saat ini masih menggunakan mock 
   - Hubungkan halaman verifikasi OTP (`/verify-email/` & `resend-otp/` dengan timer 60 detik), `/login` (kirim field `login` untuk email/username, tangani HTTP `403 email_not_verified`), serta alur lupa password (`/forgot-password/` → `/reset-password/`).
 - [ ] **47.** Integrasi Dashboard Peternak:
   - **Ternak (`/animals`, `/ternak`):** hubungkan ke CRUD `/api/animals/` dengan 6 jenis hewan fix dan upload foto multipart.
-  - **Scan AI (`/scan`, `/scan/hasil`):** ganti mock upload 1 langkah menjadi alur bertahap (`POST /api/scans/` → chat pertanyaan ya/tidak/tidak tahu + `final_question` → `POST /api/scans/{id}/submit/` → tampilkan `diagnosis`, `consistency_status`, `needs_review`, dan tombol konsultasi dokter terfilter `?specialization=recommended_specialization`; buang preset mock Scabies).
+  - **Scan AI (`/scan`, `/scan/hasil`):** ganti mock upload menjadi form 1 langkah: pilih jenis hewan & profil `Animal`, unggah foto (tampilkan petunjuk khusus **Ayam**: foto hewan atau kotorannya), isi deskripsi kondisi (maks 200 kata), dan form opsional data kesehatan (suhu, berat, dll) → `POST /api/scans/` → tampilkan hasil diagnosis, keyakinan, penjelasan, perawatan 5 aspek (hewan, kandang, lingkungan, pakan, alami), saran drh darurat medis, `needs_review`, dan tombol konsultasi dokter terfilter `?specialization=recommended_specialization`; buang preset mock Scabies.
   - **Konsultasi (`/konsultasi`, `/dokter`):** pilih dokter dari `GET /api/vets/`, wajib pilih 1 `animal` saat `POST /api/consultations/`, tampilkan QRIS dari `pay/`, polling status lunas & chat `GET/POST .../messages/?after=` dengan countdown `session_minutes`, serta form ulasan `review/`.
   - **Komunitas, Edukasi, Klinik & Profil:** hubungkan `/komunitas` & `/arsip` (termasuk tombol Tanya AI per topik + sisa kuota), `/blog` (`/api/education/`), `/klinik` (geolokasi `?lat=&lng=`), `/riwayat` (riwayat medis gabungan per hewan), `/profil` & `/pengaturan` (`/api/users/me/`, `/me/password/`, `/me/preferences/`), dan lonceng notifikasi (`/api/notifications/`).
 - [ ] **48.** Integrasi Portal Dokter Hewan & Portal Admin:
@@ -445,7 +438,7 @@ Panduan lengkap menghubungkan `frontend/` (yang saat ini masih menggunakan mock 
 ### Fase 9: Lintas fitur, testing, CI/CD dan deploy
 - [ ] **36.** Test menyeluruh untuk semua app (`accounts`, `core`, `livestock`, `scanning` dengan mock ML/LLM, `consultation`, `community`, `education`, `clinics`, `activity`)
 - [ ] **37.** Penyimpanan objek untuk produksi (foto scan, avatar, dokumen dokter): pindah dari volume lokal ke Azure Blob atau S3, tetap dengan validasi tipe dan ukuran
-- [ ] **38.** Konfigurasi produksi & deploy: gunicorn, `DEBUG=False`, static/media, secret, relay email produksi (pengganti Gmail, misalnya Brevo), tier Gemini berbayar, Midtrans production
+- [ ] **38.** Konfigurasi produksi & deploy: gunicorn, `DEBUG=False`, static/media, secret, relay email produksi (pengganti Gmail, misalnya Brevo), Azure OpenAI produksi, Midtrans production
 - [ ] **39.** CI/CD (GitHub Actions: automated test, lint, build image, dan pipeline deploy)
 - [ ] **40.** README backend & runbook deployment (setup, env, menjalankan, daftar endpoint)
 
