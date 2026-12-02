@@ -92,7 +92,7 @@ export default function AnimalListPage() {
           className="flex items-center gap-2 bg-[#84a34b] hover:bg-[#72913b] text-white px-5 py-2.5 rounded-2xl shadow-sm text-sm self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Tambah Hewan (Add)</span>
+          <span>Tambah Hewan</span>
         </Button>
       </div>
 

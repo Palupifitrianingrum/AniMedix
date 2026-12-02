@@ -39,7 +39,7 @@ export default function HelpPage() {
       id: "faq-3",
       question: "Bagaimana cara mendaftarkan ternak baru ke profil saya?",
       answer:
-        "Buka menu Daftar Ternak di bilah samping, tekan tombol '+ Tambah Hewan (Add)', lalu isi data eartag ID, ras ternak, usia, serta riwayat vaksinasi awal.",
+        "Buka menu Daftar Ternak di bilah samping, tekan tombol '+ Tambah Hewan', lalu isi data eartag ID, ras ternak, usia, serta riwayat vaksinasi awal.",
     },
     {
       id: "faq-4",
