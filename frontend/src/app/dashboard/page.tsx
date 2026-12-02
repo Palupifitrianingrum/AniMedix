@@ -5,9 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useLivestockStore } from "@/store/useLivestockStore";
-import { useScanStore } from "@/store/useScanStore";
 import { useMounted } from "@/hooks/useMounted";
-import { Badge } from "@/components/ui";
 import {
   Search,
   Bell,
@@ -17,9 +15,6 @@ import {
   Stethoscope,
   Users,
   ArrowUpRight,
-  Tag,
-  Shield,
-  Milk,
   Camera,
   ChevronDown,
   LogOut,
@@ -36,7 +31,6 @@ export default function DashboardPeternakPage() {
   const { user, logout } = useAuthStore();
 
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [selectedFilter, setSelectedFilter] = React.useState<"all" | "kambing" | "sapi">("all");
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = React.useState(false);
 
@@ -62,32 +56,15 @@ export default function DashboardPeternakPage() {
 
   const mounted = useMounted();
   const storeLivestock = useLivestockStore((s) => s.livestock);
-  const scanHistoryCount = useScanStore((s) => s.history.length);
   const livestockList = mounted ? storeLivestock : storeLivestock.slice(0, 3);
-  const totalScans = mounted ? 2 + scanHistoryCount : 2;
-  const healthyCount = livestockList.filter((a) => a.statusVariant === "success").length;
-  const vaccineCount = livestockList.filter((a) => a.statusVariant === "warning").length;
 
   const filteredLivestock = livestockList.filter((item) => {
-    const matchesCategory =
-      selectedFilter === "all" || item.category === selectedFilter;
-    const matchesQuery =
+    return (
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.breed.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesQuery;
+      item.breed.toLowerCase().includes(searchQuery.toLowerCase())
+    );
   });
-
-  const healthyPct = livestockList.length
-    ? Math.round((healthyCount / livestockList.length) * 100)
-    : 0;
-
-  const vitals = [
-    { label: "Total Ternak", value: String(livestockList.length), note: "Terdaftar aktif", accent: "text-[#133539]" },
-    { label: "Scan AI", value: String(totalScans), note: "Total riwayat scan", accent: "text-[#1f646b]" },
-    { label: "Kondisi Sehat", value: String(healthyCount), note: `${healthyPct}% kawanan`, accent: "text-[#5d7532]" },
-    { label: "Jadwal Vaksin", value: String(vaccineCount), note: vaccineCount ? "Perlu perhatian" : "Semua aman", accent: "text-[#eb792b]" },
-  ];
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-[#133539] flex flex-col font-body">
@@ -97,9 +74,6 @@ export default function DashboardPeternakPage() {
           <Link href="/" className="flex items-baseline gap-3 shrink-0">
             <span className="font-[family-name:var(--font-editorial)] uppercase text-3xl sm:text-4xl tracking-[-0.02em] leading-none text-[#f8fafc]">
               AniMedix
-            </span>
-            <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.14em] text-[#21abb8] border-l border-white/15 pl-3">
-              Portal Peternak
             </span>
           </Link>
 
@@ -224,71 +198,22 @@ export default function DashboardPeternakPage() {
         </section>
       </div>
 
-      {/* 2. Quiet Proof & Metrics Band */}
-      <section className="bg-[#f8fafc] py-12 border-b border-[#e2e8f0]">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 tabular-nums">
-            {vitals.map((v) => (
-              <div key={v.label}>
-                <div className={`font-display text-3xl sm:text-4xl font-normal tracking-tight ${v.accent}`}>
-                  {v.value}
-                </div>
-                <p className="text-sm font-medium text-[#133539] mt-1">{v.label}</p>
-                <p className="text-xs text-[#64748b] mt-0.5">{v.note}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Clean Light Workspace Band: Herd Registry + Quick Services */}
-      <main className="bg-[#f8fafc] py-14 pb-24 lg:pb-16 flex-1">
+      {/* 2. Clean Light Workspace Band: Herd Registry + Quick Services */}
+      <main className="bg-[#f8fafc] py-12 pb-24 lg:pb-16 flex-1">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Left 8 Cols: Hairline Herd Registry */}
           <section className="lg:col-span-8 bg-[#f8fafc] border border-[#cbd5e1] rounded-2xl overflow-hidden">
-            <div className="p-6 border-b border-[#e2e8f0] flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white">
-              <div>
-                <h2 className="font-display text-xl sm:text-2xl font-normal tracking-[-0.02em] text-[#133539]">
-                  Daftar Kawanan Ternak
-                </h2>
-                <p className="text-xs text-[#64748b] mt-0.5">
-                  Menampilkan {filteredLivestock.length} dari {livestockList.length} ternak terpantau
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1 bg-[#f0fdfa] border border-[#e2e8f0] p-1 rounded-full self-start sm:self-auto">
-                {(
-                  [
-                    { id: "all", label: "Semua" },
-                    { id: "kambing", label: "Kambing" },
-                    { id: "sapi", label: "Sapi" },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setSelectedFilter(tab.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                      selectedFilter === tab.id
-                        ? "bg-[#133539] text-[#f8fafc]"
-                        : "text-[#475569] hover:text-[#133539]"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+            <div className="p-6 border-b border-[#e2e8f0] bg-white">
+              <h2 className="font-display text-xl sm:text-2xl font-normal tracking-[-0.02em] text-[#133539]">
+                Daftar Kawanan Ternak
+              </h2>
+              <p className="text-xs text-[#64748b] mt-0.5">
+                Menampilkan {filteredLivestock.length} dari {livestockList.length} ternak terpantau
+              </p>
             </div>
 
             <div className="divide-y divide-[#e2e8f0] bg-white">
               {filteredLivestock.map((animal) => {
-                const IconComp =
-                  animal.iconType === "tag"
-                    ? Tag
-                    : animal.iconType === "shield"
-                    ? Shield
-                    : Milk;
-
                 return (
                   <div
                     key={animal.id}
@@ -296,9 +221,6 @@ export default function DashboardPeternakPage() {
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-[#f0fdfa] border border-[#21abb8]/25 text-[#1f646b] flex items-center justify-center shrink-0">
-                          <IconComp className="w-5 h-5" />
-                        </div>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-medium bg-[#133539] text-[#f8fafc] px-2.5 py-0.5 rounded-full tabular-nums">
@@ -307,9 +229,6 @@ export default function DashboardPeternakPage() {
                             <h3 className="font-display font-medium text-lg text-[#133539]">
                               {animal.name}
                             </h3>
-                            <Badge variant={animal.statusVariant} size="sm" showDot>
-                              {animal.statusLabel}
-                            </Badge>
                           </div>
                           <p className="text-xs text-[#475569] mt-1">
                             {animal.breed} • Usia {animal.age} • {animal.weightLabel}:{" "}
@@ -328,7 +247,7 @@ export default function DashboardPeternakPage() {
                           Rekam Medis
                         </Link>
                         <Link
-                          href="/scan"
+                          href={`/scan?ternakId=${encodeURIComponent(animal.id)}`}
                           className="inline-flex items-center gap-1.5 rounded-full bg-[#1f646b] hover:bg-[#133539] text-white px-4 py-1.5 text-xs font-medium transition-colors"
                         >
                           <Camera className="w-3.5 h-3.5" />
