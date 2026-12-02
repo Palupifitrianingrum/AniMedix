@@ -139,10 +139,6 @@ function VerifyEmailContent() {
             </p>
           </div>
 
-          <div className="mb-5 rounded-xl bg-teal-tint/60 border border-teal-accent/30 px-4 py-3 text-xs text-teal-dark font-body">
-            Mode Mock: Gunakan kode OTP <span className="font-mono font-bold">123456</span> untuk verifikasi.
-          </div>
-
           {error && (
             <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-body font-medium flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0" />

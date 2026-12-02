@@ -10,7 +10,7 @@ import { MapPin, User, Edit3 } from "lucide-react";
 
 export default function ProfilePage() {
   const mounted = useMounted();
-  const { user, setUser } = useAuthStore();
+  const { user, updateProfile } = useAuthStore();
   const livestockCount = useLivestockStore((s) => s.livestock.length);
   const scanHistoryCount = useScanStore((s) => s.history.length);
   const totalAnimals = mounted ? livestockCount : 3;
@@ -39,23 +39,15 @@ export default function ProfilePage() {
     setIsEditModalOpen(true);
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setBio(editBio);
 
     if (user) {
-      setUser({
-        ...user,
+      await updateProfile({
         full_name: editName,
         address: editAddress,
-      });
-    } else {
-      setUser({
-        id: "mock-1",
-        full_name: editName,
-        email: email,
-        address: editAddress,
-        role: "peternak",
+        bio: editBio,
       });
     }
 

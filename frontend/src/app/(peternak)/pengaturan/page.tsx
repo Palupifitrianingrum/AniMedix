@@ -3,6 +3,8 @@
 import * as React from "react";
 import { KeyRound, Bell, Lock, Eye, EyeOff } from "lucide-react";
 import { Button, Input, Modal, StatusModal } from "@/components/ui";
+import { authService } from "@/services/auth";
+import { useAuthStore } from "@/store/useAuthStore";
 
 interface SettingItem {
   id: "password" | "notification" | "privacy";
@@ -12,6 +14,7 @@ interface SettingItem {
 }
 
 export default function SettingsPage() {
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const [activeModal, setActiveModal] = React.useState<
     "password" | "notification" | "privacy" | null
   >(null);
@@ -70,7 +73,19 @@ export default function SettingsPage() {
     },
   ];
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  React.useEffect(() => {
+    if (!isLoggedIn) return;
+    authService
+      .getPreferences()
+      .then((prefs) => {
+        setNotifSchedule(prefs.notify_email);
+        setNotifWa(prefs.notify_push);
+        setPrivacyPublic(prefs.profile_public);
+      })
+      .catch(() => {});
+  }, [isLoggedIn]);
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError("");
 
@@ -78,13 +93,27 @@ export default function SettingsPage() {
       setPasswordError("Kata sandi saat ini wajib diisi");
       return;
     }
-    if (newPassword.length < 6) {
-      setPasswordError("Kata sandi baru minimal 6 karakter");
+    if (newPassword.length < 8) {
+      setPasswordError("Kata sandi baru minimal 8 karakter");
       return;
     }
     if (newPassword !== confirmPassword) {
       setPasswordError("Konfirmasi kata sandi tidak cocok");
       return;
+    }
+
+    if (isLoggedIn) {
+      try {
+        await authService.changePassword({
+          current_password: currentPassword,
+          new_password: newPassword,
+        });
+      } catch (err: unknown) {
+        setPasswordError(
+          err instanceof Error ? err.message : "Gagal mengubah kata sandi."
+        );
+        return;
+      }
     }
 
     setActiveModal(null);
@@ -99,7 +128,17 @@ export default function SettingsPage() {
     });
   };
 
-  const handleSaveNotifications = () => {
+  const handleSaveNotifications = async () => {
+    if (isLoggedIn) {
+      try {
+        await authService.updatePreferences({
+          notify_email: notifSchedule,
+          notify_push: notifWa,
+        });
+      } catch {
+        // Abaikan jika backend belum tersedia
+      }
+    }
     setActiveModal(null);
     setStatusModal({
       isOpen: true,
@@ -109,7 +148,16 @@ export default function SettingsPage() {
     });
   };
 
-  const handleSavePrivacy = () => {
+  const handleSavePrivacy = async () => {
+    if (isLoggedIn) {
+      try {
+        await authService.updatePreferences({
+          profile_public: privacyPublic,
+        });
+      } catch {
+        // Abaikan jika backend belum tersedia
+      }
+    }
     setActiveModal(null);
     setStatusModal({
       isOpen: true,

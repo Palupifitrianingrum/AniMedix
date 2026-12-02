@@ -1,4 +1,11 @@
 import {
+  apiFetch,
+  ApiError,
+  clearTokens,
+  getRefreshToken,
+  setTokens,
+} from "@/lib/api";
+import {
   AuthResponse,
   ForgotPasswordPayload,
   LoginCredentials,
@@ -6,6 +13,7 @@ import {
   RegisterResponse,
   ResetPasswordPayload,
   User,
+  UserPreferences,
   VerifyEmailPayload,
 } from "@/types/auth";
 
@@ -13,221 +21,238 @@ export class EmailNotVerifiedError extends Error {
   code = "email_not_verified" as const;
   email: string;
 
-  constructor(email: string, message = "Email Anda belum diverifikasi. Silakan masukkan kode OTP.") {
+  constructor(
+    email: string,
+    message = "Email Anda belum diverifikasi. Silakan masukkan kode OTP."
+  ) {
     super(message);
     this.name = "EmailNotVerifiedError";
     this.email = email;
   }
 }
 
-// Default Mock User sesuai data di wireframe (Prabowo Subianto)
-export const MOCK_USER: User = {
-  id: "usr-001-prabowo",
-  full_name: "Prabowo Subianto",
-  username: "prabowo",
-  email: "prabowosubianto@gmail.com",
-  phone: "081234567890",
-  role: "peternak",
-  farm_scale: "menengah",
-  address: "Bojong Koneng, Babakan Madang, Bogor",
-  email_verified: true,
-};
-
-// Mock User Administrator
-export const MOCK_ADMIN_USER: User = {
-  id: "usr-admin-001",
-  full_name: "Administrator AniMedix",
-  username: "admin",
-  email: "admin@animedix.id",
-  phone: "081199887766",
-  role: "admin",
-  address: "Kantor Operasional AniMedix, Jakarta",
-  email_verified: true,
-};
-
-// Simpan pendaftaran mock sementara sebelum verifikasi OTP (di memori browser)
-const pendingRegistrations = new Map<string, User>();
-const MOCK_OTP_CODE = "123456";
-
-/**
- * Auth Service Layer (Mock).
- * Mengikuti kontrak endpoint Django di FLOW_APLIKASI.md:
- * - POST /api/auth/login/ { login, password }
- * - POST /api/auth/register/ { username, full_name, email, password, role, phone?, farm_scale? }
- * - POST /api/auth/verify-email/ { email, code }
- * - POST /api/auth/resend-otp/ { email }
- * - POST /api/auth/forgot-password/ { email }
- * - POST /api/auth/reset-password/ { email, code, new_password }
- */
 export const authService = {
   /**
-   * Login User ({ login, password })
+   * POST /api/auth/login/ { login, password }
    */
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    try {
+      const data = await apiFetch<{
+        access: string;
+        refresh: string;
+        user: User;
+      }>("/api/auth/login/", {
+        method: "POST",
+        skipAuth: true,
+        body: JSON.stringify({
+          login: credentials.login.trim(),
+          password: credentials.password,
+        }),
+      });
 
-    if (!credentials.login || !credentials.password) {
-      throw new Error("Username/Email dan kata sandi wajib diisi.");
-    }
-
-    if (credentials.password.length < 4) {
-      throw new Error("Kata sandi minimal 4 karakter.");
-    }
-
-    const input = credentials.login.toLowerCase().trim();
-
-    // Simulasi HTTP 403 email_not_verified untuk akun yang belum verifikasi OTP
-    if (input === "unverified@animedix.id" || pendingRegistrations.has(input)) {
-      throw new EmailNotVerifiedError(input);
-    }
-
-    const isAdmin =
-      input === "admin" ||
-      input === "admin@animedix.id" ||
-      input.startsWith("admin");
-
-    if (isAdmin) {
+      setTokens(data.access, data.refresh);
       return {
-        user: MOCK_ADMIN_USER,
-        token: "mock-jwt-token-animedix-admin-9999",
+        user: { ...data.user, avatarUrl: data.user.avatar || undefined },
+        token: data.access,
+        access: data.access,
+        refresh: data.refresh,
       };
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403 && err.code === "email_not_verified") {
+        throw new EmailNotVerifiedError(credentials.login.trim(), err.message);
+      }
+      throw err;
     }
-
-    const loggedUser: User = {
-      ...MOCK_USER,
-      email: credentials.login.includes("@")
-        ? credentials.login
-        : `${credentials.login}@gmail.com`,
-      username: credentials.login.split("@")[0].toLowerCase(),
-      role: "peternak",
-      email_verified: true,
-    };
-
-    return {
-      user: loggedUser,
-      token: "mock-jwt-token-animedix-12345",
-    };
   },
 
   /**
-   * Register Peternak (tanpa nik, mengarahkan ke OTP sebelum auto-login)
+   * POST /api/auth/register/
    */
   async registerPeternak(
     payload: RegisterPeternakPayload
   ): Promise<RegisterResponse> {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    if (!payload.username || !payload.full_name || !payload.email || !payload.password) {
-      throw new Error("Username, nama lengkap, email, dan kata sandi wajib diisi.");
-    }
-
-    if (payload.password.length < 8) {
-      throw new Error("Kata sandi minimal 8 karakter.");
-    }
-
-    const normalizedEmail = payload.email.toLowerCase().trim();
-    const newUser: User = {
-      id: `usr-${Date.now()}`,
+    const body: Record<string, unknown> = {
+      username: payload.username.trim().toLowerCase(),
       full_name: payload.full_name.trim(),
-      username: payload.username.toLowerCase().trim(),
-      email: normalizedEmail,
-      phone: payload.phone,
-      address: payload.address,
-      role: "peternak",
-      farm_scale: payload.farm_scale ?? "kecil",
-      email_verified: false,
+      email: payload.email.trim().toLowerCase(),
+      password: payload.password,
+      role: payload.role ?? "peternak",
     };
+    if (payload.phone?.trim()) body.phone = payload.phone.trim();
+    if ((payload.role ?? "peternak") === "peternak" && payload.farm_scale) {
+      body.farm_scale = payload.farm_scale;
+    }
 
-    pendingRegistrations.set(normalizedEmail, newUser);
+    const res = await apiFetch<{ detail?: string; user?: User }>(
+      "/api/auth/register/",
+      {
+        method: "POST",
+        skipAuth: true,
+        body: JSON.stringify(body),
+      }
+    );
 
     return {
-      message: "Kode OTP 6 digit telah dikirim ke email Anda.",
-      email: normalizedEmail,
+      detail: res.detail,
+      message: res.detail || "Kode OTP 6 digit telah dikirim ke email Anda.",
+      email: res.user?.email || payload.email.trim().toLowerCase(),
+      user: res.user,
     };
   },
 
   /**
-   * Verifikasi OTP Email -> Auto-login
+   * POST /api/auth/verify-email/ { email, code }
    */
   async verifyEmail(payload: VerifyEmailPayload): Promise<AuthResponse> {
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    const data = await apiFetch<{
+      access: string;
+      refresh: string;
+      user: User;
+    }>("/api/auth/verify-email/", {
+      method: "POST",
+      skipAuth: true,
+      body: JSON.stringify({
+        email: payload.email.trim().toLowerCase(),
+        code: payload.code.trim(),
+      }),
+    });
 
-    const email = payload.email.toLowerCase().trim();
-    if (!email || !payload.code.trim()) {
-      throw new Error("Email dan kode OTP wajib diisi.");
-    }
-
-    if (payload.code.trim() !== MOCK_OTP_CODE) {
-      throw new Error("Kode OTP tidak valid. Gunakan kode demo 123456.");
-    }
-
-    const pendingUser = pendingRegistrations.get(email);
-    pendingRegistrations.delete(email);
-
-    const verifiedUser: User = pendingUser
-      ? { ...pendingUser, email_verified: true }
-      : {
-          ...MOCK_USER,
-          email,
-          username: email.split("@")[0],
-          email_verified: true,
-        };
-
+    setTokens(data.access, data.refresh);
     return {
-      user: verifiedUser,
-      token: `mock-jwt-token-${Date.now()}`,
+      user: { ...data.user, avatarUrl: data.user.avatar || undefined },
+      token: data.access,
+      access: data.access,
+      refresh: data.refresh,
     };
   },
 
   /**
-   * Kirim Ulang OTP Email
+   * POST /api/auth/resend-otp/ { email }
    */
   async resendOtp(email: string): Promise<{ message: string }> {
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    if (!email.trim()) {
-      throw new Error("Email wajib diisi.");
-    }
+    const res = await apiFetch<{ detail?: string }>("/api/auth/resend-otp/", {
+      method: "POST",
+      skipAuth: true,
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
     return {
-      message: `Kode OTP baru telah dikirim ke ${email}.`,
+      message: res.detail || `Kode OTP baru telah dikirim ke ${email}.`,
     };
   },
 
   /**
-   * Lupa Password - kirim OTP reset password
+   * POST /api/auth/forgot-password/ { email }
    */
-  async forgotPassword(payload: ForgotPasswordPayload): Promise<{ message: string }> {
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    if (!payload.email.trim()) {
-      throw new Error("Email wajib diisi.");
-    }
+  async forgotPassword(
+    payload: ForgotPasswordPayload
+  ): Promise<{ message: string }> {
+    const res = await apiFetch<{ detail?: string }>(
+      "/api/auth/forgot-password/",
+      {
+        method: "POST",
+        skipAuth: true,
+        body: JSON.stringify({ email: payload.email.trim().toLowerCase() }),
+      }
+    );
     return {
-      message: "Jika email terdaftar, kode reset password telah dikirim.",
+      message:
+        res.detail || "Jika email terdaftar, kode reset password telah dikirim.",
     };
   },
 
   /**
-   * Reset Password dengan OTP 6 digit
+   * POST /api/auth/reset-password/ { email, code, new_password }
    */
-  async resetPassword(payload: ResetPasswordPayload): Promise<{ message: string }> {
-    await new Promise((resolve) => setTimeout(resolve, 450));
-    if (!payload.email.trim() || !payload.code.trim() || !payload.new_password) {
-      throw new Error("Email, kode OTP, dan kata sandi baru wajib diisi.");
-    }
-    if (payload.code.trim() !== MOCK_OTP_CODE) {
-      throw new Error("Kode OTP tidak valid. Gunakan kode demo 123456.");
-    }
-    if (payload.new_password.length < 8) {
-      throw new Error("Kata sandi baru minimal 8 karakter.");
-    }
+  async resetPassword(
+    payload: ResetPasswordPayload
+  ): Promise<{ message: string }> {
+    const res = await apiFetch<{ detail?: string }>(
+      "/api/auth/reset-password/",
+      {
+        method: "POST",
+        skipAuth: true,
+        body: JSON.stringify({
+          email: payload.email.trim().toLowerCase(),
+          code: payload.code.trim(),
+          new_password: payload.new_password,
+        }),
+      }
+    );
     return {
-      message: "Password berhasil direset. Silakan login kembali.",
+      message:
+        res.detail || "Password berhasil direset. Silakan login kembali.",
     };
   },
 
   /**
-   * Logout User
+   * POST /api/auth/logout/ { refresh }
    */
   async logout(): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    const refresh = getRefreshToken();
+    try {
+      if (refresh) {
+        await apiFetch("/api/auth/logout/", {
+          method: "POST",
+          body: JSON.stringify({ refresh }),
+        });
+      }
+    } catch {
+      // Tetap bersihkan token lokal meskipun logout server gagal
+    } finally {
+      clearTokens();
+    }
+  },
+
+  /**
+   * GET /api/users/me/
+   */
+  async getMe(): Promise<User> {
+    const user = await apiFetch<User>("/api/users/me/");
+    return { ...user, avatarUrl: user.avatar || undefined };
+  },
+
+  /**
+   * PATCH /api/users/me/
+   */
+  async updateMe(
+    payload: Partial<Pick<User, "full_name" | "phone" | "address" | "bio" | "farm_scale">>
+  ): Promise<User> {
+    const user = await apiFetch<User>("/api/users/me/", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    return { ...user, avatarUrl: user.avatar || undefined };
+  },
+
+  /**
+   * POST /api/users/me/password/
+   */
+  async changePassword(payload: {
+    current_password: string;
+    new_password: string;
+  }): Promise<{ detail: string }> {
+    return apiFetch<{ detail: string }>("/api/users/me/password/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * GET /api/users/me/preferences/
+   */
+  async getPreferences(): Promise<UserPreferences> {
+    return apiFetch<UserPreferences>("/api/users/me/preferences/");
+  },
+
+  /**
+   * PATCH /api/users/me/preferences/
+   */
+  async updatePreferences(
+    payload: Partial<Omit<UserPreferences, "updated_at">>
+  ): Promise<UserPreferences> {
+    return apiFetch<UserPreferences>("/api/users/me/preferences/", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
   },
 };
