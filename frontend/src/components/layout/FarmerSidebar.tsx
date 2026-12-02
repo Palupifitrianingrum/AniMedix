@@ -14,6 +14,7 @@ import {
   HelpCircle,
   LogOut,
   ShieldCheck,
+  Stethoscope,
 } from "lucide-react";
 
 import { useAuthStore } from "@/store/useAuthStore";
@@ -129,6 +130,16 @@ export default function FarmerSidebar({
               </Link>
             );
           })}
+
+          <div className="pt-2 mt-1 border-t border-slate-100">
+            <Link
+              href="/profil?daftar_dokter=1#verifikasi-dokter"
+              className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#eef7f8] border border-teal-accent/30 text-teal-dark hover:bg-teal-dark hover:text-white font-body text-sm font-bold transition-colors select-none"
+            >
+              <Stethoscope className="w-4 h-4 shrink-0" />
+              <span>Daftar sebagai Dokter</span>
+            </Link>
+          </div>
         </nav>
 
         {/* Logout Button */}

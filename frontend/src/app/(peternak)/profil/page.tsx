@@ -9,7 +9,12 @@ import { communityService } from "@/services/community";
 import { authService } from "@/services/auth";
 import { useMounted } from "@/hooks/useMounted";
 import { StatCard, Button, Input, Modal, StatusModal } from "@/components/ui";
-import { MapPin, User, Edit3, Camera } from "lucide-react";
+import { MapPin, User, Edit3, Camera, Stethoscope } from "lucide-react";
+import { VetVerificationCard } from "@/components/dokter/VetVerificationCard";
+import {
+  VetVerificationStatus,
+  doctorPortalService,
+} from "@/services/doctorPortal";
 
 export default function ProfilePage() {
   const mounted = useMounted();
@@ -32,6 +37,25 @@ export default function ProfilePage() {
   const communityPosts = useCommunityStore((s) => s.posts);
 
   const [apiPostCount, setApiPostCount] = React.useState<number | null>(null);
+  const [showDoctorVerification, setShowDoctorVerification] = React.useState(false);
+  const [vetVerification, setVetVerification] = React.useState<VetVerificationStatus>({
+    str_number: "",
+    sip_number: "",
+    verification_status: "pending",
+    rejection_reason: "",
+    revision_note: "",
+    submitted_at: null,
+    documents: [],
+  });
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("daftar_dokter") === "1") {
+        setShowDoctorVerification(true);
+      }
+    }
+  }, []);
 
   React.useEffect(() => {
     if (!mounted || !isLoggedIn || !user?.id) return;
@@ -41,7 +65,15 @@ export default function ProfilePage() {
         setApiPostCount(rows.filter((p) => p.user === user.id).length);
       })
       .catch(() => {});
-  }, [mounted, isLoggedIn, user?.id]);
+    doctorPortalService.getVerification().then((v) => {
+      if (v) {
+        setVetVerification(v);
+        if (v.submitted_at || user?.role === "dokter") {
+          setShowDoctorVerification(true);
+        }
+      }
+    });
+  }, [mounted, isLoggedIn, user?.id, user?.role]);
 
   const totalAnimals = mounted ? livestockCount : 0;
   const totalScans = mounted
@@ -211,6 +243,38 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {/* Ajakan Daftar sebagai Dokter & Bagian Verifikasi */}
+      {!showDoctorVerification ? (
+        <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-8 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eef7f8] text-teal-dark">
+              <Stethoscope className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-display text-lg text-teal-dark">
+                Apakah Anda Dokter Hewan?
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Daftar sebagai dokter hewan di AniMedix dengan mengunggah STR, SIP, dan ijazah untuk diverifikasi admin.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => setShowDoctorVerification(true)}
+            className="rounded-xl"
+          >
+            Daftar sebagai Dokter
+          </Button>
+        </div>
+      ) : (
+        <VetVerificationCard
+          verification={vetVerification}
+          onUpdated={(updated) => setVetVerification(updated)}
+        />
+      )}
 
       {/* Ubah Profil Modal */}
       <Modal
