@@ -18,6 +18,7 @@ export interface CommunityComment {
   role: CommentRole;
   text: string;
   time: string;
+  parentId?: string;
 }
 
 export const COMMUNITY_TAGS = [

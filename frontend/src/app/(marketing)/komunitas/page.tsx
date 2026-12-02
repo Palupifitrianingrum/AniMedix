@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronRight, MessageCircle, MessagesSquare } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import { Avatar, Badge, Button, PageHeader, Select } from "@/components/ui";
+import { PostActionBar } from "./PostActionBar";
 import { COMMUNITY_TAGS } from "@/data/community";
 import { useCommunityStore } from "@/store/useCommunityStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -86,19 +87,15 @@ export default function KomunitasPage() {
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <b className="font-display text-lg text-teal-dark">{p.authorName}</b>
-                      <Badge variant="olive" size="sm">Peternak</Badge>
                       <small className="text-xs font-bold text-slate-400">{p.time}</small>
                     </div>
                     <p className="text-base text-teal-dark">{p.text}</p>
-                    <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-500">
-                      {p.tag && <Badge variant="teal" size="sm">{p.tag}</Badge>}
-                      <span className="inline-flex items-center gap-1">
-                        <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> {count} komentar
-                      </span>
-                      <span className="ml-auto inline-flex items-center gap-0.5 text-teal-base transition-transform group-hover:translate-x-0.5">
-                        Lihat diskusi <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                    </div>
+                    {p.tag && (
+                      <div>
+                        <Badge variant="teal" size="sm">{p.tag}</Badge>
+                      </div>
+                    )}
+                    <PostActionBar postId={p.id} commentCount={count} />
                   </div>
                 </article>
               </Link>
