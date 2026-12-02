@@ -67,7 +67,7 @@ export default function KomunitasPage() {
                 />
               </label>
               <Button type="submit" variant="teal" shape="rounded" className="h-11">
-                Kirim diskusi
+                Post
               </Button>
             </div>
           </form>
