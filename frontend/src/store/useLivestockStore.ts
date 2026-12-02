@@ -22,6 +22,11 @@ export interface LivestockRecord {
 interface LivestockState {
   livestock: LivestockRecord[];
   addLivestock: (item: LivestockRecord) => void;
+  recordScanForLivestock: (
+    animalId: string,
+    summaryNote: string,
+    riskLevel?: "Rendah" | "Sedang" | "Tinggi"
+  ) => void;
 }
 
 const DEFAULT_LIVESTOCK: LivestockRecord[] = [
@@ -88,6 +93,24 @@ export const useLivestockStore = create<LivestockState>()(
       addLivestock: (item) =>
         set((state) => ({
           livestock: [item, ...state.livestock],
+        })),
+      recordScanForLivestock: (animalId, summaryNote, riskLevel) =>
+        set((state) => ({
+          livestock: state.livestock.map((item) =>
+            item.id === animalId
+              ? {
+                  ...item,
+                  noteType: "Hasil Scan AI Terbaru",
+                  history: summaryNote,
+                  statusVariant:
+                    riskLevel === "Tinggi"
+                      ? "danger"
+                      : riskLevel === "Sedang"
+                      ? "warning"
+                      : "success",
+                }
+              : item
+          ),
         })),
     }),
     {

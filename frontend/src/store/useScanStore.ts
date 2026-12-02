@@ -20,6 +20,9 @@ export interface ScanResult {
   createdAt: string;
   imageUrl: string;
   source: "camera" | "upload";
+  animalId?: string;
+  animalName?: string;
+  isUnregistered?: boolean;
   diagnosis: DiseaseDiagnosis;
 }
 
@@ -96,6 +99,12 @@ export const DIAGNOSIS_PRESETS: DiseaseDiagnosis[] = [
   },
 ];
 
+export interface ScanMeta {
+  animalId?: string;
+  animalName?: string;
+  isUnregistered?: boolean;
+}
+
 interface ScanState {
   capturedImage: string | null;
   captureSource: "camera" | "upload";
@@ -106,7 +115,11 @@ interface ScanState {
 
   // Actions
   setCapturedImage: (image: string | null, source?: "camera" | "upload") => void;
-  analyzeImage: (image: string, source: "camera" | "upload") => Promise<ScanResult>;
+  analyzeImage: (
+    image: string,
+    source: "camera" | "upload",
+    meta?: ScanMeta
+  ) => Promise<ScanResult>;
   resetCurrentScan: () => void;
   deleteScanHistory: (id: string) => void;
 }
@@ -124,7 +137,7 @@ export const useScanStore = create<ScanState>()(
       setCapturedImage: (image, source = "camera") =>
         set({ capturedImage: image, captureSource: source }),
 
-      analyzeImage: async (image, source) => {
+      analyzeImage: async (image, source, meta) => {
         set({
           capturedImage: image,
           captureSource: source,
@@ -150,6 +163,9 @@ export const useScanStore = create<ScanState>()(
           createdAt: new Date().toISOString(),
           imageUrl: image,
           source,
+          animalId: meta?.animalId,
+          animalName: meta?.animalName,
+          isUnregistered: meta?.isUnregistered,
           diagnosis: chosenPreset,
         };
 

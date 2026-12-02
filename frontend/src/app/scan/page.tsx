@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Camera,
   UploadCloud,
@@ -17,14 +17,54 @@ import {
   Trash2,
   CheckCircle2,
   ScanLine,
+  PlusCircle,
+  UserX,
+  ArrowLeft,
 } from "lucide-react";
-import { Button, ScrollingLoader } from "@/components/ui";
-import { useScanStore } from "@/store/useScanStore";
+import { Button, Input, Modal, ScrollingLoader } from "@/components/ui";
+import { useScanStore, type ScanMeta } from "@/store/useScanStore";
+import { useLivestockStore, type LivestockRecord } from "@/store/useLivestockStore";
 import { toast } from "@/store/useToastStore";
 
 export default function ScanPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <ScanContent />
+    </React.Suspense>
+  );
+}
+
+function ScanContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const ternakId = searchParams.get("ternakId");
+
   const { analyzeImage, isAnalyzing, analysisProgress } = useScanStore();
+  const livestock = useLivestockStore((s) => s.livestock);
+  const addLivestock = useLivestockStore((s) => s.addLivestock);
+  const recordScanForLivestock = useLivestockStore(
+    (s) => s.recordScanForLivestock
+  );
+
+  const targetAnimal = React.useMemo(
+    () => (ternakId ? livestock.find((item) => item.id === ternakId) : undefined),
+    [livestock, ternakId]
+  );
+
+  // Post-photo choice modal (when scanning from header without ternakId)
+  const [pendingScan, setPendingScan] = React.useState<{
+    image: string;
+    source: "camera" | "upload";
+  } | null>(null);
+  const [isChoiceModalOpen, setIsChoiceModalOpen] = React.useState(false);
+  const [choiceStep, setChoiceStep] = React.useState<"choose" | "register">("choose");
+
+  // Quick register form state
+  const [regTagId, setRegTagId] = React.useState("");
+  const [regName, setRegName] = React.useState("");
+  const [regCategory, setRegCategory] = React.useState<"sapi" | "kambing" | "domba">("sapi");
+  const [regBreed, setRegBreed] = React.useState("");
+  const [regAge, setRegAge] = React.useState("");
 
   // Mode: "camera" | "gallery"
   const [mode, setMode] = React.useState<"camera" | "gallery">("camera");
@@ -141,6 +181,22 @@ export default function ScanPage() {
     }
   };
 
+  const runAnalysisAndSave = async (
+    image: string,
+    source: "camera" | "upload",
+    meta: ScanMeta
+  ) => {
+    const result = await analyzeImage(image, source, meta);
+    if (meta.animalId) {
+      recordScanForLivestock(
+        meta.animalId,
+        `${result.diagnosis.diseaseName} (${result.diagnosis.confidence}% Akurasi) — ${result.diagnosis.summary}`,
+        result.diagnosis.riskLevel
+      );
+    }
+    router.push("/scan/hasil");
+  };
+
   // Capture Snapshot dari Video Stream
   const handleCapturePhoto = async () => {
     if (!videoRef.current) return;
@@ -161,13 +217,21 @@ export default function ScanPage() {
       stream.getTracks().forEach((track) => track.stop());
     }
 
-    // Jalankan analisis
-    try {
-      await analyzeImage(dataUrl, "camera");
-      router.push("/scan/hasil");
-    } catch {
-      toast("Gagal memproses gambar. Silakan coba kembali.");
+    if (ternakId) {
+      try {
+        await runAnalysisAndSave(dataUrl, "camera", {
+          animalId: targetAnimal?.id || ternakId,
+          animalName: targetAnimal?.name,
+        });
+      } catch {
+        toast("Gagal memproses gambar. Silakan coba kembali.");
+      }
+      return;
     }
+
+    setPendingScan({ image: dataUrl, source: "camera" });
+    setChoiceStep("choose");
+    setIsChoiceModalOpen(true);
   };
 
   // Handle Pilih File dari Galeri
@@ -218,9 +282,76 @@ export default function ScanPage() {
       return;
     }
 
+    if (ternakId) {
+      try {
+        await runAnalysisAndSave(previewUrl, "upload", {
+          animalId: targetAnimal?.id || ternakId,
+          animalName: targetAnimal?.name,
+        });
+      } catch {
+        toast("Gagal menganalisis gambar. Silakan coba lagi.");
+      }
+      return;
+    }
+
+    setPendingScan({ image: previewUrl, source: "upload" });
+    setChoiceStep("choose");
+    setIsChoiceModalOpen(true);
+  };
+
+  const handleScanUnregistered = async () => {
+    if (!pendingScan) return;
+    setIsChoiceModalOpen(false);
     try {
-      await analyzeImage(previewUrl, "upload");
-      router.push("/scan/hasil");
+      await runAnalysisAndSave(pendingScan.image, pendingScan.source, {
+        isUnregistered: true,
+      });
+    } catch {
+      toast("Gagal menganalisis gambar. Silakan coba lagi.");
+    }
+  };
+
+  const handleRegisterAndScan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingScan || !regName.trim() || !regTagId.trim()) return;
+
+    const cleanId =
+      regTagId.replace(/[^a-zA-Z0-9-]/g, "").toUpperCase() ||
+      `TRN-${Date.now()}`;
+
+    const newItem: LivestockRecord = {
+      id: cleanId,
+      tagId: `ID: ${cleanId}`,
+      name: regName.trim(),
+      breed: regBreed.trim() || "Ras Unggul",
+      age: regAge.trim() ? `${regAge.trim()} Tahun` : "1.5 Tahun",
+      weight: "-",
+      weightLabel: "Bobot",
+      history: "Menunggu hasil pemindaian AI awal.",
+      noteType: "Hasil Scan AI Terbaru",
+      statusLabel: "Sehat",
+      statusVariant: "success",
+      category: regCategory,
+      themeColor: regCategory === "sapi" ? "olive" : "teal",
+      bgGradient:
+        regCategory === "sapi"
+          ? "from-[#e4ded0] to-[#d6cbb8]"
+          : "from-[#cadbd7] to-[#b7cbc7]",
+      iconType: regCategory === "sapi" ? "shield" : "tag",
+    };
+
+    addLivestock(newItem);
+    setIsChoiceModalOpen(false);
+    setRegTagId("");
+    setRegName("");
+    setRegBreed("");
+    setRegAge("");
+
+    try {
+      await runAnalysisAndSave(pendingScan.image, pendingScan.source, {
+        animalId: cleanId,
+        animalName: newItem.name,
+      });
     } catch {
       toast("Gagal menganalisis gambar. Silakan coba lagi.");
     }
@@ -239,6 +370,17 @@ export default function ScanPage() {
           <p className="font-body text-sm sm:text-base text-slate-500 mt-1">
             Pindai bagian tubuh hewan yang bergejala untuk identifikasi instan
           </p>
+          {ternakId && (
+            <div className="mt-2.5 inline-flex items-center gap-2 rounded-full bg-[#133539] text-[#f8fafc] px-3.5 py-1 text-xs font-medium">
+              <span className="font-mono text-[#21abb8]">{ternakId}</span>
+              {targetAnimal && (
+                <>
+                  <span className="text-white/40">•</span>
+                  <span>{targetAnimal.name}</span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Tab Switcher: Kamera vs Galeri */}
@@ -543,6 +685,154 @@ export default function ScanPage() {
           </div>
         </div>
       )}
+
+      {/* ========================================================
+          POST-PHOTO CHOICE MODAL (Header Scan Flow)
+         ======================================================== */}
+      <Modal
+        isOpen={isChoiceModalOpen}
+        onClose={() => setIsChoiceModalOpen(false)}
+        className="max-w-md text-left items-stretch"
+      >
+        {choiceStep === "choose" ? (
+          <div className="flex flex-col gap-4">
+            {pendingScan && (
+              <div className="w-full h-40 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={pendingScan.image}
+                  alt="Foto ternak yang diambil"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+
+            <div>
+              <h2 className="font-display text-2xl text-teal-dark">
+                Simpan Hasil Scan ke Ternak?
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 font-body mt-1 leading-relaxed">
+                Daftarkan foto ini sebagai ternak baru agar riwayat medisnya
+                tersimpan, atau lanjutkan sebagai ternak tak terdaftar.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setChoiceStep("register")}
+                className="w-full flex items-center justify-center gap-2 rounded-full bg-[#133539] hover:bg-[#1f646b] text-white px-5 py-3 text-sm font-medium transition-colors cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4 text-[#21abb8]" />
+                <span>Daftarkan Ternak</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleScanUnregistered}
+                className="w-full flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-[#133539] px-5 py-3 text-sm font-medium transition-colors cursor-pointer"
+              >
+                <UserX className="w-4 h-4 text-slate-500" />
+                <span>Scan sebagai Tak Terdaftar</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleRegisterAndScan} className="flex flex-col gap-3.5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-xl text-teal-dark">
+                Daftarkan Ternak Baru
+              </h2>
+              <button
+                type="button"
+                onClick={() => setChoiceStep("choose")}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-teal-dark cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5 font-body">
+                  ID / Eartag
+                </label>
+                <Input
+                  placeholder="Mis: KMB-004"
+                  value={regTagId}
+                  onChange={(e) => setRegTagId(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5 font-body">
+                  Kategori
+                </label>
+                <select
+                  value={regCategory}
+                  onChange={(e) =>
+                    setRegCategory(e.target.value as "sapi" | "kambing" | "domba")
+                  }
+                  className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm text-teal-dark focus:outline-none focus:ring-2 focus:ring-teal-accent"
+                >
+                  <option value="sapi">Sapi</option>
+                  <option value="kambing">Kambing</option>
+                  <option value="domba">Domba</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5 font-body">
+                Nama Ternak
+              </label>
+              <Input
+                placeholder="Mis: Si Belang"
+                value={regName}
+                onChange={(e) => setRegName(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5 font-body">
+                  Ras (Opsional)
+                </label>
+                <Input
+                  placeholder="Mis: Limosin"
+                  value={regBreed}
+                  onChange={(e) => setRegBreed(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5 font-body">
+                  Usia (Tahun)
+                </label>
+                <Input
+                  placeholder="Mis: 2"
+                  value={regAge}
+                  onChange={(e) => setRegAge(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsChoiceModalOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" variant="teal">
+                Daftarkan &amp; Mulai Scan
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -45,7 +45,7 @@ export default function HasilScanPage() {
     );
   }
 
-  const { diagnosis, imageUrl, createdAt, id, source } = result;
+  const { diagnosis, imageUrl, createdAt, id, source, animalId, animalName, isUnregistered } = result;
 
   const getRiskBadgeVariant = (risk: string) => {
     switch (risk) {
@@ -81,6 +81,20 @@ export default function HasilScanPage() {
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Dipindai pada {formattedDate} via {source === "camera" ? "Kamera Langsung" : "Unggah Galeri"}
           </p>
+          {animalId ? (
+            <Link
+              href={`/ternak/${animalId}`}
+              className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#133539] text-[#f8fafc] px-3 py-1 text-xs font-medium hover:bg-[#1f646b] transition-colors"
+            >
+              <span className="font-mono text-[#21abb8]">{animalId}</span>
+              {animalName && <span>• {animalName}</span>}
+              <span className="text-white/60">• Tersimpan di Rekam Medis</span>
+            </Link>
+          ) : isUnregistered ? (
+            <span className="mt-2 inline-flex items-center rounded-full bg-slate-100 border border-slate-200 text-slate-600 px-3 py-1 text-xs font-medium">
+              Ternak Tak Terdaftar
+            </span>
+          ) : null}
         </div>
 
         {/* Action Top Buttons */}

@@ -17,23 +17,50 @@ import {
   PawPrint,
 } from "lucide-react";
 import { Button, Modal, StatusModal } from "@/components/ui";
+import { useLivestockStore } from "@/store/useLivestockStore";
+import { useScanStore } from "@/store/useScanStore";
+import { useMounted } from "@/hooks/useMounted";
 
 export default function AnimalDetailPage() {
   const params = useParams();
-  const id = (params?.id as string) || "KMB-001";
+  const id = decodeURIComponent((params?.id as string) || "KMB-001");
+  const mounted = useMounted();
+  const storeLivestock = useLivestockStore((s) => s.livestock);
+  const scanHistory = useScanStore((s) => s.history);
 
-  // Data ternak dinamis sesuai ID atau default Si Bimo
+  const matchedAnimal = mounted
+    ? storeLivestock.find((item) => item.id === id)
+    : undefined;
+
+  const animalScans = React.useMemo(
+    () => (mounted ? scanHistory.filter((s) => s.animalId === id) : []),
+    [mounted, scanHistory, id]
+  );
+
+  // Data ternak dinamis sesuai store atau fallback ID
   const isSapi = id.toUpperCase().includes("SP");
-  const animal = {
-    name: isSapi ? "Si Loreng" : "Si Bimo",
-    tagId: id.toUpperCase().startsWith("ID:") ? id.toUpperCase() : `ID: ${id.toUpperCase()}`,
-    breed: isSapi ? "Sapi Limosin" : "Kambing Etawa",
-    category: isSapi
-      ? "Kategori: Ruminansia Besar (Pejantan)"
-      : "Kategori: Ruminansia Kecil (Pejantan)",
-    age: isSapi ? "3.0 Tahun" : "2.5 Tahun",
-    weight: isSapi ? "Berat Badan: 650 kg" : "Berat Badan: 74 kg",
-  };
+  const animal = matchedAnimal
+    ? {
+        name: matchedAnimal.name,
+        tagId: matchedAnimal.tagId,
+        breed: matchedAnimal.breed,
+        category:
+          matchedAnimal.category === "sapi"
+            ? "Kategori: Ruminansia Besar"
+            : "Kategori: Ruminansia Kecil",
+        age: matchedAnimal.age,
+        weight: `${matchedAnimal.weightLabel}: ${matchedAnimal.weight}`,
+      }
+    : {
+        name: isSapi ? "Si Loreng" : "Si Bimo",
+        tagId: id.toUpperCase().startsWith("ID:") ? id.toUpperCase() : `ID: ${id.toUpperCase()}`,
+        breed: isSapi ? "Sapi Limosin" : "Kambing Etawa",
+        category: isSapi
+          ? "Kategori: Ruminansia Besar (Pejantan)"
+          : "Kategori: Ruminansia Kecil (Pejantan)",
+        age: isSapi ? "3.0 Tahun" : "2.5 Tahun",
+        weight: isSapi ? "Berat Badan: 650 kg" : "Berat Badan: 74 kg",
+      };
 
   const [isPhotoModalOpen, setIsPhotoModalOpen] = React.useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = React.useState(false);
@@ -146,6 +173,40 @@ export default function AnimalDetailPage() {
           </div>
 
           <div className="flex flex-col gap-3.5">
+            {animalScans.map((scan) => (
+              <div
+                key={scan.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl border border-teal-accent/40 bg-teal-tint/20 transition-all gap-4"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-11 h-11 rounded-2xl bg-[#133539] text-[#21abb8] flex items-center justify-center shrink-0">
+                    <Camera className="w-5 h-5" />
+                  </div>
+                  <div className="flex flex-col">
+                    <h4 className="font-display text-base sm:text-lg text-teal-dark">
+                      Scan AI: {scan.diagnosis.diseaseName}
+                    </h4>
+                    <p className="text-xs sm:text-sm font-body text-slate-600 mt-0.5">
+                      {scan.diagnosis.summary}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 shrink-0">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-teal-dark bg-teal-tint px-2.5 py-1 rounded-full font-body">
+                    Risiko {scan.diagnosis.riskLevel} • {scan.diagnosis.confidence}%
+                  </span>
+                  <span className="text-[11px] text-slate-400 font-body font-semibold">
+                    {new Date(scan.createdAt).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
+              </div>
+            ))}
+
             {/* Record Item 1: Vaksinasi Lengkap PMK & Antraks */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-2xl border border-slate-200/90 bg-white hover:border-teal-accent/50 transition-all gap-4">
               <div className="flex items-start gap-4">
