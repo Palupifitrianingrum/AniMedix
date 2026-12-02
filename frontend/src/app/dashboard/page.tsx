@@ -26,8 +26,17 @@ import {
 } from "lucide-react";
 import { ConfirmModal } from "@/components/ui/Modal";
 import { Footer, MobileNav } from "@/components/layout";
+import { RoleGuard } from "@/components/auth/RoleGuard";
 
 export default function DashboardPeternakPage() {
+  return (
+    <RoleGuard allowedRoles={["peternak"]}>
+      <DashboardPeternakContent />
+    </RoleGuard>
+  );
+}
+
+function DashboardPeternakContent() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
 
