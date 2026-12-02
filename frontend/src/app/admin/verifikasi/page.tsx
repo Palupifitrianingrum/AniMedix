@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { FileText } from "lucide-react";
+import { Download, Eye, FileText } from "lucide-react";
 import { Button } from "@/components/ui";
 import { adminService } from "@/services/admin";
 import { getAccessToken } from "@/lib/api";
@@ -110,6 +110,34 @@ function VerifikasiContent() {
   };
 
   const pendingDecision = vet && (vet.status === "menunggu" || vet.status === "revisi");
+
+  const handleDocumentAction = async (
+    kind: "str" | "sip" | "diploma",
+    mode: "preview" | "download"
+  ) => {
+    if (!vet) return;
+    if (!getAccessToken()) {
+      toast("Login sebagai admin dengan backend aktif untuk mengunduh berkas asli");
+      return;
+    }
+    try {
+      const blob = await adminService.fetchVetDocumentBlob(vet.id, kind);
+      const url = URL.createObjectURL(blob);
+      if (mode === "preview") {
+        window.open(url, "_blank", "noopener,noreferrer");
+      } else {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${vet.nama.replace(/\s+/g, "_")}_${kind}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (err: unknown) {
+      toast(err instanceof Error ? err.message : "Berkas belum tersedia di server");
+    }
+  };
 
   return (
     <>
@@ -247,9 +275,39 @@ function VerifikasiContent() {
             <div>
               <b className="mb-2 block text-sm text-teal-dark">Dokumen pendukung</b>
               <ul className="flex flex-col gap-1.5">
-                {vetDocs(vet).map((doc) => (
-                  <li key={doc} className="flex items-center gap-2 rounded-xl border border-border-hairline px-3 py-2 text-sm">
-                    <FileText className="h-4 w-4 text-teal-base" aria-hidden="true" /> {doc}
+                {(
+                  [
+                    { kind: "str", label: vetDocs(vet)[0] || "Berkas STR" },
+                    { kind: "sip", label: vetDocs(vet)[1] || "Berkas SIP" },
+                    { kind: "diploma", label: vetDocs(vet)[2] || "Ijazah Dokter Hewan" },
+                  ] as const
+                ).map((doc) => (
+                  <li
+                    key={doc.kind}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-hairline px-3 py-2 text-sm"
+                  >
+                    <span className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-teal-base" aria-hidden="true" />
+                      {doc.label}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleDocumentAction(doc.kind, "preview")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-border-hairline bg-white px-2.5 py-1 text-xs font-bold text-teal-dark hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Preview
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDocumentAction(doc.kind, "download")}
+                        className="inline-flex items-center gap-1 rounded-lg bg-teal-dark px-2.5 py-1 text-xs font-bold text-white hover:bg-teal-primary cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Unduh
+                      </button>
+                    </span>
                   </li>
                 ))}
               </ul>

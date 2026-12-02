@@ -1,4 +1,4 @@
-import { apiFetch, unwrapList } from "@/lib/api";
+import { API_BASE_URL, apiFetch, getAccessToken, unwrapList } from "@/lib/api";
 
 export interface BackendAdminStats {
   users_total: number;
@@ -81,6 +81,36 @@ export interface BackendAppSettings {
   ai_region_alert_threshold: number;
 }
 
+export interface BackendAdminAlert {
+  region: string;
+  disease: string;
+  case_count: number;
+}
+
+export interface AdminClinicPayload {
+  name: string;
+  address: string;
+  province: string;
+  regency: string;
+  district: string;
+  phone: string;
+  operating_hours: string;
+  services: string;
+  rating?: number;
+}
+
+export interface AdminEducationPayload {
+  title: string;
+  slug: string;
+  summary: string;
+  category: string;
+  content: string;
+  read_minutes: number;
+  featured: boolean;
+  tags: string[];
+  published_at?: string | null;
+}
+
 export const adminService = {
   getStats: () => apiFetch<BackendAdminStats>("/api/admin/stats/"),
   listLogs: async () =>
@@ -145,5 +175,68 @@ export const adminService = {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
+  listAlerts: async () =>
+    unwrapList(
+      await apiFetch<BackendAdminAlert[] | { results: BackendAdminAlert[] }>(
+        "/api/admin/alerts/"
+      )
+    ),
+  notifyRegionAlert: (region: string, disease_name: string) =>
+    apiFetch<{ sent_count?: number }>("/api/admin/alerts/notify/", {
+      method: "POST",
+      body: JSON.stringify({ region, disease_name }),
+    }),
+  async fetchVetDocumentBlob(
+    vetId: string,
+    kind: "str" | "sip" | "diploma"
+  ): Promise<Blob> {
+    const token = getAccessToken();
+    const res = await fetch(
+      `${API_BASE_URL}/api/admin/vets/${vetId}/documents/${kind}/`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }
+    );
+    if (!res.ok) {
+      throw new Error("Berkas belum diunggah atau gagal diunduh.");
+    }
+    return await res.blob();
+  },
+  listRawClinics: async () =>
+    unwrapList(
+      await apiFetch<Array<AdminClinicPayload & { id: string }> | { results: Array<AdminClinicPayload & { id: string }> }>(
+        "/api/clinics/"
+      )
+    ),
+  createClinic: (payload: AdminClinicPayload) =>
+    apiFetch("/api/clinics/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateClinic: (id: string, payload: Partial<AdminClinicPayload>) =>
+    apiFetch(`/api/clinics/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteClinic: (id: string) =>
+    apiFetch(`/api/clinics/${id}/`, { method: "DELETE" }),
+  listRawArticles: async () =>
+    unwrapList(
+      await apiFetch<Array<AdminEducationPayload & { id: string }> | { results: Array<AdminEducationPayload & { id: string }> }>(
+        "/api/education/"
+      )
+    ),
+  createArticle: (payload: AdminEducationPayload) =>
+    apiFetch("/api/education/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateArticle: (slugOrId: string, payload: Partial<AdminEducationPayload>) =>
+    apiFetch(`/api/education/${slugOrId}/`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteArticle: (slugOrId: string) =>
+    apiFetch(`/api/education/${slugOrId}/`, { method: "DELETE" }),
 };
 
