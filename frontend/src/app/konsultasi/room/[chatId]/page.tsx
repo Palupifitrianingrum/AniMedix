@@ -3,8 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CheckCircle2, Loader2, SendHorizontal } from "lucide-react";
-import { Avatar, BackButton, Badge, Button, CountdownTimer } from "@/components/ui";
+import { CheckCircle2, ChevronLeft, Loader2, SendHorizontal } from "lucide-react";
+import { Avatar, Badge, Button, CountdownTimer } from "@/components/ui";
 import { SESSION_MINUTES } from "@/data/doctors";
 import { sessionEndsAt, useConsultationStore } from "@/store/useConsultationStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -175,7 +175,13 @@ export default function ChatDokterPage() {
 
   return (
     <>
-      <BackButton fallbackUrl="/dokter" className="mb-6" />
+      <Link
+        href="/dokter"
+        aria-label="Kembali ke pilih dokter"
+        className="mb-6 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border-hairline bg-white text-teal-dark transition-colors hover:bg-slate-50"
+      >
+        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+      </Link>
       {orderId === chatId && paymentStatus === "paid" ? (
         <ChatRoom orderId={chatId} />
       ) : (
