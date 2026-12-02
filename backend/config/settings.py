@@ -202,3 +202,12 @@ GEMINI_MODEL = config('GEMINI_MODEL', default='gemini-2.5-flash')
 # ML Service (CV)
 ML_SERVICE_URL = config('ML_SERVICE_URL', default='http://localhost:8001')
 CV_SPECIES = config('CV_SPECIES', default='sapi_kerbau,ayam,ikan_tambak,udang_tambak', cast=Csv())
+
+# Azure OpenAI Multimodal
+AZURE_OPENAI_ENDPOINT = config('AZURE_OPENAI_ENDPOINT', default='')
+AZURE_OPENAI_API_KEY = config('AZURE_OPENAI_API_KEY', default='')
+AZURE_OPENAI_DEPLOYMENT = config('AZURE_OPENAI_DEPLOYMENT', default='')
+AZURE_OPENAI_API_VERSION = config('AZURE_OPENAI_API_VERSION', default='2024-10-21')
+
+# Throttle scan
+REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['scan'] = '20/hour'
