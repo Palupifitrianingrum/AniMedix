@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Navigation, Building2, Star } from "lucide-react";
+import { ArrowUpRight, Building2, Star } from "lucide-react";
 import { BackButton } from "@/components/ui";
 import { CLINICS, mapsEmbedUrl, mapsSearchUrl } from "@/data/clinics";
 
@@ -82,10 +82,16 @@ export default function DetailKlinikPage() {
             href={mapsSearchUrl(clinic)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 self-start rounded-2xl bg-teal-accent px-6 py-3 text-sm font-bold text-white shadow-sm transition-all hover:scale-[1.02] hover:bg-teal-base"
+            className="group flex w-full items-center justify-between gap-4 rounded-full bg-[#133539] px-6 py-3 text-sm font-medium text-[#f8fafc] transition-colors hover:bg-[#1f646b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21abb8] focus-visible:ring-offset-2"
           >
-            <Navigation className="h-4 w-4" aria-hidden="true" />
-            Buka Rute Navigasi
+            <span>Buka Rute Navigasi</span>
+            <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#cbd5e1]/80">
+              <span>Google Maps</span>
+              <ArrowUpRight
+                className="h-4 w-4 text-[#21abb8] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
+            </span>
           </a>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
