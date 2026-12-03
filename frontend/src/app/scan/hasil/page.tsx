@@ -17,6 +17,7 @@ import {
 import { Button, Badge } from "@/components/ui";
 import type { Doctor } from "@/data/doctors";
 import { rupiah } from "@/lib/format";
+import { getAccessToken } from "@/lib/api";
 import { vetsService } from "@/services/vets";
 import { useScanStore } from "@/store/useScanStore";
 import { useLivestockStore } from "@/store/useLivestockStore";
@@ -29,6 +30,38 @@ export default function HasilScanPage() {
   // Gunakan currentResult atau hasil terakhir dari history jika ada
   const result = currentResult || history[0];
   const [recommendedVets, setRecommendedVets] = React.useState<Doctor[]>([]);
+  const [resolvedImageUrl, setResolvedImageUrl] = React.useState<string | null>(
+    null
+  );
+
+  const rawImageUrl = result?.imageUrl ?? null;
+  React.useEffect(() => {
+    if (!rawImageUrl) {
+      setResolvedImageUrl(null);
+      return;
+    }
+    if (!rawImageUrl.includes("/api/scans/")) {
+      setResolvedImageUrl(rawImageUrl);
+      return;
+    }
+    let active = true;
+    let objectUrl: string | null = null;
+    const token = getAccessToken();
+    fetch(rawImageUrl, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!active || !blob) return;
+        objectUrl = URL.createObjectURL(blob);
+        setResolvedImageUrl(objectUrl);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [rawImageUrl]);
 
   const recSpec = result?.diagnosis.recommendedSpecialization;
   React.useEffect(() => {
@@ -184,12 +217,16 @@ export default function HasilScanPage() {
           {/* Citra Hasil Scan atau Ringkasan Input Gejala */}
           {imageUrl ? (
             <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-border-hairline">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={imageUrl}
-                alt="Foto hasil scan hewan"
-                className="w-full h-[320px] sm:h-[380px] object-cover"
-              />
+              {resolvedImageUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={resolvedImageUrl}
+                  alt="Foto hasil scan hewan"
+                  className="w-full h-[320px] sm:h-[380px] object-cover"
+                />
+              ) : (
+                <div className="w-full h-[320px] sm:h-[380px] animate-pulse bg-slate-800/60" />
+              )}
             </div>
           ) : (
             <div className="rounded-2xl border border-border-hairline bg-white p-6 space-y-3">
