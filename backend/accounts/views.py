@@ -1,9 +1,12 @@
+from decimal import Decimal
+
 import django_filters
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Avg, Count, Q
+from django.db.models import Avg, Count, Q, Sum
+from django.db.models.functions import TruncDate
 from django.http import FileResponse
 from rest_framework import filters, generics, mixins, serializers, status, viewsets
 from rest_framework.exceptions import NotFound
@@ -17,8 +20,9 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from activity.models import log_activity
+from activity.models import log_activity, notify
 from config.exceptions import BadRequest
+from consultation.models import Payment
 from core.models import AppSettings
 
 from .models import User, UserPreference, VetProfile
@@ -231,6 +235,12 @@ class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
             setattr(vet, k, v)
         vet.save(update_fields=["verification_status", *fields])
         log_activity(self.request.user, f"vet_{new_status}", f"Status dokter {vet.user.full_name} -> {new_status}", vet.id)
+        notify(
+            vet.user,
+            "Status Verifikasi Dokter",
+            f"Status verifikasi akun Anda diperbarui menjadi: {new_status}.",
+            "vet_verification",
+        )
         return Response(self.get_serializer(vet).data)
 
     @extend_schema(request=None, responses=AdminVetSerializer)
@@ -308,12 +318,13 @@ class VetVerificationView(APIView):
 
 class VetListFilter(django_filters.FilterSet):
     specialization = django_filters.CharFilter(lookup_expr="icontains")
+    is_online = django_filters.BooleanFilter()
 
 
 class VetListView(generics.ListAPIView):
     queryset = (
         VetProfile.objects.filter(verification_status="verified")
-        .select_related("user")
+        .select_related("user", "clinic")
         .annotate(
             avg_rating=Avg("user__vet_reviews__rating"),
             consultation_count=Count(
@@ -330,6 +341,58 @@ class VetListView(generics.ListAPIView):
 
     def get_serializer_context(self):
         return {**super().get_serializer_context(), "default_fee": AppSettings.load().tarif}
+
+
+class VetEarningsView(APIView):
+    """Rekap pendapatan dokter: total kotor, komisi bersih, saldo belum/sudah cair, dan riwayat."""
+
+    permission_classes = [IsDokter]
+
+    @extend_schema(responses={200: None})
+    def get(self, request):
+        qs = Payment.objects.filter(consultation__vet=request.user).select_related("consultation__user")
+        paid = qs.filter(status="paid")
+        gross = paid.aggregate(t=Sum("amount"))["t"] or Decimal("0")
+        net = paid.aggregate(t=Sum("vet_commission"))["t"] or Decimal("0")
+        pending = paid.filter(is_disbursed=False).aggregate(t=Sum("vet_commission"))["t"] or Decimal("0")
+        disbursed = paid.filter(is_disbursed=True).aggregate(t=Sum("vet_commission"))["t"] or Decimal("0")
+        daily = [
+            {
+                "date": str(r["d"]),
+                "gross": float(r["gross"]),
+                "net_commission": float(r["net"]),
+                "count": r["c"],
+            }
+            for r in paid.annotate(d=TruncDate("paid_at"))
+            .values("d")
+            .annotate(gross=Sum("amount"), net=Sum("vet_commission"), c=Count("id"))
+            .order_by("-d")[:30]
+        ]
+        history = [
+            {
+                "id": str(p.id),
+                "order_id": p.order_id,
+                "consultation_id": str(p.consultation_id),
+                "farmer_name": p.consultation.user.full_name,
+                "amount": float(p.amount),
+                "vet_commission": float(p.vet_commission),
+                "status": p.status,
+                "is_disbursed": p.is_disbursed,
+                "paid_at": p.paid_at,
+                "disbursed_at": p.disbursed_at,
+            }
+            for p in qs.order_by("-created_at")[:50]
+        ]
+        return Response(
+            {
+                "gross_total": float(gross),
+                "net_commission": float(net),
+                "pending_disbursement": float(pending),
+                "disbursed_total": float(disbursed),
+                "daily": daily,
+                "history": history,
+            }
+        )
 
 
 class AdminUserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):

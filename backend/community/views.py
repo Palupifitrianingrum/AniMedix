@@ -1,16 +1,19 @@
+from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, generics, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 
 from config.exceptions import BadRequest
+from core.models import AppSettings
 
-from .models import CommunityComment, CommunityPost, PostLike, SavedPost
-from .serializers import CommunityCommentSerializer, CommunityPostSerializer
+from .ai import CommunityAIError, ask_community_ai
+from .models import CommunityAIQuery, CommunityComment, CommunityPost, PostLike, SavedPost
+from .serializers import AskAISerializer, CommunityCommentSerializer, CommunityPostSerializer
 
 
 def _base_posts_qs():
@@ -19,6 +22,7 @@ def _base_posts_qs():
         .annotate(
             likes_count=Count("likes", distinct=True),
             comments_count=Count("comments", filter=Q(comments__deleted_at__isnull=True), distinct=True),
+            reposts_count=Count("reposts", filter=Q(reposts__deleted_at__isnull=True), distinct=True),
         )
         .order_by("-created_at")
     )
@@ -76,8 +80,62 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
             return Response(CommunityCommentSerializer(qs, many=True).data)
         s = CommunityCommentSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        c = CommunityComment.objects.create(post=post, user=request.user, content=s.validated_data["content"])
+        parent_id = s.validated_data.get("parent_id")
+        if parent_id and not post.comments.filter(pk=parent_id, deleted_at__isnull=True).exists():
+            raise BadRequest("Komentar induk tidak ditemukan di topik ini.")
+        c = CommunityComment.objects.create(
+            post=post, user=request.user, parent_id=parent_id, content=s.validated_data["content"]
+        )
         return Response(CommunityCommentSerializer(c).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=None, responses={201: CommunityPostSerializer})
+    @action(detail=True, methods=["post"])
+    def repost(self, request, pk=None):
+        orig = self.get_object()
+        target = orig.repost_of or orig
+        note = (request.data.get("content") or "").strip() if isinstance(request.data, dict) else ""
+        post = CommunityPost.objects.create(
+            user=request.user,
+            category=target.category,
+            content=note or target.content,
+            repost_of=target,
+        )
+        return Response(CommunityPostSerializer(post, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=AskAISerializer, responses={201: None})
+    @action(detail=True, methods=["post"], url_path="ask-ai")
+    @transaction.atomic
+    def ask_ai(self, request, pk=None):
+        s = AskAISerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        post = CommunityPost.objects.select_for_update().filter(pk=pk, deleted_at__isnull=True).first()
+        if not post:
+            raise NotFound("Topik tidak ditemukan.")
+        limit = AppSettings.load().community_ai_quota
+        if post.ai_quota_used >= limit:
+            raise BadRequest("Kuota Tanya AI untuk topik ini sudah habis.")
+
+        comments = list(post.comments.filter(deleted_at__isnull=True).select_related("user").order_by("-created_at")[:5])
+        try:
+            answer = ask_community_ai(post, comments, s.validated_data["question"])
+        except CommunityAIError as exc:
+            raise BadRequest(str(exc))
+
+        q = CommunityAIQuery.objects.create(
+            post=post, user=request.user, question=s.validated_data["question"], answer=answer
+        )
+        post.ai_quota_used += 1
+        post.save(update_fields=["ai_quota_used"])
+        return Response(
+            {
+                "id": str(q.id),
+                "question": q.question,
+                "answer": q.answer,
+                "ai_quota_used": post.ai_quota_used,
+                "remaining_quota": max(0, limit - post.ai_quota_used),
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class ArchiveListView(generics.ListAPIView):

@@ -21,18 +21,20 @@ class AdminPortalTests(APITestCase):
         self.peternak = mk_user("peternak", "andi@x.co", address="Sleman, DIY")
         self.vet = mk_user("dokter", "sari@x.co")
 
-        self.animal = Animal.objects.create(user=self.peternak, tag_id="SP-001", name_or_code="Sapi A", species="sapi")
-        self.disease = Disease.objects.create(name="PMK", severity_level="Tinggi")
+        self.animal = Animal.objects.create(user=self.peternak, tag_id="SK-001", name_or_code="Sapi A", species="sapi_kerbau")
+        self.disease = Disease.objects.create(code="foot_and_mouth", name="PMK", severity_level="Tinggi")
         self.scan1 = Scan.objects.create(
-            user=self.peternak, animal=self.animal, image_url="s1.jpg", needs_review=True, region="Sleman"
+            user=self.peternak, animal=self.animal, needs_review=True, region="Sleman"
         )
         self.scan2 = Scan.objects.create(
-            user=self.peternak, animal=self.animal, image_url="s2.jpg", needs_review=False, region="Sleman"
+            user=self.peternak, animal=self.animal, needs_review=False, region="Sleman"
         )
         DetectionResult.objects.create(scan=self.scan1, disease=self.disease, confidence_score=90)
         DetectionResult.objects.create(scan=self.scan2, disease=self.disease, confidence_score=85)
 
-        c = Consultation.objects.create(user=self.peternak, vet=self.vet, status="selesai", ended_at=timezone.now())
+        c = Consultation.objects.create(
+            user=self.peternak, vet=self.vet, animal=self.animal, status="selesai", ended_at=timezone.now()
+        )
         Payment.objects.create(
             consultation=c, order_id="AMX-TEST01", amount=50000, vet_commission=40000, status="paid", paid_at=timezone.now()
         )

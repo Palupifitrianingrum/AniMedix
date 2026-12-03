@@ -36,6 +36,7 @@ urlpatterns = [
     path('api/vets/', include(vet_patterns)),
     path('api/users/', include(user_patterns)),
     path('api/animals/', include('livestock.urls')),
+    path('api/scans/', include('scanning.urls')),
     path('api/consultations/', include('consultation.urls')),
     path('api/payments/', include(payment_patterns)),
     path('api/notifications/', include(notification_patterns)),

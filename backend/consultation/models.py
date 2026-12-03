@@ -18,8 +18,9 @@ class Consultation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="consultations")
     vet = models.ForeignKey(User, on_delete=models.CASCADE, related_name="vet_consultations")
-    animal = models.ForeignKey(
-        "livestock.Animal", null=True, blank=True, on_delete=models.SET_NULL, related_name="consultations"
+    animal = models.ForeignKey("livestock.Animal", on_delete=models.CASCADE, related_name="consultations")
+    scan = models.ForeignKey(
+        "scanning.Scan", null=True, blank=True, on_delete=models.SET_NULL, related_name="consultations"
     )
     notes = models.TextField(blank=True)
     rejection_reason = models.TextField(blank=True)

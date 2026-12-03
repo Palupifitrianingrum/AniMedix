@@ -12,9 +12,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdmin, IsPeternak, IsVerifiedVet
-from activity.models import log_activity
+from activity.models import log_activity, notify
 from config.exceptions import BadRequest
 from core.models import AppSettings
+from scanning.models import MedicalRecord
 
 from .midtrans import MidtransError, create_qris_charge, verify_signature
 from .models import ChatMessage, Consultation, Payment
@@ -34,6 +35,18 @@ def _sync_expired(payment: Payment) -> None:
         payment.save(update_fields=["status"])
 
 
+def _complete_consultation(consultation: Consultation) -> None:
+    consultation.status = "selesai"
+    consultation.ended_at = timezone.now()
+    consultation.save(update_fields=["status", "ended_at"])
+    MedicalRecord.objects.create(
+        animal=consultation.animal,
+        consultation=consultation,
+        notes=consultation.notes or f"Konsultasi selesai dengan {consultation.vet.full_name}",
+        status="dalam_perawatan",
+    )
+
+
 class ConsultationViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
@@ -46,7 +59,7 @@ class ConsultationViewSet(
         if getattr(self, "swagger_fake_view", False):
             return Consultation.objects.none()
         u = self.request.user
-        qs = Consultation.objects.select_related("user", "vet").prefetch_related("payments")
+        qs = Consultation.objects.select_related("user", "vet", "animal").prefetch_related("payments")
         if u.role == "admin":
             return qs
         if u.role == "dokter":
@@ -123,15 +136,14 @@ class ConsultationViewSet(
 
     @extend_schema(request=None, responses=ConsultationSerializer)
     @action(detail=True, methods=["post"])
+    @transaction.atomic
     def complete(self, request, pk=None):
         consultation = self.get_object()
         if request.user.id not in (consultation.user_id, consultation.vet_id):
             raise PermissionDenied()
         if consultation.status != "berlangsung":
             raise BadRequest("Hanya konsultasi berlangsung yang dapat diselesaikan.")
-        consultation.status = "selesai"
-        consultation.ended_at = timezone.now()
-        consultation.save(update_fields=["status", "ended_at"])
+        _complete_consultation(consultation)
         return Response(ConsultationSerializer(consultation).data)
 
     @extend_schema(request=ChatMessageSerializer, responses=ChatMessageSerializer(many=True))
@@ -159,9 +171,7 @@ class ConsultationViewSet(
 
         session_limit = timedelta(minutes=AppSettings.load().session_minutes)
         if consultation.started_at and timezone.now() > consultation.started_at + session_limit:
-            consultation.status = "selesai"
-            consultation.ended_at = timezone.now()
-            consultation.save(update_fields=["status", "ended_at"])
+            _complete_consultation(consultation)
             raise BadRequest("Sesi konsultasi telah berakhir.")
 
         s = ChatMessageSerializer(data=request.data)
@@ -203,6 +213,12 @@ class AdminPaymentDisburseView(APIView):
         payment.disbursed_at = timezone.now()
         payment.save(update_fields=["is_disbursed", "disbursed_at"])
         log_activity(request.user, "payment_disbursed", f"Komisi {payment.order_id} dicairkan", payment.id)
+        notify(
+            payment.consultation.vet,
+            "Komisi Dicairkan",
+            f"Komisi untuk order {payment.order_id} sebesar Rp{int(payment.vet_commission)} telah dicairkan.",
+            "payment_disbursed",
+        )
         return Response(PaymentSerializer(payment).data)
 
 
@@ -231,6 +247,18 @@ class MidtransWebhookView(APIView):
             else:
                 payment.status = "paid"
                 payment.paid_at = now
+                notify(
+                    payment.consultation.user,
+                    "Pembayaran Lunas",
+                    f"Pembayaran konsultasi {payment.order_id} berhasil diterima.",
+                    "payment_paid",
+                )
+                notify(
+                    payment.consultation.vet,
+                    "Pembayaran Konsultasi Lunas",
+                    f"Pembayaran {payment.order_id} lunas. Anda dapat memulai sesi konsultasi.",
+                    "payment_paid",
+                )
             payment.save(update_fields=["status", "paid_at"])
         elif tx in ("expire", "cancel", "deny") and payment.status == "pending":
             payment.status = "expired"

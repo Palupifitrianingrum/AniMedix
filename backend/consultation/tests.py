@@ -7,7 +7,10 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from accounts.models import User, VetProfile
+from activity.models import Notification
 from core.models import AppSettings
+from livestock.models import Animal
+from scanning.models import MedicalRecord, Scan
 
 from .models import Consultation, Payment
 
@@ -33,19 +36,32 @@ class ConsultationE2ETests(APITestCase):
         self.vet_profile = VetProfile.objects.create(user=self.vet, verification_status="verified", fee=50000)
         self.unverified_vet = mk_user("dokter", "baru@x.co")
         VetProfile.objects.create(user=self.unverified_vet, verification_status="pending")
+        self.animal = Animal.objects.create(
+            user=self.peternak, tag_id="SK-001", name_or_code="Sapi A", species="sapi_kerbau"
+        )
+        self.scan = Scan.objects.create(user=self.peternak, animal=self.animal)
 
     def test_end_to_end_consultation_payment_chat_disburse_review(self):
         self.client.force_authenticate(self.peternak)
 
+        # tanpa animal ditolak (400)
+        no_animal = self.client.post("/api/consultations/", {"vet": str(self.vet.id)}, format="json")
+        self.assertEqual(no_animal.status_code, 400)
+
         # dokter belum terverifikasi ditolak
-        bad_vet = self.client.post("/api/consultations/", {"vet": str(self.unverified_vet.id)}, format="json")
+        bad_vet = self.client.post(
+            "/api/consultations/", {"vet": str(self.unverified_vet.id), "animal": str(self.animal.id)}, format="json"
+        )
         self.assertEqual(bad_vet.status_code, 400)
 
-        # buat konsultasi dengan dokter terverifikasi
+        # buat konsultasi dengan dokter terverifikasi, hewan spesifik, dan tautan scan
         r_create = self.client.post(
-            "/api/consultations/", {"vet": str(self.vet.id), "notes": "Sapi demam"}, format="json"
+            "/api/consultations/",
+            {"vet": str(self.vet.id), "animal": str(self.animal.id), "scan": str(self.scan.id), "notes": "Sapi demam"},
+            format="json",
         )
         self.assertEqual(r_create.status_code, 201, r_create.data)
+        self.assertEqual(r_create.data["animal_detail"]["tag_id"], "SK-001")
         cid = r_create.data["id"]
         order_id = r_create.data["payment"]["order_id"]
         self.assertEqual(float(r_create.data["payment"]["amount"]), 50000.0)
@@ -110,10 +126,11 @@ class ConsultationE2ETests(APITestCase):
         self.assertEqual(len(polled.data), 1)
         self.assertEqual(polled.data[0]["message"], "Halo pak")
 
-        # selesaikan konsultasi
+        # selesaikan konsultasi -> MedicalRecord otomatis dibuat
         r_done = self.client.post(f"/api/consultations/{cid}/complete/")
         self.assertEqual(r_done.status_code, 200)
         self.assertEqual(r_done.data["status"], "selesai")
+        self.assertTrue(MedicalRecord.objects.filter(consultation_id=cid, animal=self.animal).exists())
 
         # beri rating & cek daftar dokter
         r_rev = self.client.post(
@@ -133,9 +150,34 @@ class ConsultationE2ETests(APITestCase):
         self.assertEqual(r_disb.status_code, 200)
         self.assertTrue(r_disb.data["is_disbursed"])
 
+        # dokter yang menangani konsultasi boleh mengakses /api/animals/{id}/medical-records/
+        self.client.force_authenticate(self.vet)
+        self.assertEqual(
+            len(self.client.get(f"/api/animals/{self.animal.id}/medical-records/").data["medical_records"]), 1
+        )
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.get(f"/api/animals/{self.animal.id}/medical-records/").status_code, 403)
+
+        # rekap pendapatan dokter & notifikasi otomatis
+        self.client.force_authenticate(self.vet)
+        r_earn = self.client.get("/api/vets/me/earnings/")
+        self.assertEqual(r_earn.status_code, 200)
+        self.assertEqual(r_earn.data["gross_total"], 50000.0)
+        self.assertEqual(r_earn.data["net_commission"], 40000.0)
+        self.assertEqual(r_earn.data["disbursed_total"], 40000.0)
+        self.assertEqual(r_earn.data["pending_disbursement"], 0.0)
+        self.assertEqual(len(r_earn.data["daily"]), 1)
+        self.assertEqual(len(r_earn.data["history"]), 1)
+
+        vet_notifs = set(Notification.objects.filter(user=self.vet).values_list("notif_type", flat=True))
+        self.assertTrue({"consultation_new", "payment_paid", "payment_disbursed"}.issubset(vet_notifs))
+        self.assertTrue(Notification.objects.filter(user=self.peternak, notif_type="payment_paid").exists())
+
     def test_payment_expiry_and_vet_reject_refund(self):
         self.client.force_authenticate(self.peternak)
-        c1 = self.client.post("/api/consultations/", {"vet": str(self.vet.id)}, format="json").data
+        c1 = self.client.post(
+            "/api/consultations/", {"vet": str(self.vet.id), "animal": str(self.animal.id)}, format="json"
+        ).data
         Payment.objects.filter(order_id=c1["payment"]["order_id"]).update(
             expires_at=timezone.now() - timedelta(minutes=1)
         )
@@ -143,7 +185,9 @@ class ConsultationE2ETests(APITestCase):
         self.assertEqual(Payment.objects.get(order_id=c1["payment"]["order_id"]).status, "expired")
 
         # konsultasi kedua: sudah bayar lalu ditolak dokter -> otomatis refunded
-        c2 = self.client.post("/api/consultations/", {"vet": str(self.vet.id)}, format="json").data
+        c2 = self.client.post(
+            "/api/consultations/", {"vet": str(self.vet.id), "animal": str(self.animal.id)}, format="json"
+        ).data
         oid2 = c2["payment"]["order_id"]
         self.client.force_authenticate(None)
         self.client.post(
@@ -165,7 +209,9 @@ class ConsultationE2ETests(APITestCase):
 
     def test_chat_auto_closes_after_session_minutes(self):
         self.client.force_authenticate(self.peternak)
-        c = self.client.post("/api/consultations/", {"vet": str(self.vet.id)}, format="json").data
+        c = self.client.post(
+            "/api/consultations/", {"vet": str(self.vet.id), "animal": str(self.animal.id)}, format="json"
+        ).data
         oid = c["payment"]["order_id"]
         Payment.objects.filter(order_id=oid).update(status="paid", paid_at=timezone.now())
         Consultation.objects.filter(pk=c["id"]).update(
