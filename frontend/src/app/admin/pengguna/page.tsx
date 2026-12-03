@@ -28,7 +28,6 @@ import { adminService } from "@/services/admin";
 import { getAccessToken } from "@/lib/api";
 import type { AppUser, UserRole } from "@/lib/admin/seed";
 import { useTable } from "@/hooks/useTable";
-import { confirmDialog } from "@/store/useConfirmStore";
 import { toast } from "@/store/useToastStore";
 import { downloadText, toCSV } from "@/lib/download";
 import { fmtDate, fmtDateTime } from "@/lib/format";
@@ -73,13 +72,6 @@ export default function PenggunaPage() {
   };
 
   const user = U.find((u) => u.id === openId);
-
-  const removeUser = async (u: AppUser) => {
-    if (!(await confirmDialog({ title: `Hapus akun ${u.nama}?`, description: "Tindakan ini tidak bisa dibatalkan.", confirmText: "Hapus akun", isDestructive: true }))) return;
-    update((d) => (d.users = d.users.filter((x) => x.id !== u.id)), { jenis: "Pengguna", teks: `${me} menghapus akun ${u.nama}` });
-    setOpenId(null);
-    toast("Akun dihapus");
-  };
 
   const saveNew = () => {
     const nama = form.nama.trim(), kontak = form.kontak.trim(), wilayah = form.wilayah.trim();
@@ -208,35 +200,19 @@ export default function PenggunaPage() {
         title={user?.nama ?? ""}
         sub={user ? `${user.id} · ${user.peran}` : ""}
         actions={
-          user && (
-            <>
-              <Button variant="danger" shape="rounded" size="sm" onClick={() => removeUser(user)}>
-                Hapus akun
-              </Button>
-              <Button
-                variant="outline"
-                shape="rounded"
-                size="sm"
-                onClick={() => {
-                  update(() => {}, { jenis: "Pengguna", teks: `${me} mereset kata sandi ${user.nama}` });
-                  toast(`Tautan reset dikirim ke ${user.kontak}`);
-                  setOpenId(null);
-                }}
-              >
-                Reset kata sandi
-              </Button>
-              <Button
-                variant="teal"
-                shape="rounded"
-                size="sm"
-                onClick={() => {
-                  toggleUser(user);
-                  setOpenId(null);
-                }}
-              >
-                {user.status === "Aktif" ? "Tangguhkan" : "Aktifkan"}
-              </Button>
-            </>
+          user &&
+          user.peran !== "Admin" && (
+            <Button
+              variant="teal"
+              shape="rounded"
+              size="sm"
+              onClick={() => {
+                toggleUser(user);
+                setOpenId(null);
+              }}
+            >
+              {user.status === "Aktif" ? "Tangguhkan" : "Aktifkan"}
+            </Button>
           )
         }
       >

@@ -76,7 +76,7 @@ export const useAdminStore = create<AdminState>()(
                       : "Peternak",
                 kontak: u.phone || u.email,
                 wilayah: u.address || "-",
-                ternak: 0,
+                ternak: u.animals_count ?? 0,
                 status: u.is_active !== false ? "Aktif" : "Ditangguhkan",
                 gabung: u.created_at ? u.created_at.slice(0, 10) : "-",
               })
@@ -117,9 +117,11 @@ export const useAdminStore = create<AdminState>()(
               (t): Consultation => ({
                 id: t.id,
                 tgl: t.created_at ? t.created_at.slice(0, 10) : "-",
-                peternak: t.order_id,
-                dokter: "Dokter Hewan",
-                topik: "Konsultasi Online",
+                peternak: t.farmer_name || t.order_id,
+                dokter: t.vet_name || "Dokter Hewan",
+                topik: t.notes?.trim()
+                  ? t.notes.split("\n")[0].slice(0, 80)
+                  : "Konsultasi Online",
                 durasi: d.settings.durasi,
                 tarif: Number(t.amount) || d.settings.tarif,
                 status: statusMap[t.status] ?? "Menunggu",
@@ -147,9 +149,9 @@ export const useAdminStore = create<AdminState>()(
               (sc): Scan => ({
                 id: sc.id,
                 ternak: sc.species || "Ternak",
-                pemilik: "-",
+                pemilik: sc.owner_name || "-",
                 wilayah: sc.region || "-",
-                deteksi: sc.severity_level || "-",
+                deteksi: sc.disease_name || sc.severity_level || "-",
                 yakin: sc.confidence ?? 0,
                 risiko:
                   sc.severity_level === "Tinggi"
@@ -162,7 +164,7 @@ export const useAdminStore = create<AdminState>()(
                     ? sc.review_status
                     : "Baru",
                 saran: sc.admin_advice || "",
-                ts: new Date(sc.created_at).getTime(),
+                ts: new Date(sc.scanned_at || sc.created_at).getTime(),
               })
             );
           }
