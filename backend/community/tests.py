@@ -30,6 +30,19 @@ class CommunityTests(APITestCase):
         self.assertEqual(c.status_code, 201)
         self.assertEqual(c.data["author_role"], "dokter")
 
+        # balasan komentar bertingkat (parent_id) & repost
+        reply = self.client.post(
+            f"/api/community/posts/{pid}/comments/",
+            {"content": "Setuju dok", "parent_id": c.data["id"]},
+            format="json",
+        )
+        self.assertEqual(reply.status_code, 201)
+        self.assertEqual(str(reply.data["parent_id"]), c.data["id"])
+
+        repost = self.client.post(f"/api/community/posts/{pid}/repost/", {"content": "Info penting"}, format="json")
+        self.assertEqual(repost.status_code, 201)
+        self.assertEqual(str(repost.data["repost_of"]), pid)
+
         self.assertTrue(self.client.post(f"/api/community/posts/{pid}/like/").data["liked"])
         self.assertTrue(self.client.post(f"/api/community/posts/{pid}/save/").data["saved"])
 
@@ -44,7 +57,7 @@ class CommunityTests(APITestCase):
         # u1 soft-delete -> hilang dari feed, muncul di arsip deleted
         self.client.force_authenticate(self.u1)
         self.assertEqual(self.client.delete(f"/api/community/posts/{pid}/").status_code, 204)
-        self.assertEqual(self.client.get("/api/community/posts/").data["count"], 0)
+        self.assertEqual(self.client.get("/api/community/posts/").data["count"], 1)  # tersisa repost
         self.assertEqual(self.client.get("/api/community/archive/?tab=deleted").data["count"], 1)
 
     def test_ask_ai_with_quota_limit(self):

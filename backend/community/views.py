@@ -22,6 +22,7 @@ def _base_posts_qs():
         .annotate(
             likes_count=Count("likes", distinct=True),
             comments_count=Count("comments", filter=Q(comments__deleted_at__isnull=True), distinct=True),
+            reposts_count=Count("reposts", filter=Q(reposts__deleted_at__isnull=True), distinct=True),
         )
         .order_by("-created_at")
     )
@@ -79,8 +80,27 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
             return Response(CommunityCommentSerializer(qs, many=True).data)
         s = CommunityCommentSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        c = CommunityComment.objects.create(post=post, user=request.user, content=s.validated_data["content"])
+        parent_id = s.validated_data.get("parent_id")
+        if parent_id and not post.comments.filter(pk=parent_id, deleted_at__isnull=True).exists():
+            raise BadRequest("Komentar induk tidak ditemukan di topik ini.")
+        c = CommunityComment.objects.create(
+            post=post, user=request.user, parent_id=parent_id, content=s.validated_data["content"]
+        )
         return Response(CommunityCommentSerializer(c).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=None, responses={201: CommunityPostSerializer})
+    @action(detail=True, methods=["post"])
+    def repost(self, request, pk=None):
+        orig = self.get_object()
+        target = orig.repost_of or orig
+        note = (request.data.get("content") or "").strip() if isinstance(request.data, dict) else ""
+        post = CommunityPost.objects.create(
+            user=request.user,
+            category=target.category,
+            content=note or target.content,
+            repost_of=target,
+        )
+        return Response(CommunityPostSerializer(post, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=AskAISerializer, responses={201: None})
     @action(detail=True, methods=["post"], url_path="ask-ai")

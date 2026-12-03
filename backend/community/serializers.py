@@ -8,6 +8,7 @@ class CommunityPostSerializer(serializers.ModelSerializer):
     author_role = serializers.CharField(source="user.role", read_only=True)
     likes_count = serializers.IntegerField(read_only=True, default=0)
     comments_count = serializers.IntegerField(read_only=True, default=0)
+    reposts_count = serializers.IntegerField(read_only=True, default=0)
     is_liked = serializers.SerializerMethodField()
     is_saved = serializers.SerializerMethodField()
 
@@ -20,15 +21,17 @@ class CommunityPostSerializer(serializers.ModelSerializer):
             "author_role",
             "category",
             "content",
+            "repost_of",
             "ai_quota_used",
             "likes_count",
             "comments_count",
+            "reposts_count",
             "is_liked",
             "is_saved",
             "deleted_at",
             "created_at",
         ]
-        read_only_fields = ["id", "user", "author_name", "author_role", "ai_quota_used", "deleted_at", "created_at"]
+        read_only_fields = ["id", "user", "author_name", "author_role", "repost_of", "ai_quota_used", "deleted_at", "created_at"]
 
     def _has(self, rel, obj) -> bool:
         req = self.context.get("request")
@@ -46,10 +49,11 @@ class CommunityPostSerializer(serializers.ModelSerializer):
 class CommunityCommentSerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source="user.full_name", read_only=True)
     author_role = serializers.CharField(source="user.role", read_only=True)
+    parent_id = serializers.UUIDField(required=False, allow_null=True)
 
     class Meta:
         model = CommunityComment
-        fields = ["id", "user", "author_name", "author_role", "content", "created_at"]
+        fields = ["id", "user", "author_name", "author_role", "parent_id", "content", "created_at"]
         read_only_fields = ["id", "user", "author_name", "author_role", "created_at"]
 
 
