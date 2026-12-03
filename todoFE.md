@@ -11,12 +11,14 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
 - [x] Ternak: List, tambah, edit, & hapus ternak (`GET/POST/PATCH/DELETE /api/animals/`), upload foto ternak, 6 kategori `species` fix, & pembacaan riwayat medis terpadu (`GET /api/animals/{id}/medical-records/`)
 - [x] Klinik, Dokter, Blog, & Komunitas: Fetch `/api/clinics/`, `/api/vets/`, `/api/education/`, `/api/community/posts/`, komentar, like, save, edit/hapus post milik sendiri (`PATCH/DELETE`), serta Arsip (`/api/community/archive/`)
 - [x] Riwayat Pemeriksaan (`/riwayat`) & Notifikasi Lonceng (`/api/notifications/`)
-- [x] Konsultasi (Sisi Peternak): Buat order, polling chat (`/api/consultations/{id}/messages/`), akhiri sesi (`/complete/`), & kirim ulasan/rating (`/review/`)
+- [x] Konsultasi (Sisi Peternak): Modal pilih hewan (terdaftar + scan terbaru / tak terdaftar + riwayat scan / tanpa data), buat order (`animal`, `scan`, `notes`), polling chat (`/api/consultations/{id}/messages/`), akhiri sesi (`/complete/`), & kirim ulasan/rating (`/review/`)
+- [x] Komunitas: Sinkronisasi `repost` (`POST /api/community/posts/{id}/repost/`) & balasan komentar bertingkat (`parent_id`), serta service `askAi` (`POST /api/community/posts/{id}/ask-ai/`)
+- [x] Service Scan AI: `scansService` (`GET/POST /api/scans/`, `GET /api/scans/{id}/`) siap dipakai oleh halaman `/scan`
 - [x] **Portal Dokter Hewan (`/dashboard/dokter/*`):**
   - Layout, Sidebar, Route Guard (`role === "dokter"`), dan Banner Gerbang Verifikasi.
   - Dashboard Dokter (`/dashboard/dokter`): 6 kartu ringkasan, panel *Perlu Tindakan* (Terima/Tolak), daftar *Konsultasi Aktif* dengan countdown, 5 notifikasi terbaru, dan grafik pendapatan 7/30 hari.
   - Daftar Konsultasi (`/dashboard/dokter/konsultasi`) & Ruang Konsultasi (`/dashboard/dokter/konsultasi/[id]`): polling chat `?after=`, timer sesi, info peternak/hewan/pembayaran, aksi Terima, Tolak (dengan alasan + info refund), dan Akhiri Konsultasi.
-  - Pendapatan (`/dashboard/dokter/pendapatan`), Notifikasi (`/dashboard/dokter/notifikasi`), dan Profil & Pengaturan (`/dashboard/dokter/pengaturan` — 4 tab: Profil Umum, Data Praktik, Keamanan, Preferensi).
+  - Pendapatan (`/dashboard/dokter/pendapatan` -> `GET /api/vets/me/earnings/`), Notifikasi (`/dashboard/dokter/notifikasi`), dan Profil & Pengaturan (`/dashboard/dokter/pengaturan` — 4 tab: Profil Umum, Data Praktik, Keamanan, Preferensi).
 - [x] **Alur Daftar & Verifikasi Dokter di Profil User (`/profil`):**
   - Tombol **Daftar sebagai Dokter** di sidebar user (di bawah *Pusat Bantuan*) & di halaman `/profil`.
   - Form verifikasi STR, SIP, & Ijazah (`GET/POST /api/vets/me/verification/`, PDF/JPG/PNG maks 5 MB) yang langsung masuk ke antrean Admin.
@@ -33,16 +35,13 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
 
 ## Yang Masih Diperlukan & Perlu Dikerjakan
 
-### 1. Integrasi AI Scan & Rekomendasi Dokter *(Menunggu Backend `scanning`)*
-- [ ] **Sambungkan `/scan` ke Endpoint Scan Backend:** Saat `backend/scanning/views.py` (`/api/scans/` & `/api/scans/{id}/submit/`) selesai dibangun, ganti simulasi di `useScanStore` agar mengirim gambar/gejala ke backend dan menerima diagnosis CV + Tabular + Gemini.
+### 1. Integrasi AI Scan & Rekomendasi Dokter
+- [ ] **Sambungkan `/scan` ke `scansService` (`POST /api/scans/`):** Ganti simulasi di `useScanStore` agar mengirim gambar/gejala ke `scansService.create(...)` dan menerima diagnosis CV + Gemini dari backend.
 - [ ] **Rekomendasi Dokter di `/scan/hasil`:** Gunakan `recommended_specialization` dari hasil scan untuk memanggil `GET /api/vets/?specialization=...` dan tampilkan dokter rekomendasi langsung di halaman hasil.
-- [ ] **Teruskan Konteks ke Konsultasi:** Saat lanjut konsultasi dari `/scan/hasil`, kirim `animal` dan ringkasan hasil scan di `notes` ke `POST /api/consultations/`.
 
-### 2. Pembayaran QRIS Live & Sinkronisasi Komunitas
+### 2. Pembayaran QRIS Live & UI Tanya AI Komunitas
 - [ ] **Pembayaran QRIS Live (`/konsultasi/bayar/[orderId]`):** Tampilkan `qris_url` asli dari Midtrans dan lakukan polling status `payment.status === "paid"` dari `GET /api/consultations/{id}/` menggantikan tombol simulasi bayar manual.
-- [ ] **Komunitas — Sinkronisasi Fitur Tambahan:**
-  - Hapus atau sinkronkan fitur **Repost** dan **balasan bertingkat (`parentId`)** jika backend menambahkan dukungan di `community/models.py`.
-  - *(Opsional sesuai `FLOW_APLIKASI.md`)* Tambahkan UI **Tanya LLM per Topik** (`POST /api/community/posts/{id}/ask-ai/`) + tampilan sisa kuota jika endpoint tersebut dibuat di backend.
+- [ ] **UI Tanya LLM per Topik (`/komunitas`):** *(Opsional)* Tambahkan UI pemanggil `communityService.askAi(postId, question)` + tampilan sisa kuota (`remaining_quota`).
 
 ### 3. Keamanan Route, Pengujian, & Operasional
 - [x] **Route Guard Portal Peternak, Dokter, & Admin:** `/dashboard`, `/ternak`, `/riwayat`, `/arsip`, `/profil`, `/pengaturan`, `/dashboard/dokter/*`, dan `/admin/*` sudah dilindungi `RoleGuard` (`frontend/src/components/auth/RoleGuard.tsx`) sehingga user yang belum login diarahkan ke `/login` dan tiap role tidak bisa mengakses portal role lain.
@@ -53,23 +52,10 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
 
 ---
 
-## Status Endpoint Backend (`backend/`)
-
-### A. Endpoint yang Baru Ditambahkan di Backend *(Siap Disambungkan di Frontend)*
+## Endpoint Backend yang Belum Tersambung Penuh di Frontend UI
 | Modul | Method & Endpoint | Kegunaan di Frontend |
 |---|---|---|
-| **Scanning AI** | `POST /api/scans/` | Mulai sesi scan 1-langkah (unggah foto + jenis ternak, auto-buat `Animal` jika kosong, jalankan CV + Gemini) |
-| **Scanning AI** | `GET /api/scans/` & `GET /api/scans/{id}/` | Riwayat hasil scan AI yang tersimpan di server |
-| **Ternak** | `GET /api/animals/{id}/medical-records/` | Riwayat medis terpadu (`MedicalRecord`: gabungan hasil scan AI & konsultasi dokter) di `/ternak/[id]` dan panel info ruang konsultasi dokter |
-| **Dokter** | `GET /api/vets/me/earnings/` | Rekap komisi total, belum cair, sudah cair, & agregat harian |
-| **Dokter** | Trigger notifikasi otomatis | Notifikasi otomatis saat ada konsultasi baru, pembayaran lunas, hasil verifikasi, dan pencairan komisi |
-| **Dokter** | Serializer `animal_detail` di `ConsultationSerializer` | Mengembalikan detail `species`, `name_or_code`, `breed`, `age_group`, `history` di ruang konsultasi dokter |
-| **Komunitas** | `POST /api/community/posts/{id}/repost/` | Fitur Repost di `/komunitas` tersimpan di server |
-| **Komunitas** | Field `parent_id` pada `CommunityComment` | Balasan komentar bertingkat tersimpan di server |
-| **Komunitas** | `POST /api/community/posts/{id}/ask-ai/` | Fitur Tanya LLM per topik dengan kuota (`FLOW_APLIKASI.md` 2.5) |
-
-### B. Endpoint yang Sudah Ada di Backend & Belum Tersambung Penuh di Frontend
-| Modul | Method & Endpoint | Kegunaan di Frontend |
-|---|---|---|
+| **Scanning AI** | `POST /api/scans/` & `GET /api/scans/` | Sambungkan UI `/scan` dan `/riwayat` ke `scansService` |
 | **Konsultasi** | `GET /api/consultations/{id}/` | Polling status `payment.status === "paid"` & tampilkan `qris_url` di `/konsultasi/bayar/[orderId]` |
 | **Dokter Filter** | `GET /api/vets/?specialization=...` | Rekomendasi dokter otomatis di `/scan/hasil` sesuai `recommended_specialization` |
+| **Komunitas** *(Opsional)* | `POST /api/community/posts/{id}/ask-ai/` | Tambahkan UI Tanya LLM per topik di `/komunitas` via `communityService.askAi()` |
