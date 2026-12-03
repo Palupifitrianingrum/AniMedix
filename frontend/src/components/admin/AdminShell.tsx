@@ -15,7 +15,6 @@ import {
   Search,
   Bell,
   Loader2,
-  PawPrint,
   Building2,
   BookOpen,
 } from "lucide-react";
@@ -27,12 +26,22 @@ import { confirmDialog } from "@/store/useConfirmStore";
 import { toast } from "@/store/useToastStore";
 import { useMounted } from "@/hooks/useMounted";
 import { ConfirmHost, ToastHost } from "@/components/ui";
+import LogoMark from "@/components/layout/LogoMark";
 
 const NAV = [
   { href: "/admin", label: "Ringkasan", icon: LayoutDashboard },
-  { href: "/admin/verifikasi", label: "Verifikasi dokter", icon: ShieldCheck, badge: true },
+  {
+    href: "/admin/verifikasi",
+    label: "Verifikasi dokter",
+    icon: ShieldCheck,
+    badge: true,
+  },
   { href: "/admin/pengguna", label: "Pengguna", icon: Users },
-  { href: "/admin/konsultasi", label: "Konsultasi & komisi", icon: MessageSquareText },
+  {
+    href: "/admin/konsultasi",
+    label: "Konsultasi & komisi",
+    icon: MessageSquareText,
+  },
   { href: "/admin/klinik", label: "Klinik", icon: Building2 },
   { href: "/admin/edukasi", label: "Artikel edukasi", icon: BookOpen },
   { href: "/admin/scan", label: "Pemantauan scan AI", icon: ScanLine },
@@ -44,10 +53,18 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const { logout: authLogout } = useAuthStore();
-  const pending = useAdminStore((s) => s.data.vets.filter((v) => v.status === "menunggu").length);
+  const pending = useAdminStore(
+    (s) => s.data.vets.filter((v) => v.status === "menunggu").length,
+  );
 
   const logout = async () => {
-    if (await confirmDialog({ title: "Keluar dari portal admin?", confirmText: "Keluar", isDestructive: true })) {
+    if (
+      await confirmDialog({
+        title: "Keluar dari portal admin?",
+        confirmText: "Keluar",
+        isDestructive: true,
+      })
+    ) {
       await authLogout();
       toast("Anda telah keluar");
       router.push("/login");
@@ -59,16 +76,26 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col bg-teal-dark px-4 py-6 text-[#d7ecea] transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full"
+          open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <Link href="/admin" className="mb-6 flex items-center gap-3 px-2" onClick={onClose}>
-          <strong className="block font-[family-name:var(--font-editorial)] uppercase text-2xl tracking-[-0.02em] leading-none text-[#f8fafc]">AniMedix</strong>
+        <Link
+          href="/admin"
+          className="mb-6 flex items-center gap-3 px-2"
+          onClick={onClose}
+        >
+          <LogoMark className="h-9 w-9" />
+          <strong className="block font-[family-name:var(--font-editorial)] uppercase text-2xl tracking-[-0.02em] leading-none text-[#f8fafc]">
+            AniMedix
+          </strong>
         </Link>
 
         <nav aria-label="Menu admin" className="flex flex-col gap-1">
           {NAV.map(({ href, label, icon: Icon, badge }) => {
-            const active = href === "/admin" ? pathname === "/admin" : pathname?.startsWith(href);
+            const active =
+              href === "/admin"
+                ? pathname === "/admin"
+                : pathname?.startsWith(href);
             return (
               <Link
                 key={href}
@@ -77,13 +104,20 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-bold transition-colors",
-                  active ? "bg-olive-light text-[#18321a]" : "text-[#b8d6d3] hover:bg-white/10 hover:text-white"
+                  active
+                    ? "bg-olive-light text-[#18321a]"
+                    : "text-[#b8d6d3] hover:bg-white/10 hover:text-white",
                 )}
               >
-                <Icon className="h-5 w-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
+                <Icon
+                  className="h-5 w-5 shrink-0 stroke-[1.8]"
+                  aria-hidden="true"
+                />
                 {label}
                 {badge && pending > 0 && (
-                  <span className="ml-auto rounded-full bg-coral-accent px-2 py-0.5 text-[11px] text-white">{pending}</span>
+                  <span className="ml-auto rounded-full bg-coral-accent px-2 py-0.5 text-[11px] text-white">
+                    {pending}
+                  </span>
                 )}
               </Link>
             );
@@ -95,15 +129,27 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
             <span className="h-2.5 w-2.5 rounded-full bg-[#77e0e4] ring-4 ring-[#77e0e4]/20" />
             <div>
               <b className="block text-[12.5px] text-white">Layanan AI aktif</b>
-              <small className="text-[11.5px] text-[#8fb7b4]">Ketepatan model 96,4%</small>
+              <small className="text-[11.5px] text-[#8fb7b4]">
+                Ketepatan model 96,4%
+              </small>
             </div>
           </div>
-          <button type="button" onClick={logout} className="rounded-xl bg-white/10 py-2.5 text-sm font-bold text-white hover:bg-white/15 cursor-pointer">
+          <button
+            type="button"
+            onClick={logout}
+            className="rounded-xl bg-white/10 py-2.5 text-sm font-bold text-white hover:bg-white/15 cursor-pointer"
+          >
             Keluar
           </button>
         </div>
       </aside>
-      {open && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={onClose} aria-hidden="true" />}
+      {open && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
     </>
   );
 }
@@ -117,7 +163,8 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
 
   React.useEffect(() => {
     const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setNotifOpen(false);
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node))
+        setNotifOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
@@ -125,7 +172,12 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
 
   return (
     <header className="sticky top-0 z-30 flex h-[72px] items-center gap-4 border-b border-border-hairline bg-white/90 px-4 backdrop-blur-md sm:px-8">
-      <button type="button" onClick={onMenu} aria-label="Buka menu" className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-hairline lg:hidden cursor-pointer">
+      <button
+        type="button"
+        onClick={onMenu}
+        aria-label="Buka menu"
+        className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-hairline lg:hidden cursor-pointer"
+      >
         <Menu className="h-5 w-5" />
       </button>
 
@@ -151,7 +203,9 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
             className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border-hairline bg-white hover:bg-slate-50 cursor-pointer"
           >
             <Bell className="h-5 w-5" />
-            {unread && <i className="absolute right-2 top-2 h-2 w-2 rounded-full bg-coral-accent ring-2 ring-white" />}
+            {unread && (
+              <i className="absolute right-2 top-2 h-2 w-2 rounded-full bg-coral-accent ring-2 ring-white" />
+            )}
           </button>
           {notifOpen && (
             <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-slate-100 bg-white p-2 shadow-2xl">
@@ -160,7 +214,9 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
                 <button
                   type="button"
                   className="text-xs font-bold text-teal-accent hover:underline cursor-pointer"
-                  onClick={() => update((d) => d.notifs.forEach((n) => (n.unread = false)))}
+                  onClick={() =>
+                    update((d) => d.notifs.forEach((n) => (n.unread = false)))
+                  }
                 >
                   Tandai dibaca
                 </button>
@@ -170,15 +226,28 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
                   <li key={n.id}>
                     <button
                       type="button"
-                      onClick={() => update((d) => d.notifs.forEach((x) => x.id === n.id && (x.unread = false)))}
-                      className={cn("w-full rounded-xl px-3 py-2.5 text-left hover:bg-slate-50 cursor-pointer", n.unread && "bg-teal-tint/60")}
+                      onClick={() =>
+                        update((d) =>
+                          d.notifs.forEach(
+                            (x) => x.id === n.id && (x.unread = false),
+                          ),
+                        )
+                      }
+                      className={cn(
+                        "w-full rounded-xl px-3 py-2.5 text-left hover:bg-slate-50 cursor-pointer",
+                        n.unread && "bg-teal-tint/60",
+                      )}
                     >
                       <b className="block text-[13px] text-teal-dark">{n.t}</b>
                       <small className="text-xs text-slate-500">{n.s}</small>
                     </button>
                   </li>
                 ))}
-                {!data.notifs.length && <li className="px-3 py-3 text-sm text-slate-500">Belum ada notifikasi.</li>}
+                {!data.notifs.length && (
+                  <li className="px-3 py-3 text-sm text-slate-500">
+                    Belum ada notifikasi.
+                  </li>
+                )}
               </ul>
             </div>
           )}
@@ -198,7 +267,11 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
   );
 }
 
-export default function AdminShell({ children }: { children: React.ReactNode }) {
+export default function AdminShell({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const mounted = useMounted();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const syncFromBackend = useAdminStore((s) => s.syncFromBackend);
@@ -214,7 +287,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   if (!mounted) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface-bg text-slate-400">
-        <Loader2 className="h-8 w-8 animate-spin" aria-label="Memuat portal admin" />
+        <Loader2
+          className="h-8 w-8 animate-spin"
+          aria-label="Memuat portal admin"
+        />
       </div>
     );
   }
@@ -224,11 +300,14 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onMenu={() => setMenuOpen(true)} />
-        <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-7 sm:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-7 sm:px-8">
+          {children}
+        </main>
         <footer className="flex flex-col gap-2 bg-teal-dark px-8 py-5 text-xs text-[#b8d6d3] sm:flex-row sm:items-center sm:justify-between">
           <span>
             <i className="mr-2 inline-block h-5 w-5 rounded-md bg-teal-accent align-middle" />
-            <b className="font-display text-sm text-white">AniMedix</b> Solusi cerdas kesehatan hewan &amp; ternak Indonesia
+            <b className="font-display text-sm text-white">AniMedix</b> Solusi
+            cerdas kesehatan hewan &amp; ternak Indonesia
           </span>
           <span>© 2026 AniMedix. Portal admin.</span>
         </footer>

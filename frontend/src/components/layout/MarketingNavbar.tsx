@@ -7,7 +7,6 @@ import {
   Stethoscope,
   Users,
   MapPin,
-  PawPrint,
   User,
   LayoutDashboard,
   Settings,
@@ -19,11 +18,27 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useMounted } from "@/hooks/useMounted";
 import { ConfirmModal } from "@/components/ui/Modal";
+import LogoMark from "@/components/layout/LogoMark";
 
 const NAV_LINKS = [
-  { label: "Tanya Dokter", href: "/dokter", match: ["/dokter", "/konsultasi"], icon: Stethoscope },
-  { label: "Komunitas", href: "/komunitas", match: ["/komunitas"], icon: Users },
-  { label: "Klinik Terdekat", href: "/klinik", match: ["/klinik"], icon: MapPin },
+  {
+    label: "Tanya Dokter",
+    href: "/dokter",
+    match: ["/dokter", "/konsultasi"],
+    icon: Stethoscope,
+  },
+  {
+    label: "Komunitas",
+    href: "/komunitas",
+    match: ["/komunitas"],
+    icon: Users,
+  },
+  {
+    label: "Klinik Terdekat",
+    href: "/klinik",
+    match: ["/klinik"],
+    icon: MapPin,
+  },
   { label: "Blog Edukasi", href: "/blog", match: ["/blog"], icon: BookOpen },
 ];
 
@@ -41,9 +56,11 @@ export default function MarketingNavbar() {
 
   React.useEffect(() => {
     const onDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+      if (menuRef.current && !menuRef.current.contains(e.target as Node))
+        setMenuOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) =>
+      e.key === "Escape" && setMenuOpen(false);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -62,10 +79,12 @@ export default function MarketingNavbar() {
       <div className="sticky top-0 z-40 px-3 sm:px-4 pt-3">
         <header className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2.5 rounded-2xl bg-teal-dark/95 backdrop-blur-md border border-white/10 px-4 py-3 shadow-[0_12px_32px_-12px_rgba(19,53,57,0.4)] lg:flex-nowrap lg:px-6">
           {/* Brand */}
-          <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="AniMedix, ke beranda">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-accent/15 border border-teal-accent/30 text-teal-accent">
-              <PawPrint className="h-5 w-5 stroke-[2]" aria-hidden="true" />
-            </span>
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 shrink-0"
+            aria-label="AniMedix, ke beranda"
+          >
+            <LogoMark className="h-9 w-9" />
             <span className="font-display text-xl font-bold tracking-tight leading-none text-white">
               AniMedix
             </span>
@@ -85,10 +104,15 @@ export default function MarketingNavbar() {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 font-body text-sm font-semibold text-white/90 transition-colors",
-                    active ? "bg-teal-base text-white shadow-xs" : "hover:bg-white/10 hover:text-white"
+                    active
+                      ? "bg-teal-base text-white shadow-xs"
+                      : "hover:bg-white/10 hover:text-white",
                   )}
                 >
-                  <Icon className="h-4 w-4 text-teal-accent stroke-[2]" aria-hidden="true" />
+                  <Icon
+                    className="h-4 w-4 text-teal-accent stroke-[2]"
+                    aria-hidden="true"
+                  />
                   {label}
                 </Link>
               );
@@ -139,22 +163,44 @@ export default function MarketingNavbar() {
             {menuOpen && loggedIn && (
               <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xl">
                 <div className="mb-1.5 rounded-xl bg-slate-50 p-3 text-xs border border-slate-100">
-                  <p className="font-display font-bold text-sm text-teal-dark">{user?.full_name || "Prabowo Subianto"}</p>
-                  <p className="truncate text-slate-500 mt-0.5">{user?.email || "Peternak terverifikasi"}</p>
+                  <p className="font-display font-bold text-sm text-teal-dark">
+                    {user?.full_name || "Prabowo Subianto"}
+                  </p>
+                  <p className="truncate text-slate-500 mt-0.5">
+                    {user?.email || "Peternak terverifikasi"}
+                  </p>
                 </div>
                 <div className="flex flex-col gap-0.5 text-sm font-medium text-slate-700">
-                  <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50">
-                    <LayoutDashboard className="h-4 w-4 text-teal-base" /> Dashboard Peternak
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50"
+                  >
+                    <LayoutDashboard className="h-4 w-4 text-teal-base" />{" "}
+                    Dashboard Peternak
                   </Link>
-                  <Link href="/profil" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50">
+                  <Link
+                    href="/profil"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50"
+                  >
                     <User className="h-4 w-4 text-slate-400" /> Profil Saya
                   </Link>
-                  <Link href="/pengaturan" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50">
+                  <Link
+                    href="/pengaturan"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-slate-50"
+                  >
                     <Settings className="h-4 w-4 text-slate-400" /> Pengaturan
                   </Link>
                   {user?.role === "admin" && (
-                    <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-teal-base font-semibold hover:bg-teal-tint/60">
-                      <ShieldCheck className="h-4 w-4 text-teal-base" /> Portal Admin
+                    <Link
+                      href="/admin"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-teal-base font-semibold hover:bg-teal-tint/60"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-teal-base" /> Portal
+                      Admin
                     </Link>
                   )}
                   <button

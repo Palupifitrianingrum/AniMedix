@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import LogoMark from "@/components/layout/LogoMark";
 import {
   Menu,
   X,
@@ -14,7 +15,6 @@ import {
   ClipboardList,
   Settings,
   ShieldCheck,
-  PawPrint,
   ArrowUpRight,
 } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -48,7 +48,8 @@ export default function Navbar({
   const isLoggedIn =
     propIsLoggedIn !== undefined ? propIsLoggedIn : mounted && storeIsLoggedIn;
   const userName =
-    propUserName || (user?.full_name ? user.full_name.split(" ")[0] : "Prabowo");
+    propUserName ||
+    (user?.full_name ? user.full_name.split(" ")[0] : "Prabowo");
   const fullName = user?.full_name || "Prabowo Subianto";
 
   const dropdownRef = React.useRef<HTMLDivElement>(null);
@@ -101,7 +102,11 @@ export default function Navbar({
 
   const navLinks = [
     { label: "AI Camera Scan", href: "/scan", match: ["/scan"] },
-    { label: "Tanya Dokter", href: "/dokter", match: ["/dokter", "/konsultasi"] },
+    {
+      label: "Tanya Dokter",
+      href: "/dokter",
+      match: ["/dokter", "/konsultasi"],
+    },
     { label: "Klinik Terdekat", href: "/klinik", match: ["/klinik"] },
     { label: "Komunitas", href: "/komunitas", match: ["/komunitas"] },
     { label: "Blog Edukasi", href: "/blog", match: ["/blog"] },
@@ -117,14 +122,14 @@ export default function Navbar({
             scrolled
               ? "bg-[#133539]/95 backdrop-blur-md border-b border-white/10 py-3.5"
               : "bg-transparent border-b border-transparent py-6 sm:py-8",
-            className
+            className,
           )}
         >
           <nav className="w-full px-6 sm:px-10 lg:px-14 flex items-start justify-between">
             {/* Top-left Brand Wordmark */}
             <Link
               href="/"
-              className="group inline-flex items-baseline text-[#f8fafc] select-none"
+              className="group inline-flex items-center gap-3 sm:gap-5 text-[#f8fafc] select-none"
               aria-label="AniMedix Beranda"
             >
               <span
@@ -132,7 +137,7 @@ export default function Navbar({
                   "font-[family-name:var(--font-editorial)] uppercase tracking-[-0.02em] leading-[0.82] transition-all duration-300",
                   scrolled
                     ? "text-3xl sm:text-4xl"
-                    : "text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px]"
+                    : "text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px]",
                 )}
               >
                 AniMedix
@@ -195,11 +200,11 @@ export default function Navbar({
               <Link
                 href="/"
                 onClick={() => setTitanDrawerOpen(false)}
-                className="font-[family-name:var(--font-editorial)] uppercase text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px] tracking-[-0.02em] leading-[0.82] select-none"
+                className="inline-flex items-center gap-3 sm:gap-5 font-[family-name:var(--font-editorial)] uppercase text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px] tracking-[-0.02em] leading-[0.82] select-none"
               >
+                <LogoMark className="h-12 w-12 sm:h-16 sm:w-16 lg:h-20 lg:w-20 xl:h-24 xl:w-24 rounded-2xl" />
                 AniMedix
               </Link>
-
               <div className="flex items-center gap-2.5 pt-1">
                 {isLoggedIn ? (
                   <>
@@ -254,10 +259,7 @@ export default function Navbar({
             {/* Bottom Row: Minimal Vertical Links (Left) + Featured Card (Right) */}
             <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-10">
               <nav aria-label="Navigasi utama" className="flex flex-col gap-3">
-                {[
-                  { label: "Beranda", href: "/" },
-                  ...navLinks,
-                ].map((link) => {
+                {[{ label: "Beranda", href: "/" }, ...navLinks].map((link) => {
                   const isActive =
                     link.href === "/"
                       ? pathname === "/"
@@ -271,7 +273,7 @@ export default function Navbar({
                         "inline-flex items-center gap-2 font-display text-lg sm:text-xl font-normal tracking-[-0.01em] transition-colors",
                         isActive
                           ? "text-[#f8fafc]"
-                          : "text-[#cbd5e1]/55 hover:text-[#f8fafc]"
+                          : "text-[#cbd5e1]/55 hover:text-[#f8fafc]",
                       )}
                     >
                       <span>{link.label}</span>
@@ -360,19 +362,12 @@ export default function Navbar({
           isDark
             ? "bg-[#133539]/90 border-white/10 text-[#f8fafc]"
             : "bg-[#f8fafc]/90 border-[#e2e8f0] text-[#133539]",
-          className
+          className,
         )}
       >
         <nav className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <span
-              className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center",
-                isDark ? "bg-white/10 text-[#f8fafc]" : "bg-[#133539] text-[#f8fafc]"
-              )}
-            >
-              <PawPrint className="w-4 h-4 stroke-[2]" aria-hidden="true" />
-            </span>
+            <LogoMark className="w-8 h-8 rounded-lg" />
             <span className="font-[family-name:var(--font-editorial)] uppercase text-2xl tracking-[-0.02em] leading-none">
               AniMedix
             </span>
@@ -393,8 +388,8 @@ export default function Navbar({
                         ? "text-white"
                         : "text-[#64748b] hover:text-white"
                       : isActive
-                      ? "text-[#133539] underline underline-offset-8 decoration-1"
-                      : "text-[#475569] hover:text-[#133539]"
+                        ? "text-[#133539] underline underline-offset-8 decoration-1"
+                        : "text-[#475569] hover:text-[#133539]",
                   )}
                 >
                   {link.label}
@@ -413,7 +408,7 @@ export default function Navbar({
                     "flex items-center gap-2 px-3 py-1.5 rounded-full font-body font-medium text-sm border transition-colors cursor-pointer select-none",
                     isDark
                       ? "bg-white/10 border-white/15 text-white hover:bg-white/15"
-                      : "bg-[#f0fdfa] border-[#cbd5e1] text-[#133539] hover:bg-[#e2e8f0]"
+                      : "bg-[#f0fdfa] border-[#cbd5e1] text-[#133539] hover:bg-[#e2e8f0]",
                   )}
                 >
                   <div className="w-6 h-6 rounded-full bg-[#133539] text-[#f8fafc] flex items-center justify-center overflow-hidden">
@@ -432,7 +427,7 @@ export default function Navbar({
                   <ChevronDown
                     className={cn(
                       "w-3.5 h-3.5 opacity-60 transition-transform duration-150",
-                      userDropdownOpen && "rotate-180"
+                      userDropdownOpen && "rotate-180",
                     )}
                   />
                 </button>
@@ -525,7 +520,7 @@ export default function Navbar({
                     "font-body font-medium text-sm px-4 py-2 rounded-full transition-colors",
                     isDark
                       ? "text-[#cbd5e1] hover:text-white"
-                      : "text-[#475569] hover:text-[#133539]"
+                      : "text-[#475569] hover:text-[#133539]",
                   )}
                 >
                   Masuk
@@ -536,7 +531,7 @@ export default function Navbar({
                     "inline-flex items-center text-sm font-body font-medium px-5 py-2 rounded-full transition-colors",
                     isDark
                       ? "bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0]"
-                      : "bg-olive-base text-white hover:bg-olive-dark"
+                      : "bg-olive-base text-white hover:bg-olive-dark",
                   )}
                 >
                   Mulai Sekarang
@@ -552,7 +547,11 @@ export default function Navbar({
               className="p-2 rounded-lg hover:bg-black/5 transition-colors"
               aria-label="Toggle Menu"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
             </button>
           </div>
         </nav>
@@ -565,12 +564,16 @@ export default function Navbar({
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  aria-current={link.match.some((m) => pathname?.startsWith(m)) ? "page" : undefined}
+                  aria-current={
+                    link.match.some((m) => pathname?.startsWith(m))
+                      ? "page"
+                      : undefined
+                  }
                   className={cn(
                     "px-3 py-2.5 rounded-xl text-sm font-body font-medium transition-colors",
                     link.match.some((m) => pathname?.startsWith(m))
                       ? "bg-[#f0fdfa] text-[#133539]"
-                      : "text-[#475569] hover:bg-[#f0fdfa]"
+                      : "text-[#475569] hover:bg-[#f0fdfa]",
                   )}
                 >
                   {link.label}

@@ -14,6 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import LogoMark from "@/components/layout/LogoMark";
 import { useDoctorPortalStore } from "@/store/useDoctorPortalStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { getDashboardPathByRole } from "@/lib/auth-redirect";
@@ -29,10 +30,24 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { href: "/dashboard/dokter", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/dokter/konsultasi", label: "Konsultasi", icon: MessageSquareHeart, badgeKey: "consultations" },
+  {
+    href: "/dashboard/dokter/konsultasi",
+    label: "Konsultasi",
+    icon: MessageSquareHeart,
+    badgeKey: "consultations",
+  },
   { href: "/dashboard/dokter/pendapatan", label: "Pendapatan", icon: Wallet },
-  { href: "/dashboard/dokter/notifikasi", label: "Notifikasi", icon: Bell, badgeKey: "notifications" },
-  { href: "/dashboard/dokter/pengaturan", label: "Profil & Pengaturan", icon: Settings },
+  {
+    href: "/dashboard/dokter/notifikasi",
+    label: "Notifikasi",
+    icon: Bell,
+    badgeKey: "notifications",
+  },
+  {
+    href: "/dashboard/dokter/pengaturan",
+    label: "Profil & Pengaturan",
+    icon: Settings,
+  },
 ];
 
 function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -42,7 +57,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { consultations, notifications, verification } = useDoctorPortalStore();
 
   const pendingConsultations = consultations.filter(
-    (c) => c.status === "menunggu" && c.payment?.status === "paid"
+    (c) => c.status === "menunggu" && c.payment?.status === "paid",
   ).length;
   const unreadNotifications = notifications.filter((n) => !n.is_read).length;
   const needsVerification = verification.verification_status !== "verified";
@@ -58,7 +73,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col bg-teal-dark px-4 py-6 text-[#d7ecea] transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full"
+          open ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <Link
@@ -66,15 +81,21 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
           className="mb-6 flex items-center justify-between px-2"
           onClick={onClose}
         >
-          <strong className="block font-[family-name:var(--font-editorial)] text-2xl uppercase leading-none tracking-[-0.02em] text-[#f8fafc]">
-            AniMedix
-          </strong>
+          <span className="flex items-center gap-3">
+            <LogoMark className="h-9 w-9" />
+            <strong className="block font-[family-name:var(--font-editorial)] text-2xl uppercase leading-none tracking-[-0.02em] text-[#f8fafc]">
+              AniMedix
+            </strong>
+          </span>
           <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#9dd8d3]">
             DOKTER
           </span>
         </Link>
 
-        <nav aria-label="Menu dokter" className="flex flex-col gap-1 overflow-y-auto pr-1">
+        <nav
+          aria-label="Menu dokter"
+          className="flex flex-col gap-1 overflow-y-auto pr-1"
+        >
           {NAV.map(({ href, label, icon: Icon, badgeKey }) => {
             const active =
               href === "/dashboard/dokter"
@@ -95,10 +116,13 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                   "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-bold transition-colors",
                   active
                     ? "bg-olive-light text-[#18321a]"
-                    : "text-[#b8d6d3] hover:bg-white/10 hover:text-white"
+                    : "text-[#b8d6d3] hover:bg-white/10 hover:text-white",
                 )}
               >
-                <Icon className="h-4.5 w-4.5 shrink-0 stroke-[1.8]" aria-hidden="true" />
+                <Icon
+                  className="h-4.5 w-4.5 shrink-0 stroke-[1.8]"
+                  aria-hidden="true"
+                />
                 <span className="truncate">{label}</span>
                 {badgeCount > 0 && (
                   <span className="ml-auto rounded-full bg-coral-accent px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">
@@ -120,7 +144,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                 "h-2.5 w-2.5 shrink-0 rounded-full ring-4",
                 verification.verification_status === "verified"
                   ? "bg-[#77e0e4] ring-[#77e0e4]/20"
-                  : "bg-amber-400 ring-amber-400/20"
+                  : "bg-amber-400 ring-amber-400/20",
               )}
             />
             <div className="min-w-0 flex-1">
@@ -253,11 +277,15 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
                       key={n.id}
                       className={cn(
                         "rounded-xl border border-border-hairline p-3",
-                        !n.is_read ? "bg-[#eef7f8]" : "bg-[#f8fafc]"
+                        !n.is_read ? "bg-[#eef7f8]" : "bg-[#f8fafc]",
                       )}
                     >
-                      <p className="text-xs font-bold text-foreground">{n.title}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">{n.message}</p>
+                      <p className="text-xs font-bold text-foreground">
+                        {n.title}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                        {n.message}
+                      </p>
                     </div>
                   ))
                 )}
@@ -324,9 +352,12 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
         </main>
         <footer className="mt-auto border-t border-white/10 bg-teal-dark text-[#b8d6d3]">
           <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-4 text-xs sm:px-8">
-            <p className="font-semibold text-white">AniMedix Portal Dokter Hewan</p>
+            <p className="font-semibold text-white">
+              AniMedix Portal Dokter Hewan
+            </p>
             <p className="text-[#8fb7b4]">
-              © {new Date().getFullYear()} AniMedix. Layanan Telemedisin & Verifikasi Veteriner.
+              © {new Date().getFullYear()} AniMedix. Layanan Telemedisin &
+              Verifikasi Veteriner.
             </p>
           </div>
         </footer>

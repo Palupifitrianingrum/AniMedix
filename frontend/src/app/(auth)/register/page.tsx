@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/useAuthStore";
 import { getDashboardPathByRole } from "@/lib/auth-redirect";
 import { Input, Button, FormField } from "@/components/ui";
-import { ArrowLeft, AlertCircle, PawPrint, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, AlertCircle, CheckCircle2 } from "lucide-react";
+import LogoMark from "@/components/layout/LogoMark";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register, isLoading, error, clearError, isLoggedIn, user } = useAuthStore();
+  const { register, isLoading, error, clearError, isLoggedIn, user } =
+    useAuthStore();
 
   const [step, setStep] = React.useState<1 | 2>(1);
 
@@ -24,7 +26,9 @@ export default function RegisterPage() {
     confirmPassword: "",
   });
 
-  const [validationError, setValidationError] = React.useState<string | null>(null);
+  const [validationError, setValidationError] = React.useState<string | null>(
+    null,
+  );
 
   React.useEffect(() => {
     if (isLoggedIn && user) {
@@ -59,7 +63,11 @@ export default function RegisterPage() {
     setValidationError(null);
     clearError();
 
-    if (!formData.username.trim() || !formData.email.trim() || !formData.password.trim()) {
+    if (
+      !formData.username.trim() ||
+      !formData.email.trim() ||
+      !formData.password.trim()
+    ) {
       setValidationError("Username, email, dan kata sandi wajib diisi.");
       return;
     }
@@ -84,7 +92,9 @@ export default function RegisterPage() {
     });
 
     if (success) {
-      router.push(`/verify-email?email=${encodeURIComponent(formData.email.trim())}`);
+      router.push(
+        `/verify-email?email=${encodeURIComponent(formData.email.trim())}`,
+      );
     }
   };
 
@@ -103,7 +113,10 @@ export default function RegisterPage() {
         />
 
         <div className="relative z-10">
-          <Link href="/" className="font-[family-name:var(--font-editorial)] uppercase text-4xl sm:text-5xl tracking-[-0.02em] leading-none text-[#f8fafc]">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-3 font-[family-name:var(--font-editorial)] uppercase text-4xl sm:text-5xl tracking-[-0.02em] leading-none text-[#f8fafc]"
+          >
             AniMedix
           </Link>
         </div>
@@ -114,8 +127,8 @@ export default function RegisterPage() {
               Buat Akun Peternak
             </h1>
             <p className="font-body text-sm sm:text-base text-slate-300 mt-3 leading-relaxed max-w-md">
-              Lengkapi data diri dan kredensial akun untuk mulai mencatat riwayat
-              medis ternak serta berkonsultasi dengan dokter hewan.
+              Lengkapi data diri dan kredensial akun untuk mulai mencatat
+              riwayat medis ternak serta berkonsultasi dengan dokter hewan.
             </p>
           </div>
 
@@ -126,7 +139,11 @@ export default function RegisterPage() {
                   step >= 1 ? "text-teal-accent" : "text-slate-500"
                 }`}
               />
-              <span className={step === 1 ? "text-white font-semibold" : "text-slate-300"}>
+              <span
+                className={
+                  step === 1 ? "text-white font-semibold" : "text-slate-300"
+                }
+              >
                 01. Data Diri &amp; Lokasi Kandang
               </span>
             </div>
@@ -136,7 +153,11 @@ export default function RegisterPage() {
                   step === 2 ? "text-teal-accent" : "text-slate-500"
                 }`}
               />
-              <span className={step === 2 ? "text-white font-semibold" : "text-slate-400"}>
+              <span
+                className={
+                  step === 2 ? "text-white font-semibold" : "text-slate-400"
+                }
+              >
                 02. Kredensial &amp; Keamanan Akun
               </span>
             </div>
@@ -167,7 +188,9 @@ export default function RegisterPage() {
                 Pendaftaran
               </h2>
               <p className="text-sm text-slate-500 mt-1">
-                {step === 1 ? "Informasi identitas dan kontak aktif" : "Pengaturan akses akun Anda"}
+                {step === 1
+                  ? "Informasi identitas dan kontak aktif"
+                  : "Pengaturan akses akun Anda"}
               </p>
             </div>
             <span className="font-mono text-xs font-semibold text-teal-base bg-teal-tint px-2.5 py-1 rounded-md border border-teal-accent/25 tabular-nums">
@@ -215,7 +238,13 @@ export default function RegisterPage() {
               </FormField>
 
               <div className="pt-3 flex flex-col gap-4">
-                <Button type="submit" variant="primary" shape="rounded" size="lg" className="w-full">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  shape="rounded"
+                  size="lg"
+                  className="w-full"
+                >
                   Lanjutkan
                 </Button>
 

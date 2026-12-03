@@ -7,11 +7,19 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { getDashboardPathByRole } from "@/lib/auth-redirect";
 import { getAccessToken } from "@/lib/api";
 import { Input, Button, FormField } from "@/components/ui";
-import { ArrowLeft, AlertCircle, PawPrint, ShieldCheck, Stethoscope, Camera } from "lucide-react";
+import {
+  ArrowLeft,
+  AlertCircle,
+  ShieldCheck,
+  Stethoscope,
+  Camera,
+} from "lucide-react";
+import LogoMark from "@/components/layout/LogoMark";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, isLoading, error, clearError, isLoggedIn, user } = useAuthStore();
+  const { login, isLoading, error, clearError, isLoggedIn, user } =
+    useAuthStore();
 
   const [loginInput, setLoginInput] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -45,7 +53,7 @@ export default function LoginPage() {
       useAuthStore.getState();
     if (requiresEmailVerification && pendingVerificationEmail) {
       router.push(
-        `/verify-email?email=${encodeURIComponent(pendingVerificationEmail)}`
+        `/verify-email?email=${encodeURIComponent(pendingVerificationEmail)}`,
       );
     }
   };
@@ -69,7 +77,10 @@ export default function LoginPage() {
         />
 
         <div className="relative z-10 flex items-center justify-between">
-          <Link href="/" className="font-[family-name:var(--font-editorial)] uppercase text-4xl sm:text-5xl tracking-[-0.02em] leading-none text-[#f8fafc]">
+          <Link
+            href="/"
+            className="font-[family-name:var(--font-editorial)] uppercase text-4xl sm:text-5xl tracking-[-0.02em] leading-none text-[#f8fafc]"
+          >
             AniMedix
           </Link>
         </div>
@@ -94,7 +105,9 @@ export default function LoginPage() {
             </div>
             <div className="flex items-center gap-3">
               <ShieldCheck className="w-4 h-4 text-teal-accent shrink-0" />
-              <span>Riwayat vaksinasi dan pengobatan tersimpan per ID ternak</span>
+              <span>
+                Riwayat vaksinasi dan pengobatan tersimpan per ID ternak
+              </span>
             </div>
           </div>
         </div>
