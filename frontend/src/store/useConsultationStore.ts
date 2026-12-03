@@ -15,6 +15,15 @@ export interface SelectedDoctor {
   senior?: boolean;
 }
 
+export interface ConsultationContextPayload {
+  animalMode: "registered" | "unregistered";
+  animalId?: string | null;
+  animalLabel?: string;
+  scanId?: string | null;
+  scanLabel?: string;
+  notes: string;
+}
+
 export type PaymentStatus = "pending" | "paid" | "failed";
 
 interface ConsultationState {
@@ -22,13 +31,14 @@ interface ConsultationState {
   consultationId: string | null;
   qrisUrl: string | null;
   doctor: SelectedDoctor | null;
+  consultationContext: ConsultationContextPayload | null;
   paymentStatus: PaymentStatus;
   payDeadline: number | null;
   failReason: string | null;
   chatStartedAt: number | null;
   chatEnded: boolean;
 
-  selectDoctor: (doctor: Doctor) => string;
+  selectDoctor: (doctor: Doctor, context?: ConsultationContextPayload | null) => string;
   setBackendSession: (consultationId: string, qrisUrl?: string | null) => void;
   ensureDeadline: () => number;
   markPaid: () => void;
@@ -46,6 +56,7 @@ const empty = {
   consultationId: null,
   qrisUrl: null,
   doctor: null,
+  consultationContext: null as ConsultationContextPayload | null,
   paymentStatus: "pending" as PaymentStatus,
   payDeadline: null,
   failReason: null,
@@ -58,7 +69,7 @@ export const useConsultationStore = create<ConsultationState>()(
     (set, get) => ({
       ...empty,
 
-      selectDoctor: (d) => {
+      selectDoctor: (d, context = null) => {
         const orderId = newOrderId();
         set({
           ...empty,
@@ -70,6 +81,7 @@ export const useConsultationStore = create<ConsultationState>()(
             fee: d.fee,
             senior: d.senior,
           },
+          consultationContext: context,
         });
         return orderId;
       },

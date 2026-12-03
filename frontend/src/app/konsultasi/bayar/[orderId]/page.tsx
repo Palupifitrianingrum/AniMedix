@@ -29,7 +29,17 @@ export default function PembayaranPage() {
   const router = useRouter();
   const mounted = useMounted();
   const store = useConsultationStore();
-  const { doctor, paymentStatus, payDeadline, failReason, ensureDeadline, markPaid, markFailed, retryPayment } = store;
+  const {
+    doctor,
+    consultationContext,
+    paymentStatus,
+    payDeadline,
+    failReason,
+    ensureDeadline,
+    markPaid,
+    markFailed,
+    retryPayment,
+  } = store;
   const [successDismissed, setSuccessDismissed] = React.useState(false);
 
   const valid = mounted && !!doctor && store.orderId === orderId;
@@ -78,6 +88,12 @@ export default function PembayaranPage() {
             {[
               ["Biaya konsultasi", rupiah(doctor.fee)],
               ["Durasi sesi", `${SESSION_MINUTES} menit`],
+              ...(consultationContext?.animalLabel
+                ? [["Hewan", consultationContext.animalLabel]]
+                : []),
+              ...(consultationContext?.scanLabel
+                ? [["Lampiran scan", consultationContext.scanLabel]]
+                : []),
               ["Metode", "QRIS (simulasi)"],
               ["ID transaksi", orderId],
             ].map(([k, v]) => (

@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, SearchX } from "lucide-react";
 import { Button, DoctorCard, PageHeader, Select } from "@/components/ui";
+import {
+  ConsultationSetupModal,
+  type ConsultationSetupSubmit,
+} from "@/components/dokter/ConsultationSetupModal";
 import { DOCTORS, DOCTOR_FILTERS, type Doctor } from "@/data/doctors";
 import { vetsService } from "@/services/vets";
 import { consultationsService } from "@/services/consultations";
@@ -27,6 +31,8 @@ export default function TanyaDokterPage() {
   const [animal, setAnimal] = React.useState(ALL);
   const [part, setPart] = React.useState(ALL);
   const [sort, setSort] = React.useState<SortKey>("rating");
+  const [pendingDoctor, setPendingDoctor] = React.useState<Doctor | null>(null);
+  const [isCreating, setIsCreating] = React.useState(false);
 
   React.useEffect(() => {
     vetsService
@@ -57,13 +63,24 @@ export default function TanyaDokterPage() {
     setSort("rating");
   };
 
-  const handleConsult = async (id: string) => {
+  const handleConsult = (id: string) => {
     const doctor = allDoctors.find((d) => d.id === id);
     if (!doctor || !doctor.isOnline) return;
-    const orderId = selectDoctor(doctor);
+    setPendingDoctor(doctor);
+  };
+
+  const handleConfirmConsult = async (payload: ConsultationSetupSubmit) => {
+    if (!pendingDoctor) return;
+    setIsCreating(true);
+    const orderId = selectDoctor(pendingDoctor, payload.context);
     if (getAccessToken()) {
       try {
-        const created = await consultationsService.create({ vet: doctor.id });
+        const created = await consultationsService.create({
+          vet: pendingDoctor.id,
+          animal: payload.animalId,
+          scan: payload.scanId,
+          notes: payload.notes,
+        });
         let qrisUrl: string | null = created.payment?.qris_url ?? null;
         try {
           const pay = await consultationsService.pay(created.id);
@@ -76,6 +93,8 @@ export default function TanyaDokterPage() {
         // Fallback ke sesi lokal jika backend/dokter belum ada di DB
       }
     }
+    setIsCreating(false);
+    setPendingDoctor(null);
     router.push(`/konsultasi/bayar/${orderId}`);
   };
 
@@ -164,6 +183,14 @@ export default function TanyaDokterPage() {
           </Button>
         </div>
       )}
+
+      <ConsultationSetupModal
+        doctor={pendingDoctor}
+        isOpen={pendingDoctor !== null}
+        isSubmitting={isCreating}
+        onClose={() => setPendingDoctor(null)}
+        onConfirm={handleConfirmConsult}
+      />
     </>
   );
 }

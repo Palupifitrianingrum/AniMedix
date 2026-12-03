@@ -32,22 +32,34 @@ function SessionTimer({ endsAt, onExpire }: { endsAt: number; onExpire: () => vo
 }
 
 function ChatRoom({ orderId }: { orderId: string }) {
-  const { doctor, consultationId, chatStartedAt, chatEnded, startChat, endChat } =
+  const { doctor, consultationId, consultationContext, chatStartedAt, chatEnded, startChat, endChat } =
     useConsultationStore();
   const user = useAuthStore((s) => s.user);
   const userName = user?.full_name || "Peternak";
   const doctorName = doctor?.name ?? "Dokter hewan";
   const doctorFirst = doctorName.replace(/^((Dr|dr|drh|Ir)\.\s*)+/i, "").split(/[\s,]+/)[0];
 
-  const [messages, setMessages] = React.useState<Message[]>(() => [
-    {
-      id: 1,
-      from: "doctor",
-      author: doctorName.split(",")[0],
-      text: `Selamat datang, ${userName.split(" ")[0]}. Saya ${doctorFirst}. Ada keluhan apa pada ternak Anda?`,
-      at: Date.now() - 2 * 60_000,
-    },
-  ]);
+  const [messages, setMessages] = React.useState<Message[]>(() => {
+    const initial: Message[] = [
+      {
+        id: 1,
+        from: "doctor",
+        author: doctorName.split(",")[0],
+        text: `Selamat datang, ${userName.split(" ")[0]}. Saya ${doctorFirst}. Ada keluhan apa pada ternak Anda?`,
+        at: Date.now() - 2 * 60_000,
+      },
+    ];
+    if (consultationContext?.notes) {
+      initial.push({
+        id: 2,
+        from: "user",
+        author: `${userName} (Data Konsultasi)`,
+        text: consultationContext.notes,
+        at: Date.now() - 60_000,
+      });
+    }
+    return initial;
+  });
   const [text, setText] = React.useState("");
   const [rating, setRating] = React.useState(5);
   const [reviewComment, setReviewComment] = React.useState("");

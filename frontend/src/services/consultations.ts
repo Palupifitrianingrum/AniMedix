@@ -11,6 +11,16 @@ export interface BackendPayment {
   paid_at: string | null;
 }
 
+export interface BackendAnimalBrief {
+  id: string;
+  tag_id: string;
+  species: string;
+  name_or_code: string;
+  breed: string;
+  age_group: string;
+  history: string;
+}
+
 export interface BackendConsultation {
   id: string;
   user: string;
@@ -18,6 +28,8 @@ export interface BackendConsultation {
   vet: string;
   vet_name: string;
   animal: string | null;
+  animal_detail?: BackendAnimalBrief | null;
+  scan?: string | null;
   notes: string;
   status: "menunggu" | "berlangsung" | "selesai" | "ditolak";
   created_at: string;
@@ -45,6 +57,7 @@ export const consultationsService = {
   async create(payload: {
     vet: string;
     animal?: string | null;
+    scan?: string | null;
     notes?: string;
   }): Promise<BackendConsultation> {
     return apiFetch<BackendConsultation>("/api/consultations/", {
