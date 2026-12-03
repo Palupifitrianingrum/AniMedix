@@ -100,6 +100,7 @@ class AnimalTests(APITestCase):
         by_search = self.client.get("/api/animals/?search=Brahman")
         self.assertEqual(by_search.data["count"], 1)
         self.assertEqual(by_search.data["results"][0]["id"], a1["id"])
+        self.assertIsNone(by_search.data["results"][0]["latest_status"])
 
         # peternak lain hanya melihat miliknya sendiri dan ditolak 403 saat mengakses milik orang lain
         self.client.force_authenticate(self.other)

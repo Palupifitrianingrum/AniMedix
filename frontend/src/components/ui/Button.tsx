@@ -29,31 +29,31 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-bold transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 select-none";
+      "inline-flex items-center justify-center font-medium tracking-tight transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-accent focus-visible:ring-offset-2 active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 select-none";
 
     const variantStyles = {
       primary:
-        "bg-olive-base text-white hover:bg-olive-dark hover:scale-[1.02] shadow-sm",
-      teal: "bg-teal-accent text-white hover:bg-teal-base hover:scale-[1.02] shadow-sm",
+        "bg-olive-base text-white hover:bg-olive-dark",
+      teal: "bg-teal-base text-white hover:bg-teal-dark",
       coral:
-        "bg-coral-accent text-white hover:bg-coral-soft hover:scale-[1.02] shadow-sm",
+        "bg-coral-accent text-white hover:bg-coral-soft",
       outline:
         "border border-border-hairline bg-white text-teal-dark hover:bg-slate-50 hover:border-slate-300",
       danger:
-        "bg-semantic-error text-white hover:bg-red-700 hover:scale-[1.02] shadow-sm",
+        "bg-semantic-error text-white hover:bg-red-700",
       ghost:
-        "bg-transparent text-teal-dark hover:bg-teal-tint/50",
+        "bg-transparent text-teal-dark hover:bg-teal-tint/60",
     };
 
     const sizeStyles = {
-      sm: "text-sm px-4 py-2 gap-1.5",
-      md: "text-base px-6 py-2.5 gap-2",
-      lg: "text-lg px-8 py-3.5 gap-2.5",
+      sm: "text-xs sm:text-sm px-4 py-2 gap-1.5",
+      md: "text-sm sm:text-[15px] px-5 py-2.5 gap-2",
+      lg: "text-sm sm:text-base px-7 py-3.5 gap-2.5",
     };
 
     const shapeStyles = {
       pill: "rounded-full",
-      rounded: "rounded-2xl",
+      rounded: "rounded-xl",
     };
 
     return (
@@ -70,7 +70,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="w-5 h-5 animate-spin text-current" />
+          <Loader2 className="w-4 h-4 animate-spin text-current" />
         ) : (
           leftIcon
         )}

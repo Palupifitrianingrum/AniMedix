@@ -6,11 +6,12 @@ from drf_spectacular.utils import extend_schema
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Avg, Count, Q, Sum
+from django.db.models.functions import TruncDate
 from django.http import FileResponse
 from rest_framework import filters, generics, mixins, serializers, status, viewsets
 from rest_framework.exceptions import NotFound
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -245,6 +246,10 @@ class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
     @extend_schema(request=None, responses=AdminVetSerializer)
     @action(detail=True, methods=["post"])
     def verify(self, request, pk=None):
+        vet = self.get_object()
+        if vet.user.role == "peternak":
+            vet.user.role = "dokter"
+            vet.user.save(update_fields=["role"])
         return self._transition({"pending"}, "verified", rejection_reason="", revision_note="")
 
     @extend_schema(request=AdminReasonSerializer, responses=AdminVetSerializer)
@@ -274,17 +279,34 @@ class AdminVetViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class VetVerificationView(APIView):
-    """Dokter melihat dan mengirim berkas verifikasinya sendiri."""
+    """Dokter atau peternak yang mendaftar dokter melihat dan mengirim berkas verifikasi."""
 
-    permission_classes = [IsDokter]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(responses=VetProfileSerializer)
     def get(self, request):
-        profile, _ = VetProfile.objects.get_or_create(user=request.user)
+        profile = VetProfile.objects.filter(user=request.user).first()
+        if not profile:
+            if request.user.role == "dokter":
+                profile = VetProfile.objects.create(user=request.user)
+            else:
+                return Response(
+                    {
+                        "str_number": "",
+                        "sip_number": "",
+                        "verification_status": "pending",
+                        "rejection_reason": "",
+                        "revision_note": "",
+                        "submitted_at": None,
+                        "documents": [],
+                    }
+                )
         return Response(VetProfileSerializer(profile).data)
 
     @extend_schema(request=VetVerificationSerializer, responses=VetProfileSerializer)
     def post(self, request):
+        if request.user.role not in ("peternak", "dokter"):
+            raise BadRequest("Hanya peternak atau dokter yang dapat mengajukan verifikasi dokter.")
         profile, _ = VetProfile.objects.get_or_create(user=request.user)
         if profile.verification_status == "verified":
             raise BadRequest("Akun sudah terverifikasi.")
@@ -334,6 +356,18 @@ class VetEarningsView(APIView):
         net = paid.aggregate(t=Sum("vet_commission"))["t"] or Decimal("0")
         pending = paid.filter(is_disbursed=False).aggregate(t=Sum("vet_commission"))["t"] or Decimal("0")
         disbursed = paid.filter(is_disbursed=True).aggregate(t=Sum("vet_commission"))["t"] or Decimal("0")
+        daily = [
+            {
+                "date": str(r["d"]),
+                "gross": float(r["gross"]),
+                "net_commission": float(r["net"]),
+                "count": r["c"],
+            }
+            for r in paid.annotate(d=TruncDate("paid_at"))
+            .values("d")
+            .annotate(gross=Sum("amount"), net=Sum("vet_commission"), c=Count("id"))
+            .order_by("-d")[:30]
+        ]
         history = [
             {
                 "id": str(p.id),
@@ -355,13 +389,14 @@ class VetEarningsView(APIView):
                 "net_commission": float(net),
                 "pending_disbursement": float(pending),
                 "disbursed_total": float(disbursed),
+                "daily": daily,
                 "history": history,
             }
         )
 
 
 class AdminUserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    queryset = User.objects.order_by("-created_at")
+    queryset = User.objects.annotate(animals_count=Count("animals", distinct=True)).order_by("-created_at")
     permission_classes = [IsAdmin]
     filter_backends = [django_filters.rest_framework.DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ["role", "is_active", "email_verified"]

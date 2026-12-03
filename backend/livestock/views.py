@@ -1,7 +1,10 @@
+from django.db.models import OuterRef, Subquery
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.permissions import IsOwner, IsPeternak
@@ -23,13 +26,26 @@ class AnimalViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Animal.objects.none()
-        qs = Animal.objects.all()
+        qs = Animal.objects.annotate(
+            latest_status=Subquery(
+                MedicalRecord.objects.filter(animal=OuterRef("pk")).order_by("-recorded_at").values("status")[:1]
+            )
+        )
         return qs.filter(user=self.request.user) if self.action == "list" else qs
+
+    def get_permissions(self):
+        if self.action in ("history", "medical_records"):
+            return [IsAuthenticated()]
+        return super().get_permissions()
 
     @extend_schema(responses={200: None})
     @action(detail=True, methods=["get"])
     def history(self, request, pk=None):
         animal = self.get_object()
+        is_owner = animal.user_id == request.user.id
+        is_assigned_vet = Consultation.objects.filter(animal=animal, vet=request.user).exists()
+        if not (is_owner or is_assigned_vet):
+            raise PermissionDenied()
         records = [
             {
                 "id": str(r.id),
@@ -51,3 +67,8 @@ class AnimalViewSet(viewsets.ModelViewSet):
             for c in Consultation.objects.filter(animal=animal).select_related("vet")
         ]
         return Response({"medical_records": records, "scans": scans, "consultations": consultations})
+
+    @extend_schema(responses={200: None})
+    @action(detail=True, methods=["get"], url_path="medical-records")
+    def medical_records(self, request, pk=None):
+        return self.history(request, pk=pk)

@@ -7,7 +7,11 @@ import {
   DEFAULT_SETTINGS,
   LogRole,
   seedAdminData,
+  type AppUser,
+  type Vet,
+  type Scan,
 } from "@/lib/admin/seed";
+import { adminService, type BackendAdminStats } from "@/services/admin";
 
 /*
  * State portal admin. Semua data disimpan di localStorage supaya perubahan
@@ -17,11 +21,13 @@ import {
 
 interface AdminState {
   data: AdminData;
+  stats: BackendAdminStats | null;
   /** Kata kunci pencarian global di topbar (tidak disimpan). */
   query: string;
   setQuery: (q: string) => void;
   /** Ubah data lewat salinan, opsional sekaligus mencatat log aktivitas admin. */
   update: (fn: (d: AdminData) => void, log?: { jenis: string; teks: string; peran?: LogRole }) => void;
+  syncFromBackend: () => Promise<void>;
   resetData: () => void;
 }
 
@@ -29,6 +35,7 @@ export const useAdminStore = create<AdminState>()(
   persist(
     (set) => ({
       data: seedAdminData(),
+      stats: null,
       query: "",
       setQuery: (query) => set({ query }),
       update: (fn, log) =>
@@ -41,6 +48,144 @@ export const useAdminStore = create<AdminState>()(
           }
           return { data: d };
         }),
+      syncFromBackend: async () => {
+        const [usersRes, vetsRes, trxRes, logsRes, scansRes, settingsRes, statsRes] =
+          await Promise.allSettled([
+            adminService.listUsers(),
+            adminService.listVets(),
+            adminService.listTransactions(),
+            adminService.listLogs(),
+            adminService.listScans(),
+            adminService.getSettings(),
+            adminService.getStats(),
+          ]);
+
+        set((s) => {
+          const d = structuredClone(s.data);
+
+          if (usersRes.status === "fulfilled") {
+            d.users = usersRes.value.map(
+              (u): AppUser => ({
+                id: u.id,
+                nama: u.full_name || u.username,
+                peran:
+                  u.role === "dokter"
+                    ? "Dokter hewan"
+                    : u.role === "admin"
+                      ? "Admin"
+                      : "Peternak",
+                kontak: u.phone || u.email,
+                wilayah: u.address || "-",
+                ternak: 0,
+                status: u.is_active !== false ? "Aktif" : "Ditangguhkan",
+                gabung: u.created_at ? u.created_at.slice(0, 10) : "-",
+              })
+            );
+          }
+
+          if (vetsRes.status === "fulfilled") {
+            const statusMap: Record<string, Vet["status"]> = {
+              pending: "menunggu",
+              revision: "revisi",
+              verified: "disetujui",
+              rejected: "ditolak",
+            };
+            d.vets = vetsRes.value.map(
+              (v): Vet => ({
+                id: v.id,
+                nama: v.full_name,
+                str: v.str_number || "-",
+                sip: v.sip_number || "-",
+                kota: v.city || "-",
+                tgl: v.submitted_at ? v.submitted_at.slice(0, 10) : "-",
+                status: statusMap[v.verification_status] ?? "menunggu",
+                spesialis: v.specialization || "Dokter Hewan",
+                pengalaman: `${v.experience_years || 0} tahun`,
+                hp: v.email || "-",
+              })
+            );
+          }
+
+          if (trxRes.status === "fulfilled") {
+            const statusMap: Record<string, Consultation["status"]> = {
+              paid: "Lunas",
+              pending: "Menunggu",
+              expired: "Kedaluwarsa",
+              refunded: "Dikembalikan",
+            };
+            d.konsultasi = trxRes.value.map(
+              (t): Consultation => ({
+                id: t.id,
+                tgl: t.created_at ? t.created_at.slice(0, 10) : "-",
+                peternak: t.order_id,
+                dokter: "Dokter Hewan",
+                topik: "Konsultasi Online",
+                durasi: d.settings.durasi,
+                tarif: Number(t.amount) || d.settings.tarif,
+                status: statusMap[t.status] ?? "Menunggu",
+                cair: t.is_disbursed,
+              })
+            );
+          }
+
+          if (logsRes.status === "fulfilled") {
+            d.logs = logsRes.value.map((l) => ({
+              ts: new Date(l.created_at).getTime(),
+              peran:
+                l.role === "dokter"
+                  ? "Dokter hewan"
+                  : l.role === "peternak"
+                  ? "Peternak"
+                  : "Admin",
+              jenis: l.activity_type,
+              teks: l.description,
+            }));
+          }
+
+          if (scansRes.status === "fulfilled") {
+            d.scans = scansRes.value.map(
+              (sc): Scan => ({
+                id: sc.id,
+                ternak: sc.species || "Ternak",
+                pemilik: "-",
+                wilayah: sc.region || "-",
+                deteksi: sc.severity_level || "-",
+                yakin: sc.confidence ?? 0,
+                risiko:
+                  sc.severity_level === "Tinggi"
+                    ? "Tinggi"
+                    : sc.severity_level === "Sedang"
+                    ? "Sedang"
+                    : "Rendah",
+                status:
+                  sc.review_status === "Ditinjau" || sc.review_status === "Diteruskan"
+                    ? sc.review_status
+                    : "Baru",
+                saran: sc.admin_advice || "",
+                ts: new Date(sc.created_at).getTime(),
+              })
+            );
+          }
+
+          if (settingsRes.status === "fulfilled") {
+            const st = settingsRes.value;
+            d.settings = {
+              ...d.settings,
+              tarif: Number(st.tarif),
+              durasi: st.session_minutes,
+              komisi: st.vet_commission_percent,
+              aiMin: st.ai_min_confidence,
+              aiFlag: st.ai_flag_low_confidence,
+              aiWabah: st.ai_region_alert_threshold,
+            };
+          }
+
+          return {
+            data: d,
+            stats: statsRes.status === "fulfilled" ? statsRes.value : s.stats,
+          };
+        });
+      },
       resetData: () => set({ data: seedAdminData() }),
     }),
     {

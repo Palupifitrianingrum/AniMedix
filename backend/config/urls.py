@@ -33,6 +33,7 @@ urlpatterns = [
     path('api/admin/', include(activity_admin_patterns)),
     path('api/admin/settings/', include(settings_admin_patterns)),
     path('api/settings/', include(settings_public_patterns)),
+    path('api/config/', include(settings_public_patterns)),
     path('api/vets/', include(vet_patterns)),
     path('api/users/', include(user_patterns)),
     path('api/animals/', include('livestock.urls')),

@@ -2,6 +2,7 @@
 
 export interface CommunityPost {
   id: string;
+  authorId?: string;
   authorInitials: string;
   authorName: string;
   text: string;
@@ -18,6 +19,7 @@ export interface CommunityComment {
   role: CommentRole;
   text: string;
   time: string;
+  parentId?: string;
 }
 
 export const COMMUNITY_TAGS = [

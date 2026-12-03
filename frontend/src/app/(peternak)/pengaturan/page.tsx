@@ -1,19 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, Bell, Lock, Globe, Check, Eye, EyeOff } from "lucide-react";
+import { KeyRound, Bell, Lock, Eye, EyeOff } from "lucide-react";
 import { Button, Input, Modal, StatusModal } from "@/components/ui";
+import { authService } from "@/services/auth";
+import { useAuthStore } from "@/store/useAuthStore";
 
 interface SettingItem {
-  id: "password" | "notification" | "privacy" | "language";
+  id: "password" | "notification" | "privacy";
   title: string;
   description: string;
   icon: React.ReactNode;
 }
 
 export default function SettingsPage() {
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const [activeModal, setActiveModal] = React.useState<
-    "password" | "notification" | "privacy" | "language" | null
+    "password" | "notification" | "privacy" | null
   >(null);
 
   // State untuk form Ubah Password
@@ -32,11 +35,6 @@ export default function SettingsPage() {
   const [privacyPublic, setPrivacyPublic] = React.useState(true);
   const [shareLocation, setShareLocation] = React.useState(true);
 
-  // State untuk Bahasa
-  const [selectedLanguage, setSelectedLanguage] = React.useState<"id" | "en">(
-    "id"
-  );
-
   // Status modal sukses
   const [statusModal, setStatusModal] = React.useState<{
     isOpen: boolean;
@@ -51,7 +49,7 @@ export default function SettingsPage() {
   const settingsList: SettingItem[] = [
     {
       id: "password",
-      title: "Change Password",
+      title: "Ubah Kata Sandi",
       description: "Ubah kata sandi akun demi keamanan data Anda",
       icon: (
         <KeyRound className="w-6 h-6 text-slate-400 group-hover:text-teal-base transition-colors stroke-[1.8]" />
@@ -59,7 +57,7 @@ export default function SettingsPage() {
     },
     {
       id: "notification",
-      title: "Notification Settings",
+      title: "Pengaturan Notifikasi",
       description: "Atur pemberitahuan jadwal periksa dan promo",
       icon: (
         <Bell className="w-6 h-6 text-slate-400 group-hover:text-teal-base transition-colors stroke-[1.8]" />
@@ -67,26 +65,27 @@ export default function SettingsPage() {
     },
     {
       id: "privacy",
-      title: "Account Privacy",
+      title: "Privasi Akun",
       description: "Atur visibilitas data ternak dan lokasi Anda",
       icon: (
         <Lock className="w-6 h-6 text-slate-400 group-hover:text-teal-base transition-colors stroke-[1.8]" />
       ),
     },
-    {
-      id: "language",
-      title: "Language",
-      description:
-        selectedLanguage === "id"
-          ? "Bahasa Indonesia (Default)"
-          : "English (US)",
-      icon: (
-        <Globe className="w-6 h-6 text-slate-400 group-hover:text-teal-base transition-colors stroke-[1.8]" />
-      ),
-    },
   ];
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  React.useEffect(() => {
+    if (!isLoggedIn) return;
+    authService
+      .getPreferences()
+      .then((prefs) => {
+        setNotifSchedule(prefs.notify_email);
+        setNotifWa(prefs.notify_push);
+        setPrivacyPublic(prefs.profile_public);
+      })
+      .catch(() => {});
+  }, [isLoggedIn]);
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError("");
 
@@ -94,13 +93,27 @@ export default function SettingsPage() {
       setPasswordError("Kata sandi saat ini wajib diisi");
       return;
     }
-    if (newPassword.length < 6) {
-      setPasswordError("Kata sandi baru minimal 6 karakter");
+    if (newPassword.length < 8) {
+      setPasswordError("Kata sandi baru minimal 8 karakter");
       return;
     }
     if (newPassword !== confirmPassword) {
       setPasswordError("Konfirmasi kata sandi tidak cocok");
       return;
+    }
+
+    if (isLoggedIn) {
+      try {
+        await authService.changePassword({
+          current_password: currentPassword,
+          new_password: newPassword,
+        });
+      } catch (err: unknown) {
+        setPasswordError(
+          err instanceof Error ? err.message : "Gagal mengubah kata sandi."
+        );
+        return;
+      }
     }
 
     setActiveModal(null);
@@ -115,7 +128,17 @@ export default function SettingsPage() {
     });
   };
 
-  const handleSaveNotifications = () => {
+  const handleSaveNotifications = async () => {
+    if (isLoggedIn) {
+      try {
+        await authService.updatePreferences({
+          notify_email: notifSchedule,
+          notify_push: notifWa,
+        });
+      } catch {
+        // Abaikan jika backend belum tersedia
+      }
+    }
     setActiveModal(null);
     setStatusModal({
       isOpen: true,
@@ -125,7 +148,16 @@ export default function SettingsPage() {
     });
   };
 
-  const handleSavePrivacy = () => {
+  const handleSavePrivacy = async () => {
+    if (isLoggedIn) {
+      try {
+        await authService.updatePreferences({
+          profile_public: privacyPublic,
+        });
+      } catch {
+        // Abaikan jika backend belum tersedia
+      }
+    }
     setActiveModal(null);
     setStatusModal({
       isOpen: true,
@@ -135,24 +167,13 @@ export default function SettingsPage() {
     });
   };
 
-  const handleSaveLanguage = () => {
-    setActiveModal(null);
-    setStatusModal({
-      isOpen: true,
-      title: "Bahasa Berhasil Diubah",
-      description: `Bahasa aplikasi telah disetel ke ${
-        selectedLanguage === "id" ? "Bahasa Indonesia" : "English"
-      }.`,
-    });
-  };
-
   return (
     <div className="w-full">
       {/* Main Settings Card sesuai Wireframe */}
-      <div className="bg-surface-card border border-border-hairline rounded-3xl p-6 sm:p-10 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)]">
+      <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)]">
         {/* Title */}
         <h1 className="font-display text-4xl sm:text-5xl text-teal-dark tracking-tight mb-8">
-          Settings
+          Pengaturan
         </h1>
 
         {/* 4 Interactive Setting Rows */}
@@ -162,7 +183,7 @@ export default function SettingsPage() {
               key={item.id}
               type="button"
               onClick={() => setActiveModal(item.id)}
-              className="group w-full flex items-center justify-between p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-[#f9faf7]/50 hover:bg-white hover:border-teal-accent/60 hover:shadow-md transition-all duration-200 text-left cursor-pointer"
+              className="group w-full flex items-center justify-between p-5 sm:p-6 rounded-2xl sm:rounded-2xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-teal-accent/60 hover:shadow-md transition-all duration-200 text-left cursor-pointer"
             >
               <div className="flex flex-col gap-1 pr-4">
                 <span className="font-display text-lg sm:text-xl text-teal-dark group-hover:text-teal-base transition-colors">
@@ -191,7 +212,7 @@ export default function SettingsPage() {
         className="max-w-md text-left items-stretch"
       >
         <h2 className="font-display text-2xl text-teal-dark">
-          Change Password
+          Ubah Kata Sandi
         </h2>
         <p className="text-xs text-slate-500 font-body mt-1 mb-4">
           Pastikan kata sandi baru Anda kuat dan belum pernah digunakan sebelumnya.
@@ -271,14 +292,14 @@ export default function SettingsPage() {
         </form>
       </Modal>
 
-      {/* 2. Modal Notification Settings */}
+      {/* 2. Modal Pengaturan Notifikasi */}
       <Modal
         isOpen={activeModal === "notification"}
         onClose={() => setActiveModal(null)}
         className="max-w-md text-left items-stretch"
       >
         <h2 className="font-display text-2xl text-teal-dark">
-          Notification Settings
+          Pengaturan Notifikasi
         </h2>
         <p className="text-xs text-slate-500 font-body mt-1 mb-4">
           Sesuaikan jenis pemberitahuan yang ingin Anda terima dari dokter dan sistem AniMedix.
@@ -362,7 +383,7 @@ export default function SettingsPage() {
         className="max-w-md text-left items-stretch"
       >
         <h2 className="font-display text-2xl text-teal-dark">
-          Account Privacy
+          Privasi Akun
         </h2>
         <p className="text-xs text-slate-500 font-body mt-1 mb-4">
           Kontrol bagaimana data profil peternakan dan ternak Anda dilihat oleh pihak lain.
@@ -417,77 +438,6 @@ export default function SettingsPage() {
               onClick={handleSavePrivacy}
             >
               Simpan Privasi
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* 4. Modal Language */}
-      <Modal
-        isOpen={activeModal === "language"}
-        onClose={() => setActiveModal(null)}
-        className="max-w-md text-left items-stretch"
-      >
-        <h2 className="font-display text-2xl text-teal-dark">Language</h2>
-        <p className="text-xs text-slate-500 font-body mt-1 mb-4">
-          Pilih bahasa tampilan antarmuka aplikasi AniMedix.
-        </p>
-
-        <div className="flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => setSelectedLanguage("id")}
-            className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left cursor-pointer ${
-              selectedLanguage === "id"
-                ? "bg-olive-wash border-olive-base text-teal-dark"
-                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <div>
-              <p className="font-display text-base">Bahasa Indonesia</p>
-              <p className="text-xs text-slate-500 font-body">
-                Bahasa default untuk wilayah Indonesia
-              </p>
-            </div>
-            {selectedLanguage === "id" && (
-              <Check className="w-5 h-5 text-olive-base" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedLanguage("en")}
-            className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left cursor-pointer ${
-              selectedLanguage === "en"
-                ? "bg-olive-wash border-olive-base text-teal-dark"
-                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <div>
-              <p className="font-display text-base">English (US)</p>
-              <p className="text-xs text-slate-500 font-body">
-                Default international language
-              </p>
-            </div>
-            {selectedLanguage === "en" && (
-              <Check className="w-5 h-5 text-olive-base" />
-            )}
-          </button>
-
-          <div className="flex items-center justify-end gap-3 mt-3 pt-3 border-t border-slate-100">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setActiveModal(null)}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={handleSaveLanguage}
-            >
-              Terapkan Bahasa
             </Button>
           </div>
         </div>

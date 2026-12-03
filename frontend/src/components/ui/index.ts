@@ -58,6 +58,9 @@ export type { QrPlaceholderProps } from "./QrPlaceholder";
 export { default as ToastHost } from "./Toast";
 export { default as ConfirmHost } from "./ConfirmHost";
 
+export { default as ScrollingLoader } from "./ScrollingLoader";
+export type { ScrollingLoaderProps } from "./ScrollingLoader";
+
 export { default as Select } from "./Select";
 export type { SelectProps, SelectOption } from "./Select";
 

@@ -3,8 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import Button from "./Button";
-// Ikon lucide lama untuk StatusModal, diganti ikon Figma di public/icons:
-// import { Check, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 
 export interface ModalProps {
   isOpen: boolean;
@@ -32,16 +31,16 @@ export function Modal({ isOpen, onClose, children, className }: ModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity duration-200"
+        className="fixed inset-0 bg-teal-dark/35 backdrop-blur-xs transition-opacity duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
-      {/* Dialog Body */}
       <div
+        role="dialog"
+        aria-modal="true"
         className={cn(
-          "relative z-10 w-full max-w-sm rounded-3xl bg-surface-card p-8 shadow-2xl transition-all duration-200 transform scale-100 text-center flex flex-col items-center",
+          "relative z-10 w-full max-w-sm rounded-2xl border border-slate-200/80 bg-surface-card p-7 shadow-2xl transition-all duration-200 text-center flex flex-col items-center",
           className
         )}
       >
@@ -51,7 +50,6 @@ export function Modal({ isOpen, onClose, children, className }: ModalProps) {
   );
 }
 
-/* Modal Status Presets (Frame 2.png & Frame 3.png) */
 export interface StatusModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -80,37 +78,32 @@ export function StatusModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
-      {/* Ikon & warna mengikuti Figma info-pembayaran.png (Frame 2 & Frame 3) */}
-      <div className="w-32 h-32 rounded-full bg-[#d9d9d9] flex items-center justify-center mb-6">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={isSuccess ? "/icons/check-icon.svg" : "/icons/cross-icon.svg"}
-          alt=""
-          aria-hidden="true"
-          className={isSuccess ? "w-[58%] h-[58%] object-contain" : "w-[48%] h-[48%] object-contain"}
-        />
-      </div>
-      {/* Versi lama (ikon lucide hijau/merah):
-      <div className="w-24 h-24 rounded-full bg-slate-200 flex items-center justify-center mb-6">
+      <div
+        className={cn(
+          "w-16 h-16 rounded-2xl flex items-center justify-center mb-5 border",
+          isSuccess
+            ? "bg-emerald-50 border-emerald-200 text-emerald-600"
+            : "bg-rose-50 border-rose-200 text-rose-600"
+        )}
+      >
         {isSuccess ? (
-          <Check className="w-14 h-14 text-emerald-500 stroke-[3.5]" />
+          <Check className="w-8 h-8 stroke-[2.5]" />
         ) : (
-          <X className="w-14 h-14 text-rose-500 stroke-[3.5]" />
+          <X className="w-8 h-8 stroke-[2.5]" />
         )}
       </div>
-      */}
 
-      <h3 className="font-body font-bold text-[28px] text-black mb-3 tracking-tight leading-tight">
+      <h3 className="font-display font-bold text-xl text-teal-dark mb-2 tracking-tight leading-tight">
         {title}
       </h3>
-      <p className="font-body font-bold text-black text-sm mb-7 max-w-[240px] leading-relaxed">
+      <p className="font-body text-slate-600 text-sm mb-6 max-w-[280px] leading-relaxed">
         {description}
       </p>
 
       <Button
-        variant="primary"
+        variant={isSuccess ? "primary" : "coral"}
         shape="rounded"
-        className="min-w-[154px] h-10 px-8 py-0 rounded-lg text-sm bg-[#6e944b] hover:bg-[#5f8240]"
+        className="w-full"
         onClick={handleAction}
       >
         {actionText}
@@ -119,7 +112,6 @@ export function StatusModal({
   );
 }
 
-/* Confirmation Modal Preset (Log out Confirmation.png) */
 export interface ConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -143,10 +135,10 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
-      <h3 className="font-display text-2xl text-teal-dark mb-3 tracking-tight">
+      <h3 className="font-display text-xl font-bold text-teal-dark mb-2 tracking-tight">
         {title}
       </h3>
-      <p className="font-body text-slate-600 text-sm mb-8 leading-relaxed">
+      <p className="font-body text-slate-600 text-sm mb-6 leading-relaxed">
         {description}
       </p>
 

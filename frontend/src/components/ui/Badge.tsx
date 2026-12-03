@@ -25,13 +25,13 @@ export default function Badge({
   ...props
 }: BadgeProps) {
   const variantStyles = {
-    success: "bg-emerald-100 text-emerald-800 border border-emerald-200",
-    danger: "bg-rose-100 text-rose-800 border border-rose-200",
-    warning: "bg-amber-100 text-amber-800 border border-amber-200",
-    teal: "bg-teal-tint text-teal-base border border-teal-accent/30",
-    olive: "bg-olive-wash text-olive-dark border border-olive-base/30",
-    neutral: "bg-slate-100 text-slate-700 border border-slate-200",
-    "id-tag": "bg-olive-dark text-white font-mono shadow-sm",
+    success: "bg-emerald-50 text-emerald-700 border border-emerald-200/80",
+    danger: "bg-rose-50 text-rose-700 border border-rose-200/80",
+    warning: "bg-amber-50 text-amber-800 border border-amber-200/80",
+    teal: "bg-teal-tint text-teal-base border border-teal-accent/25",
+    olive: "bg-olive-wash text-olive-dark border border-olive-base/25",
+    neutral: "bg-slate-100 text-slate-700 border border-slate-200/80",
+    "id-tag": "bg-teal-dark text-white font-mono tabular-nums border border-teal-dark",
   };
 
   const dotColors = {
@@ -41,23 +41,23 @@ export default function Badge({
     teal: "bg-teal-accent",
     olive: "bg-olive-base",
     neutral: "bg-slate-400",
-    "id-tag": "bg-white",
+    "id-tag": "bg-teal-accent",
   };
 
   const sizeStyles = {
     sm: "text-xs px-2.5 py-0.5 gap-1.5",
-    md: "text-sm px-3.5 py-1 gap-2",
+    md: "text-xs sm:text-sm px-3 py-1 gap-1.5",
   };
 
   const shapeStyles = {
     pill: "rounded-full",
-    rounded: "rounded-lg",
+    rounded: "rounded-md",
   };
 
   return (
     <span
       className={cn(
-        "inline-flex items-center font-bold tracking-tight select-none",
+        "inline-flex items-center font-semibold tracking-tight select-none",
         variantStyles[variant],
         sizeStyles[size],
         shapeStyles[shape],
@@ -67,7 +67,7 @@ export default function Badge({
     >
       {showDot && (
         <span
-          className={cn("w-2 h-2 rounded-full", dotColors[variant])}
+          className={cn("w-1.5 h-1.5 rounded-full shrink-0", dotColors[variant])}
           aria-hidden="true"
         />
       )}

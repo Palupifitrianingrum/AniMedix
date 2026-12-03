@@ -9,8 +9,9 @@ export function Card({ className, hoverable = false, children, ...props }: CardP
   return (
     <div
       className={cn(
-        "bg-surface-card border border-border-hairline rounded-3xl shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] overflow-hidden",
-        hoverable && "hover:shadow-md hover:border-slate-300 transition-all duration-200",
+        "bg-surface-card border border-border-hairline rounded-2xl overflow-hidden",
+        hoverable &&
+          "hover:border-slate-300 transition-colors duration-200",
         className
       )}
       {...props}
@@ -26,7 +27,7 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("p-6 pb-3 flex flex-col gap-1.5", className)} {...props}>
+    <div className={cn("p-5 sm:p-6 pb-3 flex flex-col gap-1", className)} {...props}>
       {children}
     </div>
   );
@@ -40,7 +41,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "font-display text-xl text-teal-dark tracking-tight leading-snug",
+        "font-display text-lg sm:text-xl font-medium text-teal-dark tracking-tight leading-snug",
         className
       )}
       {...props}
@@ -71,7 +72,7 @@ export function CardContent({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("p-6 pt-3", className)} {...props}>
+    <div className={cn("p-5 sm:p-6 pt-3", className)} {...props}>
       {children}
     </div>
   );
@@ -84,7 +85,7 @@ export function CardFooter({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("p-6 pt-0 flex items-center justify-between", className)}
+      className={cn("p-5 sm:p-6 pt-0 flex items-center justify-between", className)}
       {...props}
     >
       {children}

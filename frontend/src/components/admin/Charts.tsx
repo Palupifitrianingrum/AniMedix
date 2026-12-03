@@ -11,8 +11,15 @@ const LIME = "#9cb958";
 
 export function LineChart({ data, labels }: { data: number[]; labels: string[] }) {
   const W = 640, H = 250, p = { l: 38, r: 14, t: 16, b: 30 };
-  const max = Math.ceil(Math.max(...data) / 50) * 50;
-  const x = (i: number) => p.l + (i * (W - p.l - p.r)) / (data.length - 1);
+  const rawMax = data.length ? Math.max(...data) : 0;
+  const max =
+    rawMax <= 0
+      ? 4
+      : rawMax <= 10
+        ? Math.ceil(rawMax / 4) * 4
+        : Math.ceil(rawMax / 50) * 50;
+  const x = (i: number) =>
+    p.l + (i * (W - p.l - p.r)) / Math.max(1, data.length - 1);
   const y = (v: number) => p.t + (1 - v / max) * (H - p.t - p.b);
   const line = data.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   const gid = React.useId();

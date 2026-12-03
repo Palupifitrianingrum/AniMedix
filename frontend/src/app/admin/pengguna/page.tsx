@@ -24,6 +24,8 @@ import {
   type Tone,
 } from "@/components/admin/AdminUI";
 import { useAdminStore, adminName, matches } from "@/store/useAdminStore";
+import { adminService } from "@/services/admin";
+import { getAccessToken } from "@/lib/api";
 import type { AppUser, UserRole } from "@/lib/admin/seed";
 import { useTable } from "@/hooks/useTable";
 import { confirmDialog } from "@/store/useConfirmStore";
@@ -34,7 +36,7 @@ import { fmtDate, fmtDateTime } from "@/lib/format";
 type RoleFilter = UserRole | "semua";
 type SortKey = "nama" | "peran" | "kontak" | "wilayah" | "ternak" | "status";
 
-const ROLE_TONE: Record<UserRole, Tone> = { Peternak: "teal", Koperasi: "yellow", "Dokter hewan": "green" };
+const ROLE_TONE: Record<UserRole, Tone> = { Peternak: "teal", "Dokter hewan": "green", Admin: "blue" };
 
 export default function PenggunaPage() {
   const { data, query, update } = useAdminStore();
@@ -61,6 +63,12 @@ export default function PenggunaPage() {
       },
       { jenis: "Pengguna", teks: `${me} ${next === "Aktif" ? "mengaktifkan" : "menangguhkan"} akun ${u.nama}` }
     );
+    if (getAccessToken()) {
+      (next === "Aktif"
+        ? adminService.activateUser(u.id)
+        : adminService.suspendUser(u.id)
+      ).catch(() => {});
+    }
     toast(`Akun ${u.nama} ${next === "Aktif" ? "diaktifkan" : "ditangguhkan"}`);
   };
 
@@ -105,7 +113,7 @@ export default function PenggunaPage() {
 
   return (
     <>
-      <AdminPageHead title="Pengguna" desc="Peternak, koperasi, dan dokter hewan yang terdaftar di AniMedix.">
+      <AdminPageHead title="Pengguna" desc="Peternak dan dokter hewan yang terdaftar di AniMedix.">
         <Button variant="outline" shape="rounded" size="sm" onClick={exportCsv}>
           Ekspor CSV
         </Button>
@@ -116,7 +124,6 @@ export default function PenggunaPage() {
 
       <StatRow>
         <StatTile label="Peternak" value={c("Peternak")} note={`${U.filter((u) => u.peran === "Peternak").reduce((a, u) => a + u.ternak, 0).toLocaleString("id-ID")} ekor tercatat`} />
-        <StatTile label="Koperasi" value={c("Koperasi")} note="Menaungi banyak peternak" tone="warn" noteTone="mute" />
         <StatTile label="Dokter hewan" value={c("Dokter hewan")} note="Mitra terverifikasi" tone="ok" />
         <StatTile label="Ditangguhkan" value={U.filter((u) => u.status !== "Aktif").length} note="Tidak bisa masuk" tone="bad" />
       </StatRow>
@@ -129,7 +136,6 @@ export default function PenggunaPage() {
             options={[
               { value: "semua", label: "Semua" },
               { value: "Peternak", label: "Peternak" },
-              { value: "Koperasi", label: "Koperasi" },
               { value: "Dokter hewan", label: "Dokter hewan" },
             ]}
           />
@@ -180,9 +186,11 @@ export default function PenggunaPage() {
                   <Button variant="outline" shape="rounded" size="sm" onClick={() => setOpenId(u.id)}>
                     Detail
                   </Button>
-                  <Button variant={u.status === "Aktif" ? "danger" : "outline"} shape="rounded" size="sm" onClick={() => toggleUser(u)}>
-                    {u.status === "Aktif" ? "Tangguhkan" : "Aktifkan"}
-                  </Button>
+                  {u.peran !== "Admin" && (
+                    <Button variant={u.status === "Aktif" ? "danger" : "outline"} shape="rounded" size="sm" onClick={() => toggleUser(u)}>
+                      {u.status === "Aktif" ? "Tangguhkan" : "Aktifkan"}
+                    </Button>
+                  )}
                 </div>
               </td>
             </tr>
@@ -291,7 +299,6 @@ export default function PenggunaPage() {
             <FieldLabel htmlFor="nPeran">Peran</FieldLabel>
             <select id="nPeran" className={adminInput} value={form.peran} onChange={(e) => setForm({ ...form, peran: e.target.value as UserRole })}>
               <option>Peternak</option>
-              <option>Koperasi</option>
               <option>Dokter hewan</option>
             </select>
           </div>

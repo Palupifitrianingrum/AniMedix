@@ -61,6 +61,7 @@ class ConsultationE2ETests(APITestCase):
             format="json",
         )
         self.assertEqual(r_create.status_code, 201, r_create.data)
+        self.assertEqual(r_create.data["animal_detail"]["tag_id"], "SK-001")
         cid = r_create.data["id"]
         order_id = r_create.data["payment"]["order_id"]
         self.assertEqual(float(r_create.data["payment"]["amount"]), 50000.0)
@@ -149,6 +150,14 @@ class ConsultationE2ETests(APITestCase):
         self.assertEqual(r_disb.status_code, 200)
         self.assertTrue(r_disb.data["is_disbursed"])
 
+        # dokter yang menangani konsultasi boleh mengakses /api/animals/{id}/medical-records/
+        self.client.force_authenticate(self.vet)
+        self.assertEqual(
+            len(self.client.get(f"/api/animals/{self.animal.id}/medical-records/").data["medical_records"]), 1
+        )
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.get(f"/api/animals/{self.animal.id}/medical-records/").status_code, 403)
+
         # rekap pendapatan dokter & notifikasi otomatis
         self.client.force_authenticate(self.vet)
         r_earn = self.client.get("/api/vets/me/earnings/")
@@ -157,6 +166,7 @@ class ConsultationE2ETests(APITestCase):
         self.assertEqual(r_earn.data["net_commission"], 40000.0)
         self.assertEqual(r_earn.data["disbursed_total"], 40000.0)
         self.assertEqual(r_earn.data["pending_disbursement"], 0.0)
+        self.assertEqual(len(r_earn.data["daily"]), 1)
         self.assertEqual(len(r_earn.data["history"]), 1)
 
         vet_notifs = set(Notification.objects.filter(user=self.vet).values_list("notif_type", flat=True))

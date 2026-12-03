@@ -5,20 +5,17 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
-  Stethoscope,
-  MapPin,
-  Users,
   Menu,
   X,
   User,
-  UserPlus,
-  BookOpen,
   LogOut,
   ChevronDown,
   FolderKanban,
   ClipboardList,
   Settings,
   ShieldCheck,
+  PawPrint,
+  ArrowUpRight,
 } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { ConfirmModal } from "@/components/ui/Modal";
@@ -27,7 +24,7 @@ import { useMounted } from "@/hooks/useMounted";
 export interface NavbarProps {
   isLoggedIn?: boolean;
   userName?: string;
-  variant?: "white" | "dark";
+  variant?: "white" | "dark" | "titan";
   className?: string;
 }
 
@@ -40,13 +37,13 @@ export default function Navbar({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [titanDrawerOpen, setTitanDrawerOpen] = React.useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = React.useState(false);
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
 
   const { isLoggedIn: storeIsLoggedIn, user, logout } = useAuthStore();
 
-  // Status login tersimpan di localStorage, jadi baru dipakai setelah di browser
-  // supaya HTML server dan browser tidak berbeda.
   const mounted = useMounted();
   const isLoggedIn =
     propIsLoggedIn !== undefined ? propIsLoggedIn : mounted && storeIsLoggedIn;
@@ -56,7 +53,20 @@ export default function Navbar({
 
   const dropdownRef = React.useRef<HTMLDivElement>(null);
 
-  // Close dropdown when clicking outside
+  React.useEffect(() => {
+    const onScroll = () => {
+      const threshold = Math.max(window.innerHeight - 100, 320);
+      setScrolled(window.scrollY > threshold);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
   React.useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -66,272 +76,517 @@ export default function Navbar({
         setUserDropdownOpen(false);
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setUserDropdownOpen(false);
+        setTitanDrawerOpen(false);
+      }
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
 
   const handleLogout = async () => {
     setShowLogoutModal(false);
     setUserDropdownOpen(false);
     setMobileMenuOpen(false);
+    setTitanDrawerOpen(false);
     await logout();
     router.push("/");
   };
 
-  // Link navigasi (Fitur Utama dihapus sesuai permintaan)
   const navLinks = [
-    {
-      label: "Tanya Dokter",
-      href: "/dokter",
-      match: ["/dokter", "/konsultasi"],
-      icon: <Stethoscope className="w-4 h-4 text-teal-base stroke-[2.2]" />,
-    },
-    {
-      label: "Klinik Terdekat",
-      href: "/klinik",
-      match: ["/klinik"],
-      icon: <MapPin className="w-4 h-4 text-olive-base stroke-[2.2]" />,
-    },
-    {
-      label: "Komunitas",
-      href: "/komunitas",
-      match: ["/komunitas"],
-      icon: <Users className="w-4 h-4 text-coral-accent stroke-[2.2]" />,
-    },
-    {
-      label: "Blog Edukasi",
-      href: "/blog",
-      match: ["/blog"],
-      icon: <BookOpen className="w-4 h-4 text-slate-500 stroke-[2]" />,
-    },
+    { label: "AI Camera Scan", href: "/scan", match: ["/scan"] },
+    { label: "Tanya Dokter", href: "/dokter", match: ["/dokter", "/konsultasi"] },
+    { label: "Klinik Terdekat", href: "/klinik", match: ["/klinik"] },
+    { label: "Komunitas", href: "/komunitas", match: ["/komunitas"] },
+    { label: "Blog Edukasi", href: "/blog", match: ["/blog"] },
   ];
 
-  return (
-    <>
-      <header className={cn("w-full sticky top-0 z-50 shadow-xs", className)}>
-        {/* 1. Top Decorative Gradient Bar */}
-        <div className="w-full h-7 bg-gradient-to-r from-[#113235] via-[#1d5757] via-50% to-[#668b39]" />
-
-        {/* 2. White Navbar Container */}
-        <div className="w-full bg-white border-b border-slate-100">
-          <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
-            {/* Left: Brand Logo */}
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#2f7560] to-[#739744] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-                <span className="text-xl">🐾</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-display text-2xl tracking-tight text-teal-dark leading-none">
-                  AniMedix
-                </span>
-                <span className="text-[10px] uppercase tracking-widest text-slate-400 font-body font-bold mt-0.5">
-                  ANIMAL HEALTHCARE
-                </span>
-              </div>
+  /* ── TITAN MODE (Homepage full-bleed transparent top bar + '=' overlay drawer) ── */
+  if (variant === "titan") {
+    return (
+      <>
+        <header
+          className={cn(
+            "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
+            scrolled
+              ? "bg-[#133539]/95 backdrop-blur-md border-b border-white/10 py-3.5"
+              : "bg-transparent border-b border-transparent py-6 sm:py-8",
+            className
+          )}
+        >
+          <nav className="w-full px-6 sm:px-10 lg:px-14 flex items-start justify-between">
+            {/* Top-left Brand Wordmark */}
+            <Link
+              href="/"
+              className="group inline-flex items-baseline text-[#f8fafc] select-none"
+              aria-label="AniMedix Beranda"
+            >
+              <span
+                className={cn(
+                  "font-[family-name:var(--font-editorial)] uppercase tracking-[-0.02em] leading-[0.82] transition-all duration-300",
+                  scrolled
+                    ? "text-3xl sm:text-4xl"
+                    : "text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px]"
+                )}
+              >
+                AniMedix
+              </span>
             </Link>
 
-            {/* Middle: Desktop Navigation Links */}
-            <div className="hidden lg:flex items-center gap-8">
-              {navLinks.map((link) => {
-                const isActive = link.match.some((m) => pathname?.startsWith(m));
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    aria-current={isActive ? "page" : undefined}
-                    className={cn(
-                      "flex items-center gap-2 text-sm font-body font-bold transition-colors hover:text-teal-base py-1 border-b-2",
-                      isActive ? "text-teal-base border-teal-accent" : "text-teal-dark border-transparent"
-                    )}
-                  >
-                    {link.icon}
-                    <span>{link.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Right: Auth / User Profile */}
-            <div className="hidden sm:flex items-center gap-4">
-              {isLoggedIn ? (
-                /* User Profile Pill with Interactive Dropdown */
-                <div className="relative" ref={dropdownRef}>
-                  <button
-                    type="button"
-                    onClick={() => setUserDropdownOpen((prev) => !prev)}
-                    className="flex items-center gap-2.5 bg-slate-100 hover:bg-teal-tint text-teal-dark px-4 py-2 rounded-full font-display text-sm transition-all shadow-xs cursor-pointer select-none"
-                  >
-                    <div className="w-6 h-6 rounded-full bg-slate-300 flex items-center justify-center text-teal-dark">
-                      <User className="w-4 h-4" />
-                    </div>
-                    <span>{userName}</span>
-                    <ChevronDown
-                      className={cn(
-                        "w-4 h-4 text-slate-400 transition-transform duration-200",
-                        userDropdownOpen && "rotate-180"
-                      )}
-                    />
-                  </button>
-
-                  {/* Dropdown Menu */}
-                  {userDropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-64 bg-white rounded-3xl shadow-2xl border border-slate-100 p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                      <div className="p-3 bg-slate-50 rounded-2xl mb-2 border border-slate-100">
-                        <p className="font-display text-teal-dark text-base truncate">
-                          {fullName}
-                        </p>
-                        <p className="text-xs text-slate-500 font-body truncate">
-                          {user?.email || "prabowosubianto@gmail.com"}
-                        </p>
-                        <span className="inline-block mt-1.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-body">
-                          Peternak Terverifikasi
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-1 text-sm font-body font-bold text-slate-700">
-                        <Link
-                          href="/dashboard"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 hover:text-teal-dark transition-colors"
-                        >
-                          <FolderKanban className="w-4 h-4 text-teal-base" />
-                          <span>Dashboard Peternak</span>
-                        </Link>
-                        <Link
-                          href="/profil"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 hover:text-teal-dark transition-colors"
-                        >
-                          <User className="w-4 h-4 text-slate-400" />
-                          <span>Profil Saya</span>
-                        </Link>
-                        <Link
-                          href="/ternak"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 hover:text-teal-dark transition-colors"
-                        >
-                          <FolderKanban className="w-4 h-4 text-slate-400" />
-                          <span>Daftar Hewan Ternak</span>
-                        </Link>
-                        <Link
-                          href="/riwayat"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 hover:text-teal-dark transition-colors"
-                        >
-                          <ClipboardList className="w-4 h-4 text-slate-400" />
-                          <span>Riwayat Pemeriksaan</span>
-                        </Link>
-                        <Link
-                          href="/pengaturan"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 hover:text-teal-dark transition-colors"
-                        >
-                          <Settings className="w-4 h-4 text-slate-400" />
-                          <span>Setting</span>
-                        </Link>
-                        {user?.role === "admin" && (
-                          <Link
-                            href="/admin"
-                            onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-teal-50 text-teal-base font-bold transition-colors"
-                          >
-                            <ShieldCheck className="w-4 h-4 text-teal-base" />
-                            <span>Portal Admin</span>
-                          </Link>
-                        )}
-                      </div>
-
-                      <div className="pt-2 mt-2 border-t border-slate-100">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setUserDropdownOpen(false);
-                            setShowLogoutModal(true);
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-semantic-error hover:bg-red-50 text-sm font-body font-bold transition-colors cursor-pointer text-left"
-                        >
-                          <LogOut className="w-4 h-4" />
-                          <span>Keluar (Log Out)</span>
-                        </button>
-                      </div>
-                    </div>
+            {/* Top-right Minimalist 2-line Menu Trigger (=) */}
+            <div className="flex items-center gap-4 pt-1">
+              {scrolled && (
+                <div className="hidden sm:flex items-center gap-2">
+                  {isLoggedIn ? (
+                    <Link
+                      href="/dashboard"
+                      className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
+                    >
+                      Dashboard ({userName})
+                    </Link>
+                  ) : (
+                    <>
+                      <Link
+                        href="/login"
+                        className="rounded-full px-3.5 py-1.5 text-xs font-medium text-[#cbd5e1] hover:text-white transition-colors"
+                      >
+                        Masuk
+                      </Link>
+                      <Link
+                        href="/register"
+                        className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
+                      >
+                        Mulai Sekarang
+                      </Link>
+                    </>
                   )}
                 </div>
-              ) : (
-                <div className="flex items-center gap-4">
-                  <Link
-                    href="/login"
-                    className="text-teal-dark hover:text-teal-base font-body font-bold text-sm px-3 py-2 transition-colors"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="inline-flex items-center gap-2 bg-[#84a34b] hover:bg-[#72913b] text-white text-sm font-body font-bold px-5 py-2.5 rounded-2xl shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
-                  >
-                    <UserPlus className="w-4 h-4 stroke-[2.4]" />
-                    <span>Daftar Sekarang</span>
-                  </Link>
-                </div>
               )}
-            </div>
 
-            {/* Mobile Hamburger Button */}
-            <div className="flex lg:hidden">
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="p-2 text-teal-dark hover:text-teal-base transition-colors focus:outline-none"
-                aria-label="Toggle Menu"
+                onClick={() => setTitanDrawerOpen(true)}
+                aria-label="Buka menu navigasi"
+                className="w-10 h-10 flex flex-col items-end justify-center gap-1.5 cursor-pointer group p-1.5 rounded-lg hover:bg-white/10 transition-colors"
               >
-                {mobileMenuOpen ? (
-                  <X className="w-6 h-6" />
-                ) : (
-                  <Menu className="w-6 h-6" />
-                )}
+                <span className="w-6 h-[1.5px] bg-[#f8fafc] transition-transform group-hover:w-7" />
+                <span className="w-6 h-[1.5px] bg-[#f8fafc]" />
               </button>
             </div>
           </nav>
-        </div>
+        </header>
 
-        {/* Mobile Dropdown Drawer */}
+        {/* Full-screen TITAN-Style Frosted Overlay Menu */}
+        {titanDrawerOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu navigasi AniMedix"
+            className="fixed inset-0 z-50 bg-[#133539]/78 backdrop-blur-2xl text-[#f8fafc] flex flex-col justify-between px-6 sm:px-10 lg:px-14 pt-6 sm:pt-8 pb-10 sm:pb-14"
+          >
+            {/* Top Row: Corner Wordmark + Auth Pills & Close X */}
+            <div className="w-full flex items-start justify-between gap-4">
+              <Link
+                href="/"
+                onClick={() => setTitanDrawerOpen(false)}
+                className="font-[family-name:var(--font-editorial)] uppercase text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px] tracking-[-0.02em] leading-[0.82] select-none"
+              >
+                AniMedix
+              </Link>
+
+              <div className="flex items-center gap-2.5 pt-1">
+                {isLoggedIn ? (
+                  <>
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
+                    >
+                      Dashboard ({userName})
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTitanDrawerOpen(false);
+                        setShowLogoutModal(true);
+                      }}
+                      className="rounded-full bg-white/15 border border-white/15 text-[#f8fafc] hover:bg-white/25 px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      Keluar
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className="rounded-full bg-white/15 border border-white/15 text-[#f8fafc] hover:bg-white/25 px-4 py-1.5 text-xs font-medium transition-colors"
+                    >
+                      Masuk
+                    </Link>
+                    <Link
+                      href="/register"
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
+                    >
+                      Mulai Sekarang
+                    </Link>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setTitanDrawerOpen(false)}
+                  aria-label="Tutup menu"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#f8fafc]/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer ml-1"
+                >
+                  <X className="w-5 h-5 stroke-[1.75]" />
+                </button>
+              </div>
+            </div>
+
+            {/* Bottom Row: Minimal Vertical Links (Left) + Featured Card (Right) */}
+            <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-10">
+              <nav aria-label="Navigasi utama" className="flex flex-col gap-3">
+                {[
+                  { label: "Beranda", href: "/" },
+                  ...navLinks,
+                ].map((link) => {
+                  const isActive =
+                    link.href === "/"
+                      ? pathname === "/"
+                      : pathname?.startsWith(link.href);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className={cn(
+                        "inline-flex items-center gap-2 font-display text-lg sm:text-xl font-normal tracking-[-0.01em] transition-colors",
+                        isActive
+                          ? "text-[#f8fafc]"
+                          : "text-[#cbd5e1]/55 hover:text-[#f8fafc]"
+                      )}
+                    >
+                      <span>{link.label}</span>
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="w-1 h-1 rounded-full bg-[#f8fafc]"
+                        />
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              {/* Bottom-Right Featured Card */}
+              <div className="relative w-full max-w-sm rounded-2xl bg-[#f8fafc] text-[#133539] p-6 sm:p-7 shadow-2xl overflow-hidden">
+                <div className="relative z-10 max-w-[230px]">
+                  <span className="font-display text-xl sm:text-2xl font-normal text-[#64748b] block leading-tight">
+                    AniMedix
+                  </span>
+                  <h3 className="font-display text-2xl sm:text-3xl font-normal text-[#133539] tracking-[-0.02em] leading-tight">
+                    AI Camera Scan
+                  </h3>
+                  <p className="font-body text-xs text-[#475569] mt-3 leading-relaxed">
+                    Deteksi gejala penyakit ternak secara instan langsung dari
+                    kamera ponsel Anda.
+                  </p>
+                  <div className="mt-5">
+                    <Link
+                      href="/scan"
+                      onClick={() => setTitanDrawerOpen(false)}
+                      className="inline-flex items-center justify-center rounded-full bg-[#133539] text-[#f8fafc] hover:bg-[#1f646b] px-5 py-2 text-xs font-medium transition-colors"
+                    >
+                      Coba Sekarang
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Subtle Concentric Line-Art Accent */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 180 140"
+                  className="pointer-events-none absolute -bottom-6 -right-6 w-44 h-36 text-[#cbd5e1]"
+                  fill="none"
+                >
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <ellipse
+                      key={i}
+                      cx="110"
+                      cy="75"
+                      rx="64"
+                      ry="22"
+                      transform={`translate(0, ${i * 9})`}
+                      stroke="currentColor"
+                      strokeWidth="1"
+                    />
+                  ))}
+                </svg>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <ConfirmModal
+          isOpen={showLogoutModal}
+          onClose={() => setShowLogoutModal(false)}
+          onConfirm={handleLogout}
+          title="Keluar dari akun AniMedix?"
+          description="Anda harus masuk kembali untuk mengakses data hewan ternak dan riwayat konsultasi."
+          confirmText="Keluar"
+          cancelText="Batal"
+          isDestructive={true}
+        />
+      </>
+    );
+  }
+
+  /* ── STANDARD EDITORIAL NAVBAR (Subpages) ── */
+  const isDark = variant === "dark";
+
+  return (
+    <>
+      <header
+        className={cn(
+          "w-full sticky top-0 z-50 border-b backdrop-blur-md transition-colors",
+          isDark
+            ? "bg-[#133539]/90 border-white/10 text-[#f8fafc]"
+            : "bg-[#f8fafc]/90 border-[#e2e8f0] text-[#133539]",
+          className
+        )}
+      >
+        <nav className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <span
+              className={cn(
+                "w-8 h-8 rounded-lg flex items-center justify-center",
+                isDark ? "bg-white/10 text-[#f8fafc]" : "bg-[#133539] text-[#f8fafc]"
+              )}
+            >
+              <PawPrint className="w-4 h-4 stroke-[2]" aria-hidden="true" />
+            </span>
+            <span className="font-[family-name:var(--font-editorial)] uppercase text-2xl tracking-[-0.02em] leading-none">
+              AniMedix
+            </span>
+          </Link>
+
+          <div className="hidden lg:flex items-center gap-7">
+            {navLinks.slice(1).map((link) => {
+              const isActive = link.match.some((m) => pathname?.startsWith(m));
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "text-sm font-body font-medium transition-colors",
+                    isDark
+                      ? isActive
+                        ? "text-white"
+                        : "text-[#64748b] hover:text-white"
+                      : isActive
+                      ? "text-[#133539] underline underline-offset-8 decoration-1"
+                      : "text-[#475569] hover:text-[#133539]"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="hidden sm:flex items-center gap-3">
+            {isLoggedIn ? (
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setUserDropdownOpen((prev) => !prev)}
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-1.5 rounded-full font-body font-medium text-sm border transition-colors cursor-pointer select-none",
+                    isDark
+                      ? "bg-white/10 border-white/15 text-white hover:bg-white/15"
+                      : "bg-[#f0fdfa] border-[#cbd5e1] text-[#133539] hover:bg-[#e2e8f0]"
+                  )}
+                >
+                  <div className="w-6 h-6 rounded-full bg-[#133539] text-[#f8fafc] flex items-center justify-center overflow-hidden">
+                    {user?.avatar ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={user.avatar}
+                        alt={userName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <User className="w-3.5 h-3.5" />
+                    )}
+                  </div>
+                  <span>{userName}</span>
+                  <ChevronDown
+                    className={cn(
+                      "w-3.5 h-3.5 opacity-60 transition-transform duration-150",
+                      userDropdownOpen && "rotate-180"
+                    )}
+                  />
+                </button>
+
+                {userDropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-[#e2e8f0] p-2 z-50 text-[#133539]">
+                    <div className="p-3 bg-[#f0fdfa] rounded-xl mb-1.5 border border-[#e2e8f0]">
+                      <p className="font-display font-medium text-sm truncate">
+                        {fullName}
+                      </p>
+                      <p className="text-xs text-[#475569] font-body truncate">
+                        {user?.email || "prabowosubianto@gmail.com"}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-0.5 text-sm font-body font-medium text-[#334155]">
+                      <Link
+                        href="/dashboard"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-[#f0fdfa] hover:text-[#133539] transition-colors"
+                      >
+                        <FolderKanban className="w-4 h-4 text-teal-base" />
+                        <span>Dashboard Peternak</span>
+                      </Link>
+                      <Link
+                        href="/profil"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-[#f0fdfa] hover:text-[#133539] transition-colors"
+                      >
+                        <User className="w-4 h-4 text-[#64748b]" />
+                        <span>Profil Saya</span>
+                      </Link>
+                      <Link
+                        href="/ternak"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-[#f0fdfa] hover:text-[#133539] transition-colors"
+                      >
+                        <FolderKanban className="w-4 h-4 text-[#64748b]" />
+                        <span>Daftar Hewan Ternak</span>
+                      </Link>
+                      <Link
+                        href="/riwayat"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-[#f0fdfa] hover:text-[#133539] transition-colors"
+                      >
+                        <ClipboardList className="w-4 h-4 text-[#64748b]" />
+                        <span>Riwayat Pemeriksaan</span>
+                      </Link>
+                      <Link
+                        href="/pengaturan"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-[#f0fdfa] hover:text-[#133539] transition-colors"
+                      >
+                        <Settings className="w-4 h-4 text-[#64748b]" />
+                        <span>Pengaturan</span>
+                      </Link>
+                      {user?.role === "admin" && (
+                        <Link
+                          href="/admin"
+                          onClick={() => setUserDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-teal-tint/60 text-teal-base font-semibold transition-colors"
+                        >
+                          <ShieldCheck className="w-4 h-4 text-teal-base" />
+                          <span>Portal Admin</span>
+                        </Link>
+                      )}
+                    </div>
+
+                    <div className="pt-1.5 mt-1.5 border-t border-[#e2e8f0]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          setShowLogoutModal(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-semantic-error hover:bg-red-50 text-sm font-body font-medium transition-colors cursor-pointer text-left"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Keluar</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/login"
+                  className={cn(
+                    "font-body font-medium text-sm px-4 py-2 rounded-full transition-colors",
+                    isDark
+                      ? "text-[#cbd5e1] hover:text-white"
+                      : "text-[#475569] hover:text-[#133539]"
+                  )}
+                >
+                  Masuk
+                </Link>
+                <Link
+                  href="/register"
+                  className={cn(
+                    "inline-flex items-center text-sm font-body font-medium px-5 py-2 rounded-full transition-colors",
+                    isDark
+                      ? "bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0]"
+                      : "bg-olive-base text-white hover:bg-olive-dark"
+                  )}
+                >
+                  Mulai Sekarang
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="flex lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="p-2 rounded-lg hover:bg-black/5 transition-colors"
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </nav>
+
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-slate-200 px-6 py-5 shadow-xl flex flex-col gap-4 animate-in fade-in slide-in-from-top-2 duration-150">
-            <div className="flex flex-col gap-3">
-              {navLinks.map((link) => (
+          <div className="lg:hidden bg-[#f8fafc] text-[#133539] border-b border-[#e2e8f0] px-5 py-4 shadow-lg flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              {navLinks.slice(1).map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
                   aria-current={link.match.some((m) => pathname?.startsWith(m)) ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-base font-body font-bold",
-                    link.match.some((m) => pathname?.startsWith(m)) ? "bg-teal-tint text-teal-base" : "text-teal-dark"
+                    "px-3 py-2.5 rounded-xl text-sm font-body font-medium transition-colors",
+                    link.match.some((m) => pathname?.startsWith(m))
+                      ? "bg-[#f0fdfa] text-[#133539]"
+                      : "text-[#475569] hover:bg-[#f0fdfa]"
                   )}
                 >
-                  {link.icon}
-                  <span>{link.label}</span>
+                  {link.label}
                 </Link>
               ))}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+            <div className="pt-3 border-t border-[#e2e8f0] flex flex-col gap-2">
               {isLoggedIn ? (
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between bg-slate-100 px-4 py-3 rounded-2xl font-display text-sm text-teal-dark">
-                    <div className="flex items-center gap-2">
-                      <User className="w-4 h-4 text-teal-base" />
-                      <span>{fullName}</span>
-                    </div>
-                    <span className="text-xs text-slate-500 font-body">Masuk</span>
-                  </div>
                   <Link
-                    href="/pengaturan"
+                    href="/dashboard"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-center gap-2 p-3 rounded-2xl border border-slate-200 bg-white text-teal-dark font-body font-bold text-sm hover:bg-slate-50"
+                    className="flex items-center justify-center py-2.5 rounded-full bg-[#133539] text-[#f8fafc] font-body font-medium text-sm"
                   >
-                    <Settings className="w-4 h-4 text-teal-base" />
-                    <span>Setting / Pengaturan</span>
+                    Dashboard ({fullName})
                   </Link>
                   <button
                     type="button"
@@ -339,28 +594,27 @@ export default function Navbar({
                       setMobileMenuOpen(false);
                       setShowLogoutModal(true);
                     }}
-                    className="flex items-center justify-center gap-2 p-3 rounded-2xl border border-red-200 bg-red-50 text-semantic-error font-body font-bold text-sm cursor-pointer"
+                    className="flex items-center justify-center gap-2 py-2.5 rounded-full border border-red-200 bg-red-50 text-semantic-error font-body font-medium text-sm cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
-                    <span>Keluar (Log Out)</span>
+                    <span>Keluar</span>
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5">
                   <Link
                     href="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-center border border-slate-300 py-2.5 rounded-2xl font-body font-bold text-sm text-teal-dark hover:bg-slate-50"
+                    className="flex items-center justify-center border border-[#cbd5e1] py-2.5 rounded-full font-body font-medium text-sm text-[#133539]"
                   >
-                    Login
+                    Masuk
                   </Link>
                   <Link
                     href="/register"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-center gap-2 bg-[#84a34b] text-white py-2.5 rounded-2xl font-body font-bold text-sm shadow-xs"
+                    className="flex items-center justify-center bg-olive-base text-white py-2.5 rounded-full font-body font-medium text-sm"
                   >
-                    <UserPlus className="w-4 h-4" />
-                    <span>Daftar</span>
+                    Mulai Sekarang
                   </Link>
                 </div>
               )}
@@ -369,15 +623,14 @@ export default function Navbar({
         )}
       </header>
 
-      {/* Logout Confirmation Modal */}
       <ConfirmModal
         isOpen={showLogoutModal}
         onClose={() => setShowLogoutModal(false)}
         onConfirm={handleLogout}
-        title="Are you sure you want to Log Out?"
-        description="Anda harus login kembali untuk mengakses data hewan dan riwayat konsultasi."
-        confirmText="Log Out"
-        cancelText="Cancel"
+        title="Keluar dari akun AniMedix?"
+        description="Anda harus masuk kembali untuk mengakses data hewan ternak dan riwayat konsultasi."
+        confirmText="Keluar"
+        cancelText="Batal"
         isDestructive={true}
       />
     </>

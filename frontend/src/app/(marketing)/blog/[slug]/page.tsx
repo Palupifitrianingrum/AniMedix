@@ -2,7 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Clock, CalendarDays, Stethoscope, MessagesSquare, ArrowRight } from "lucide-react";
+import { Clock, CalendarDays, ArrowRight } from "lucide-react";
 import { BackButton, Badge } from "@/components/ui";
 import ArticleBody from "@/components/blog/ArticleBody";
 import ArticleCard, { ArticleIconMark } from "@/components/blog/ArticleCard";
@@ -28,8 +28,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const article = getArticle(slug);
-  if (!article) return { title: "Artikel tidak ditemukan — AniMedix" };
-  return { title: `${article.title} — AniMedix`, description: article.desc };
+  if (!article) return { title: "Artikel tidak ditemukan - AniMedix" };
+  return { title: `${article.title} - AniMedix`, description: article.desc };
 }
 
 export default async function ArticlePage({ params }: { params: Promise<Params> }) {
@@ -80,7 +80,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
 
         <div
           className={cn(
-            "my-8 flex h-48 items-center justify-center rounded-3xl bg-gradient-to-br sm:h-60",
+            "my-8 flex h-48 items-center justify-center rounded-2xl bg-gradient-to-br sm:h-60",
             article.gradient
           )}
         >
@@ -105,38 +105,6 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           Artikel ini bersifat edukatif dan tidak menggantikan pemeriksaan langsung. Untuk diagnosis dan pengobatan,
           konsultasikan hewan Anda dengan dokter hewan.
         </p>
-
-        {/* CTA ke fitur lain */}
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Link
-            href="/dokter"
-            className="group flex items-center gap-4 rounded-3xl border border-border-hairline bg-white p-5 transition-shadow hover:shadow-md"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-teal-accent/30 bg-teal-tint text-teal-base">
-              <Stethoscope className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <span className="flex-1">
-              <span className="block font-display text-lg text-teal-dark">Tanya Dokter</span>
-              <span className="block text-sm text-slate-500">Konsultasikan gejala ternak Anda</span>
-            </span>
-            <ArrowRight className="h-5 w-5 text-teal-base transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/komunitas"
-            className="group flex items-center gap-4 rounded-3xl border border-border-hairline bg-white p-5 transition-shadow hover:shadow-md"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#fed7aa] bg-[#fff7ed] text-[#ea580c]">
-              <MessagesSquare className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <span className="flex-1">
-              <span className="block font-display text-lg text-teal-dark">Diskusi di Komunitas</span>
-              <span className="block text-sm text-slate-500">
-                {article.communityTag ? `Bahas topik ${article.communityTag}` : "Bertukar pengalaman dengan peternak"}
-              </span>
-            </span>
-            <ArrowRight className="h-5 w-5 text-[#ea580c] transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </Link>
-        </div>
       </article>
 
       {/* Artikel terkait */}

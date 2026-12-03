@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/useAuthStore";
 import { getDashboardPathByRole } from "@/lib/auth-redirect";
 import { Input, Button, FormField } from "@/components/ui";
-import { ArrowLeft, AlertCircle } from "lucide-react";
+import { ArrowLeft, AlertCircle, PawPrint, CheckCircle2 } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -14,14 +14,10 @@ export default function RegisterPage() {
 
   const [step, setStep] = React.useState<1 | 2>(1);
 
-  // Form State
   const [formData, setFormData] = React.useState({
-    // Step 1
     fullName: "",
-    nik: "",
     address: "",
     phone: "",
-    // Step 2
     username: "",
     email: "",
     password: "",
@@ -63,19 +59,23 @@ export default function RegisterPage() {
     setValidationError(null);
     clearError();
 
-    if (!formData.email.trim() || !formData.password.trim()) {
-      setValidationError("Email dan password wajib diisi.");
+    if (!formData.username.trim() || !formData.email.trim() || !formData.password.trim()) {
+      setValidationError("Username, email, dan kata sandi wajib diisi.");
+      return;
+    }
+
+    if (formData.password.length < 8) {
+      setValidationError("Kata sandi minimal 8 karakter.");
       return;
     }
 
     if (formData.password !== formData.confirmPassword) {
-      setValidationError("Konfirmasi password tidak cocok.");
+      setValidationError("Konfirmasi kata sandi tidak cocok.");
       return;
     }
 
     const success = await register({
       full_name: formData.fullName,
-      nik: formData.nik,
       address: formData.address,
       phone: formData.phone,
       username: formData.username,
@@ -84,230 +84,230 @@ export default function RegisterPage() {
     });
 
     if (success) {
-      const currentUser = useAuthStore.getState().user;
-      router.push(getDashboardPathByRole(currentUser?.role));
+      router.push(`/verify-email?email=${encodeURIComponent(formData.email.trim())}`);
     }
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#f4f7f2] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10">
-      {/* Back to Home Link */}
-      <div className="w-full max-w-4xl mb-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm font-body font-bold text-teal-base hover:text-teal-dark transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Kembali ke Beranda</span>
-        </Link>
-      </div>
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#f8fafc]">
+      {/* Left: Full-Height Obsidian Editorial Brand Monolith */}
+      <div className="lg:col-span-5 bg-[#133539] text-[#f8fafc] p-8 sm:p-12 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-15"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+          }}
+        />
 
-      {/* Main Split-Card Container (Sesuai Register.png & Register#2.png) */}
-      <div className="w-full max-w-4xl bg-white border border-slate-200/80 rounded-4xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[580px]">
-        {/* Left Side: Selamat Datang Panel (5 cols) */}
-        <div className="md:col-span-5 bg-gradient-to-br from-[#e4f2eb] via-[#d7ece1] to-[#cae6d5] p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
-          {/* Decorative Background Circles */}
-          <div className="absolute -bottom-10 -right-10 w-48 h-48 rounded-full bg-slate-400/10 pointer-events-none" />
-          <div className="absolute top-1/2 -left-12 w-36 h-36 rounded-full bg-slate-400/10 pointer-events-none" />
-          <div className="absolute bottom-28 right-8 w-24 h-24 rounded-full bg-slate-400/15 pointer-events-none" />
+        <div className="relative z-10">
+          <Link href="/" className="font-[family-name:var(--font-editorial)] uppercase text-4xl sm:text-5xl tracking-[-0.02em] leading-none text-[#f8fafc]">
+            AniMedix
+          </Link>
+        </div>
 
-          {/* Top Logo */}
-          <div className="flex items-center justify-between z-10">
-            <span className="font-display text-3xl tracking-tight text-teal-dark">
-              AniMedix
-            </span>
-            <div className="w-14 h-14 rounded-2xl bg-white shadow-md flex items-center justify-center text-teal-base border border-teal-tint">
-              <span className="text-3xl select-none">🐾</span>
-            </div>
+        <div className="relative z-10 my-12 lg:my-0 space-y-6">
+          <div>
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-normal text-[#f8fafc] leading-[1.08] tracking-[-0.03em]">
+              Buat Akun Peternak
+            </h1>
+            <p className="font-body text-sm sm:text-base text-slate-300 mt-3 leading-relaxed max-w-md">
+              Lengkapi data diri dan kredensial akun untuk mulai mencatat riwayat
+              medis ternak serta berkonsultasi dengan dokter hewan.
+            </p>
           </div>
 
-          {/* Bottom Title: Selamat Datang */}
-          <div className="z-10 mt-16 md:mt-0">
-            <h1 className="font-display text-4xl sm:text-5xl text-teal-dark leading-tight tracking-tight">
-              Selamat <br />
-              Datang
-            </h1>
-            <p className="font-body text-xs text-teal-base font-semibold mt-2">
-              Langkah {step} dari 2: {step === 1 ? "Data Diri" : "Akun & Password"}
-            </p>
+          <div className="space-y-3 pt-4 border-t border-white/10 text-sm font-body">
+            <div className="flex items-center gap-3">
+              <CheckCircle2
+                className={`w-4 h-4 shrink-0 ${
+                  step >= 1 ? "text-teal-accent" : "text-slate-500"
+                }`}
+              />
+              <span className={step === 1 ? "text-white font-semibold" : "text-slate-300"}>
+                01. Data Diri &amp; Lokasi Kandang
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <CheckCircle2
+                className={`w-4 h-4 shrink-0 ${
+                  step === 2 ? "text-teal-accent" : "text-slate-500"
+                }`}
+              />
+              <span className={step === 2 ? "text-white font-semibold" : "text-slate-400"}>
+                02. Kredensial &amp; Keamanan Akun
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Right Side: Form Pendaftaran (7 cols) */}
-        <div className="md:col-span-7 bg-[#edf4e8]/80 p-8 sm:p-12 flex flex-col justify-center">
-          <div className="w-full max-w-md mx-auto">
-            <h2 className="font-display text-3xl sm:text-4xl text-teal-dark text-center mb-6 tracking-tight">
-              Pendaftaran
-            </h2>
+        <div className="relative z-10 text-xs text-slate-400 font-mono">
+          LANGKAH {step} DARI 2
+        </div>
+      </div>
 
-            {/* Error Notification */}
-            {(error || validationError) && (
-              <div className="mb-5 p-3.5 rounded-2xl bg-red-100 border border-red-200 text-red-700 text-xs font-body font-semibold flex items-center gap-2.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{validationError || error}</span>
-              </div>
-            )}
+      {/* Right: Registration Form Workspace */}
+      <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-12 lg:p-16 bg-surface-bg lg:bg-white">
+        <div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-sm font-body font-semibold text-slate-600 hover:text-teal-dark transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Kembali ke Beranda</span>
+          </Link>
+        </div>
 
-            {/* STEP 1: Data Diri (Register.png) */}
-            {step === 1 && (
-              <form onSubmit={handleNextStep} className="space-y-4">
-                <FormField label="Nama Lengkap" required>
-                  <Input
-                    name="fullName"
-                    placeholder="Contoh: Prabowo Subianto"
-                    value={formData.fullName}
-                    onChange={handleChange}
-                    required
-                    className="bg-[#dce4d7] border-0 text-teal-dark font-semibold text-sm h-12"
-                  />
-                </FormField>
-
-                <FormField label="NIK">
-                  <Input
-                    name="nik"
-                    placeholder="16 digit Nomor Induk Kependudukan"
-                    value={formData.nik}
-                    onChange={handleChange}
-                    className="bg-[#dce4d7] border-0 text-teal-dark font-semibold text-sm h-12"
-                  />
-                </FormField>
-
-                <FormField label="Alamat Rumah">
-                  <Input
-                    name="address"
-                    placeholder="Contoh: Bojong Koneng, Babakan Madang"
-                    value={formData.address}
-                    onChange={handleChange}
-                    className="bg-[#dce4d7] border-0 text-teal-dark font-semibold text-sm h-12"
-                  />
-                </FormField>
-
-                <FormField label="No. Handphone" required>
-                  <Input
-                    name="phone"
-                    placeholder="Contoh: 081234567890"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    required
-                    className="bg-[#dce4d7] border-0 text-teal-dark font-semibold text-sm h-12"
-                  />
-                </FormField>
-
-                <div className="pt-3 flex flex-col items-end gap-4">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    shape="rounded"
-                    size="md"
-                    className="w-36 py-2.5 font-display tracking-wider text-base bg-[#d3ded0] hover:bg-olive-base text-teal-dark hover:text-white border border-slate-300 shadow-sm"
-                  >
-                    LANJUT
-                  </Button>
-
-                  <div className="w-full text-center pt-3 border-t border-slate-200/60">
-                    <span className="text-sm font-body text-slate-500">
-                      Sudah punya akun?{" "}
-                    </span>
-                    <Link
-                      href="/login"
-                      className="text-sm font-body font-bold text-olive-dark hover:text-olive-base underline underline-offset-4"
-                    >
-                      Masuk
-                    </Link>
-                  </div>
-                </div>
-              </form>
-            )}
-
-            {/* STEP 2: Data Akun (Register#2.png) */}
-            {step === 2 && (
-              <form onSubmit={handleFinalSubmit} className="space-y-4">
-                <FormField label="Username" required>
-                  <Input
-                    name="username"
-                    placeholder="Contoh: prabowo_farm"
-                    value={formData.username}
-                    onChange={handleChange}
-                    required
-                    className="bg-[#dce4d7] border-0 text-teal-dark font-semibold text-sm h-12"
-                  />
-                </FormField>
-
-                <FormField label="Email" required>
-                  <Input
-                    type="email"
-                    name="email"
-                    placeholder="Contoh: nama@gmail.com"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                    className="bg-[#dce4d7] border-0 text-teal-dark font-semibold text-sm h-12"
-                  />
-                </FormField>
-
-                <FormField label="Password" required>
-                  <Input
-                    type="password"
-                    name="password"
-                    placeholder="Minimal 6 karakter"
-                    value={formData.password}
-                    onChange={handleChange}
-                    required
-                    className="bg-[#dce4d7] border-0 text-teal-dark font-semibold text-sm h-12"
-                  />
-                </FormField>
-
-                <FormField label="Konfirmasi Password" required>
-                  <Input
-                    type="password"
-                    name="confirmPassword"
-                    placeholder="Ulangi password"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    required
-                    className="bg-[#dce4d7] border-0 text-teal-dark font-semibold text-sm h-12"
-                  />
-                </FormField>
-
-                <div className="pt-3 flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      shape="rounded"
-                      size="md"
-                      onClick={() => setStep(1)}
-                      className="w-32 py-2.5 font-display text-sm bg-white"
-                    >
-                      KEMBALI
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      shape="rounded"
-                      size="md"
-                      isLoading={isLoading}
-                      className="w-36 py-2.5 font-display tracking-wider text-base bg-[#d3ded0] hover:bg-olive-base text-teal-dark hover:text-white border border-slate-300 shadow-sm"
-                    >
-                      DAFTAR
-                    </Button>
-                  </div>
-
-                  <div className="w-full text-center pt-3 border-t border-slate-200/60">
-                    <span className="text-sm font-body text-slate-500">
-                      Sudah punya akun?{" "}
-                    </span>
-                    <Link
-                      href="/login"
-                      className="text-sm font-body font-bold text-olive-dark hover:text-olive-base underline underline-offset-4"
-                    >
-                      Masuk
-                    </Link>
-                  </div>
-                </div>
-              </form>
-            )}
+        <div className="w-full max-w-md mx-auto my-8">
+          <div className="mb-6 flex items-baseline justify-between">
+            <div>
+              <h2 className="font-display text-3xl font-bold text-teal-dark tracking-tight">
+                Pendaftaran
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                {step === 1 ? "Informasi identitas dan kontak aktif" : "Pengaturan akses akun Anda"}
+              </p>
+            </div>
+            <span className="font-mono text-xs font-semibold text-teal-base bg-teal-tint px-2.5 py-1 rounded-md border border-teal-accent/25 tabular-nums">
+              {step}/2
+            </span>
           </div>
+
+          {(error || validationError) && (
+            <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-body font-medium flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{validationError || error}</span>
+            </div>
+          )}
+
+          {step === 1 && (
+            <form onSubmit={handleNextStep} className="space-y-4">
+              <FormField label="Nama Lengkap" required>
+                <Input
+                  name="fullName"
+                  placeholder="Contoh: Prabowo Subianto"
+                  value={formData.fullName}
+                  onChange={handleChange}
+                  required
+                />
+              </FormField>
+
+              <FormField label="Alamat Kandang / Domisili">
+                <Input
+                  name="address"
+                  placeholder="Alamat lengkap peternakan"
+                  value={formData.address}
+                  onChange={handleChange}
+                />
+              </FormField>
+
+              <FormField label="Nomor Handphone / WhatsApp" required>
+                <Input
+                  name="phone"
+                  type="tel"
+                  placeholder="0812xxxxxxxx"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  required
+                />
+              </FormField>
+
+              <div className="pt-3 flex flex-col gap-4">
+                <Button type="submit" variant="primary" shape="rounded" size="lg" className="w-full">
+                  Lanjutkan
+                </Button>
+
+                <div className="w-full text-center pt-4 border-t border-slate-200/80">
+                  <span className="text-sm font-body text-slate-500">
+                    Sudah punya akun?{" "}
+                  </span>
+                  <Link
+                    href="/login"
+                    className="text-sm font-body font-semibold text-teal-base hover:text-teal-dark underline underline-offset-4"
+                  >
+                    Masuk di sini
+                  </Link>
+                </div>
+              </div>
+            </form>
+          )}
+
+          {step === 2 && (
+            <form onSubmit={handleFinalSubmit} className="space-y-4">
+              <FormField label="Username" required>
+                <Input
+                  name="username"
+                  placeholder="Pilih username unik"
+                  value={formData.username}
+                  onChange={handleChange}
+                  required
+                />
+              </FormField>
+
+              <FormField label="Email" required>
+                <Input
+                  name="email"
+                  type="email"
+                  placeholder="email@contoh.com"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                />
+              </FormField>
+
+              <FormField label="Kata Sandi" required>
+                <Input
+                  name="password"
+                  type="password"
+                  placeholder="Minimal 8 karakter"
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                />
+              </FormField>
+
+              <FormField label="Konfirmasi Kata Sandi" required>
+                <Input
+                  name="confirmPassword"
+                  type="password"
+                  placeholder="Ulangi kata sandi"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  required
+                />
+              </FormField>
+
+              <div className="pt-3 grid grid-cols-2 gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  shape="rounded"
+                  size="lg"
+                  onClick={() => {
+                    setValidationError(null);
+                    setStep(1);
+                  }}
+                >
+                  Kembali
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  shape="rounded"
+                  size="lg"
+                  isLoading={isLoading}
+                >
+                  Daftar Akun
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        <div className="text-xs text-slate-400 text-center lg:text-left">
+          &copy; 2026 AniMedix Healthcare
         </div>
       </div>
     </div>

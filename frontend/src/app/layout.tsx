@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Jua, Jaldi } from "next/font/google";
+import { Jua, Jaldi, JetBrains_Mono, Instrument_Serif } from "next/font/google";
 import QueryProvider from "@/components/providers/QueryProvider";
 import "./globals.css";
 
@@ -17,10 +17,24 @@ const jaldi = Jaldi({
   display: "swap",
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  weight: ["400", "500", "600"],
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-instrument-serif",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "AniMedix — Platform Ekosistem Kesehatan Hewan & Ternak Terpadu",
+  title: "AniMedix - Manajemen Kesehatan Hewan & Ternak Terpadu",
   description:
-    "Deteksi dini keluhan ternak via kamera cerdas AI, konsultasikan pengobatan langsung ke dokter hewan spesialis, serta temukan klinik terdekat dalam satu genggaman.",
+    "Platform kesehatan hewan & ternak terpadu dengan skrining kamera AI, konsultasi dokter hewan berizin, dan manajemen rekam medis kawanan.",
 };
 
 export default function RootLayout({
@@ -29,7 +43,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${jua.variable} ${jaldi.variable} h-full antialiased`}>
+    <html
+      lang="id"
+      className={`${jua.variable} ${jaldi.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} h-full antialiased`}
+    >
       <body className="min-h-full flex flex-col font-body bg-surface-bg text-teal-dark">
         <QueryProvider>{children}</QueryProvider>
       </body>

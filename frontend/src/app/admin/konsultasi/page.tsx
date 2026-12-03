@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui";
+import { adminService } from "@/services/admin";
+import { getAccessToken } from "@/lib/api";
 import AdminDialog from "@/components/admin/AdminDialog";
 import {
   AdminPageHead,
@@ -81,10 +83,14 @@ export default function KonsultasiAdminPage() {
   const cairkan = async (dokter: string) => {
     const sum = perDoctor[dokter]?.sum ?? 0;
     if (!(await confirmDialog({ title: `Cairkan komisi ${rp(sum)} untuk ${dokter}?`, confirmText: "Cairkan" }))) return;
+    const targetIds = K.filter((k) => k.dokter === dokter && k.status === "Lunas" && !k.cair).map((k) => k.id);
     update(
       (d) => d.konsultasi.forEach((k) => k.dokter === dokter && k.status === "Lunas" && (k.cair = true)),
       { jenis: "Pembayaran", teks: `${me} mencairkan komisi ${rp(sum)} ke ${dokter}` }
     );
+    if (getAccessToken()) {
+      targetIds.forEach((id) => adminService.disbursePayment(id).catch(() => {}));
+    }
     toast(`Komisi ${rp(sum)} dicairkan ke ${dokter}`);
   };
 

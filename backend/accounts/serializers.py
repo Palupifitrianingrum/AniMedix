@@ -56,12 +56,16 @@ class VetProfileSerializer(serializers.ModelSerializer):
 
 class UserSerializer(serializers.ModelSerializer):
     vet_profile = VetProfileSerializer(read_only=True)
+    animals_count = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = ["id", "username", "full_name", "email", "phone", "address", "bio", "avatar",
-                  "role", "farm_scale", "created_at", "vet_profile"]
+                  "role", "farm_scale", "is_active", "email_verified", "animals_count", "created_at", "vet_profile"]
         read_only_fields = fields
+
+    def get_animals_count(self, obj) -> int:
+        return obj.animals_count if hasattr(obj, "animals_count") else obj.animals.count()
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

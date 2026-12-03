@@ -5,26 +5,46 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, SearchX } from "lucide-react";
 import { Button, DoctorCard, PageHeader, Select } from "@/components/ui";
-import { DOCTORS, DOCTOR_FILTERS } from "@/data/doctors";
+import {
+  ConsultationSetupModal,
+  type ConsultationSetupSubmit,
+} from "@/components/dokter/ConsultationSetupModal";
+import { DOCTORS, DOCTOR_FILTERS, type Doctor } from "@/data/doctors";
+import { vetsService } from "@/services/vets";
+import { consultationsService } from "@/services/consultations";
+import { getAccessToken } from "@/lib/api";
 import { useConsultationStore } from "@/store/useConsultationStore";
 
 /* Tanya Dokter.png - katalog & filter dokter hewan */
 
-type SortKey = "rating" | "price" | "online";
+type SortKey = "rating" | "price";
 
 const ALL = "all";
 
 export default function TanyaDokterPage() {
   const router = useRouter();
   const selectDoctor = useConsultationStore((s) => s.selectDoctor);
+  const setBackendSession = useConsultationStore((s) => s.setBackendSession);
 
+  const [allDoctors, setAllDoctors] = React.useState<Doctor[]>(DOCTORS);
   const [spec, setSpec] = React.useState(ALL);
   const [animal, setAnimal] = React.useState(ALL);
   const [part, setPart] = React.useState(ALL);
   const [sort, setSort] = React.useState<SortKey>("rating");
+  const [pendingDoctor, setPendingDoctor] = React.useState<Doctor | null>(null);
+  const [isCreating, setIsCreating] = React.useState(false);
+
+  React.useEffect(() => {
+    vetsService
+      .list()
+      .then((rows) => {
+        if (rows.length > 0) setAllDoctors(rows);
+      })
+      .catch(() => {});
+  }, []);
 
   const doctors = React.useMemo(() => {
-    const rows = DOCTORS.filter(
+    const rows = allDoctors.filter(
       (d) =>
         (spec === ALL || d.specialization === spec) &&
         (animal === ALL || d.animals.includes(animal)) &&
@@ -32,10 +52,9 @@ export default function TanyaDokterPage() {
     );
     return [...rows].sort((a, b) => {
       if (sort === "price") return a.fee - b.fee || b.rating - a.rating;
-      if (sort === "online") return Number(b.isOnline) - Number(a.isOnline) || b.rating - a.rating;
       return b.rating - a.rating;
     });
-  }, [spec, animal, part, sort]);
+  }, [allDoctors, spec, animal, part, sort]);
 
   const resetFilter = () => {
     setSpec(ALL);
@@ -45,9 +64,37 @@ export default function TanyaDokterPage() {
   };
 
   const handleConsult = (id: string) => {
-    const doctor = DOCTORS.find((d) => d.id === id);
+    const doctor = allDoctors.find((d) => d.id === id);
     if (!doctor || !doctor.isOnline) return;
-    const orderId = selectDoctor(doctor);
+    setPendingDoctor(doctor);
+  };
+
+  const handleConfirmConsult = async (payload: ConsultationSetupSubmit) => {
+    if (!pendingDoctor) return;
+    setIsCreating(true);
+    const orderId = selectDoctor(pendingDoctor, payload.context);
+    if (getAccessToken()) {
+      try {
+        const created = await consultationsService.create({
+          vet: pendingDoctor.id,
+          animal: payload.animalId,
+          scan: payload.scanId,
+          notes: payload.notes,
+        });
+        let qrisUrl: string | null = created.payment?.qris_url ?? null;
+        try {
+          const pay = await consultationsService.pay(created.id);
+          qrisUrl = pay.qris_url || qrisUrl;
+        } catch {
+          // Abaikan jika Midtrans sandbox belum dikonfigurasi
+        }
+        setBackendSession(created.id, qrisUrl);
+      } catch {
+        // Fallback ke sesi lokal jika backend/dokter belum ada di DB
+      }
+    }
+    setIsCreating(false);
+    setPendingDoctor(null);
     router.push(`/konsultasi/bayar/${orderId}`);
   };
 
@@ -56,21 +103,13 @@ export default function TanyaDokterPage() {
       <PageHeader
         title="Tanya Dokter"
         description="Konsultasikan keluhan hewan Anda dengan dokter hewan berpengalaman"
-        action={
-          <Link
-            href="/register"
-            className="inline-flex items-center justify-center rounded-2xl border border-border-hairline bg-white px-5 py-3 text-sm font-bold text-teal-dark hover:bg-slate-50"
-          >
-            Daftar sebagai dokter
-          </Link>
-        }
       />
 
       {/* Filter */}
       <form
         aria-label="Filter dokter"
         onSubmit={(e) => e.preventDefault()}
-        className="mb-6 grid grid-cols-1 items-end gap-4 rounded-3xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
       >
         <label className="flex flex-col gap-2 text-sm font-bold text-slate-600">
           Spesialisasi
@@ -104,11 +143,10 @@ export default function TanyaDokterPage() {
             options={[
               { value: "rating", label: "Rating Tertinggi" },
               { value: "price", label: "Harga Terendah" },
-              { value: "online", label: "Online Dulu" },
             ]}
           />
         </label>
-        <Button type="submit" variant="teal" shape="rounded" className="h-13" leftIcon={<Search className="h-4 w-4" />}>
+        <Button type="submit" variant="teal" shape="rounded" className="h-11" leftIcon={<Search className="h-4 w-4" />}>
           Cari Dokter
         </Button>
       </form>
@@ -136,7 +174,7 @@ export default function TanyaDokterPage() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
           <SearchX className="h-10 w-10 text-slate-400" aria-hidden="true" />
           <h3 className="font-display text-2xl text-teal-dark">Belum ada dokter yang cocok</h3>
           <p className="text-slate-500">Coba ubah spesialisasi, jenis hewan, atau bagian tubuh.</p>
@@ -145,6 +183,14 @@ export default function TanyaDokterPage() {
           </Button>
         </div>
       )}
+
+      <ConsultationSetupModal
+        doctor={pendingDoctor}
+        isOpen={pendingDoctor !== null}
+        isSubmitting={isCreating}
+        onClose={() => setPendingDoctor(null)}
+        onConfirm={handleConfirmConsult}
+      />
     </>
   );
 }

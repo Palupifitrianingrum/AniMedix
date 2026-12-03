@@ -3,7 +3,8 @@
 import * as React from "react";
 import { Search, SlidersHorizontal, MapPinOff } from "lucide-react";
 import { Button, ClinicCard, Input, PageHeader, Select } from "@/components/ui";
-import { CLINICS, REGIONS, mapsSearchUrl } from "@/data/clinics";
+import { CLINICS, REGIONS, mapsSearchUrl, type Clinic } from "@/data/clinics";
+import { clinicsService } from "@/services/clinics";
 
 /* Lokasi Klinik.png - direktori klinik dengan filter wilayah bertingkat */
 
@@ -16,18 +17,28 @@ export default function KlinikPage() {
   const [village, setVillage] = React.useState("");
   // Kecamatan & kelurahan baru diterapkan saat tombol "Cari Klinik" ditekan.
   const [applied, setApplied] = React.useState({ district: "", village: "" });
+  const [allClinics, setAllClinics] = React.useState<Clinic[]>(CLINICS);
+
+  React.useEffect(() => {
+    clinicsService
+      .list()
+      .then((rows) => {
+        if (rows.length > 0) setAllClinics(rows);
+      })
+      .catch(() => {});
+  }, []);
 
   const clinics = React.useMemo(() => {
     const kec = applied.district.trim().toLowerCase();
     const kel = applied.village.trim().toLowerCase();
-    return CLINICS.filter(
+    return allClinics.filter(
       (c) =>
         c.province === province &&
         c.regency === regency &&
         (!kec || `${c.district} ${c.address}`.toLowerCase().includes(kec)) &&
         (!kel || c.address.toLowerCase().includes(kel))
     );
-  }, [province, regency, applied]);
+  }, [allClinics, province, regency, applied]);
 
   const changeProvince = (p: string) => {
     setProvince(p);
@@ -45,7 +56,7 @@ export default function KlinikPage() {
             e.preventDefault();
             setApplied({ district, village });
           }}
-          className="flex flex-col gap-4 rounded-3xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] lg:sticky lg:top-32"
+          className="flex flex-col gap-4 rounded-2xl border border-border-hairline bg-white p-6 shadow-[0_4px_20px_-2px_rgba(19,53,57,0.05)] lg:sticky lg:top-32"
         >
           <h2 className="flex items-center gap-2.5 border-b border-border-hairline pb-4 font-display text-2xl text-teal-dark">
             <SlidersHorizontal className="h-5 w-5 text-teal-base" aria-hidden="true" />
@@ -97,12 +108,12 @@ export default function KlinikPage() {
                   }}
                   mapNavUrl={mapsSearchUrl(c)}
                   detailHref={`/klinik/${c.id}`}
-                  className="border-2 border-[#77e0e4]"
+                  
                 />
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border-hairline bg-surface-bg px-6 py-14 text-center">
               <MapPinOff className="h-10 w-10 text-slate-400" aria-hidden="true" />
               <h3 className="font-display text-2xl text-teal-dark">Belum ada klinik di wilayah ini</h3>
               <p className="text-slate-500">Coba kabupaten/kota lain atau kosongkan kecamatan dan kelurahan.</p>

@@ -3,8 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Navigation, Building2, Star } from "lucide-react";
-import { BackButton, Badge } from "@/components/ui";
+import { ArrowUpRight, Building2, Star } from "lucide-react";
+import { BackButton } from "@/components/ui";
 import { CLINICS, mapsEmbedUrl, mapsSearchUrl } from "@/data/clinics";
 
 /* Klinik Terdekat.png - detail klinik, peta, praktik dokter & jadwal */
@@ -36,18 +36,22 @@ export default function DetailKlinikPage() {
 
   return (
     <>
-      <title>{`AniMedix — ${clinic.name}`}</title>
+      <title>{`AniMedix - ${clinic.name}`}</title>
       <BackButton fallbackUrl="/klinik" className="mb-6" />
 
       <section className="grid grid-cols-1 overflow-hidden rounded-[28px] border border-border-hairline bg-white lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {/* Info klinik */}
         <div className="flex flex-col gap-4 border-b border-border-hairline p-7 lg:border-b-0 lg:border-r">
-          <div className="flex aspect-[4/3] items-center justify-center rounded-3xl bg-[#d9d9d9] text-slate-500">
+          <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-slate-100 border border-slate-200 text-slate-500">
             <Building2 className="h-20 w-20 stroke-[1.4]" aria-hidden="true" />
           </div>
-          <Badge variant={clinic.isOpen ? "success" : "danger"} size="sm" className="self-start">
-            {clinic.isOpen ? "Buka Hari Ini" : "Tutup"}
-          </Badge>
+          <span
+            className={`self-start text-xs font-semibold font-body ${
+              clinic.isOpen ? "text-emerald-600" : "text-rose-600"
+            }`}
+          >
+            {clinic.isOpen ? "Buka" : "Tutup"}
+          </span>
           <h1 className="font-display text-3xl leading-tight text-teal-dark">{clinic.name}</h1>
           <div>
             <InfoRow label="Jadwal Buka" value={clinic.openSchedule} />
@@ -72,16 +76,22 @@ export default function DetailKlinikPage() {
             src={mapsEmbedUrl(clinic)}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            className="h-80 w-full rounded-3xl border border-border-hairline bg-slate-100"
+            className="h-80 w-full rounded-2xl border border-border-hairline bg-slate-100"
           />
           <a
             href={mapsSearchUrl(clinic)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 self-start rounded-2xl bg-teal-accent px-6 py-3 text-sm font-bold text-white shadow-sm transition-all hover:scale-[1.02] hover:bg-teal-base"
+            className="group flex w-full items-center justify-between gap-4 rounded-full bg-[#133539] px-6 py-3 text-sm font-medium text-[#f8fafc] transition-colors hover:bg-[#1f646b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21abb8] focus-visible:ring-offset-2"
           >
-            <Navigation className="h-4 w-4" aria-hidden="true" />
-            Buka Rute Navigasi
+            <span>Buka Rute Navigasi</span>
+            <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#cbd5e1]/80">
+              <span>Google Maps</span>
+              <ArrowUpRight
+                className="h-4 w-4 text-[#21abb8] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
+            </span>
           </a>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">

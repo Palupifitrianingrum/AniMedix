@@ -4,22 +4,31 @@ import * as React from "react";
 import Link from "next/link";
 import { Plus, Tag, Search, ArrowRight, ShieldCheck, Heart } from "lucide-react";
 import { Button, Input, Modal, StatusModal } from "@/components/ui";
-
-interface LivestockItem {
-  id: string;
-  tagId: string;
-  name: string;
-  breed: string;
-  age: string;
-  history: string;
-  category: "sapi" | "kambing" | "domba";
-  themeColor: "olive" | "teal" | "amber";
-  bgGradient: string;
-}
+import {
+  useLivestockStore,
+  LIVESTOCK_SPECIES_OPTIONS,
+  type LivestockRecord,
+  type LivestockSpecies,
+} from "@/store/useLivestockStore";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useMounted } from "@/hooks/useMounted";
 
 export default function AnimalListPage() {
+  const mounted = useMounted();
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
+  const storeLivestock = useLivestockStore((s) => s.livestock);
+  const fetchLivestock = useLivestockStore((s) => s.fetchLivestock);
+  const createLivestock = useLivestockStore((s) => s.createLivestock);
+  const addLivestock = useLivestockStore((s) => s.addLivestock);
+  const livestockList = mounted ? storeLivestock : storeLivestock.slice(0, 3);
+
+  React.useEffect(() => {
+    if (mounted && isLoggedIn) {
+      fetchLivestock();
+    }
+  }, [mounted, isLoggedIn, fetchLivestock]);
+
   const [search, setSearch] = React.useState("");
-  const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = React.useState(false);
 
@@ -28,86 +37,68 @@ export default function AnimalListPage() {
   const [newName, setNewName] = React.useState("");
   const [newBreed, setNewBreed] = React.useState("");
   const [newAge, setNewAge] = React.useState("");
+  const [newWeight, setNewWeight] = React.useState("");
   const [newHistory, setNewHistory] = React.useState("");
-  const [newCategory, setNewCategory] = React.useState<"sapi" | "kambing" | "domba">("sapi");
-
-  const [livestockList, setLivestockList] = React.useState<LivestockItem[]>([
-    {
-      id: "SP-002",
-      tagId: "ID: SP-002",
-      name: "Si Loreng (Sapi Limosin)",
-      breed: "Limosin Jantan",
-      age: "3 Tahun",
-      history: "Pemeriksaan kuku rutin, berat badan 650kg stabil.",
-      category: "sapi",
-      themeColor: "olive",
-      bgGradient: "from-[#e4ded0] to-[#d6cbb8]",
-    },
-    {
-      id: "SP-003",
-      tagId: "ID: SP-002",
-      name: "Si Loreng (Sapi Limosin)",
-      breed: "Limosin Jantan",
-      age: "3 Tahun",
-      history: "Pemeriksaan kuku rutin, berat badan 650kg stabil.",
-      category: "sapi",
-      themeColor: "olive",
-      bgGradient: "from-[#ded8cc] to-[#cfc4b1]",
-    },
-    {
-      id: "KMB-001",
-      tagId: "ID: KMB-001",
-      name: "Si Bimo (Kambing Etawa)",
-      breed: "Etawa Jantan",
-      age: "2.5 Tahun",
-      history: "Vaksinasi PMK lengkap, pemulihan diare pada Juli 2026.",
-      category: "kambing",
-      themeColor: "teal",
-      bgGradient: "from-[#cadbd7] to-[#b7cbc7]",
-    },
-    {
-      id: "KMB-002",
-      tagId: "ID: KMB-001",
-      name: "Si Bimo (Kambing Etawa)",
-      breed: "Etawa Jantan",
-      age: "2.5 Tahun",
-      history: "Vaksinasi PMK lengkap, pemulihan diare pada Juli 2026.",
-      category: "kambing",
-      themeColor: "teal",
-      bgGradient: "from-[#c6d7d3] to-[#b2c8c4]",
-    },
-  ]);
+  const [newCategory, setNewCategory] = React.useState<LivestockSpecies>("sapi_kerbau");
 
   const filteredList = livestockList.filter((item) => {
-    const matchCategory =
-      selectedCategory === "all" || item.category === selectedCategory;
-    const matchSearch =
+    return (
       item.name.toLowerCase().includes(search.toLowerCase()) ||
       item.tagId.toLowerCase().includes(search.toLowerCase()) ||
-      item.breed.toLowerCase().includes(search.toLowerCase());
-    return matchCategory && matchSearch;
+      item.breed.toLowerCase().includes(search.toLowerCase())
+    );
   });
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName || !newTagId) return;
 
-    const newItem: LivestockItem = {
-      id: newTagId.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() || `TRN-${Date.now()}`,
-      tagId: `ID: ${newTagId.toUpperCase()}`,
-      name: `${newName} (${newBreed || "Ternak Unggul"})`,
+    const cleanId = newTagId.replace(/[^a-zA-Z0-9-]/g, "").toUpperCase() || `TRN-${Date.now()}`;
+
+    if (isLoggedIn) {
+      const created = await createLivestock({
+        tag_id: cleanId,
+        name_or_code: newName,
+        species: newCategory,
+        breed: newBreed || "Ras Unggul",
+        age_group: newAge ? `${newAge} Tahun` : "1.5 Tahun",
+        weight: newWeight.trim() || undefined,
+        history: newHistory || "Pemeriksaan berkala awal ternak baru terdaftar.",
+      });
+      if (created) {
+        setIsAddModalOpen(false);
+        setIsSuccessModalOpen(true);
+        setNewTagId("");
+        setNewName("");
+        setNewBreed("");
+        setNewAge("");
+        setNewHistory("");
+        return;
+      }
+    }
+
+    const newItem: LivestockRecord = {
+      id: cleanId,
+      tagId: `ID: ${cleanId}`,
+      name: newName,
       breed: newBreed || "Ras Unggul",
       age: newAge ? `${newAge} Tahun` : "1.5 Tahun",
+      weight: newWeight.trim() || "-",
+      weightLabel: "Bobot",
       history: newHistory || "Pemeriksaan berkala awal ternak baru terdaftar.",
+      noteType: "Catatan Medis Terakhir",
+      statusLabel: "Sehat",
+      statusVariant: "success",
       category: newCategory,
-      themeColor: newCategory === "sapi" ? "olive" : "teal",
+      themeColor: newCategory === "sapi_kerbau" || newCategory === "babi" ? "olive" : "teal",
       bgGradient:
-        newCategory === "sapi"
+        newCategory === "sapi_kerbau" || newCategory === "babi"
           ? "from-[#e4ded0] to-[#d6cbb8]"
           : "from-[#cadbd7] to-[#b7cbc7]",
+      iconType: newCategory === "sapi_kerbau" || newCategory === "babi" ? "shield" : "tag",
     };
 
-    setLivestockList([newItem, ...livestockList]);
+    addLivestock(newItem);
     setIsAddModalOpen(false);
     setIsSuccessModalOpen(true);
 
@@ -121,11 +112,11 @@ export default function AnimalListPage() {
 
   return (
     <div className="w-full flex flex-col gap-6">
-      {/* Header Sesuai Wireframe Animal List.png */}
+      {/* Header Sesuai Wireframe Daftar Ternak.png */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl sm:text-5xl text-teal-dark tracking-tight">
-            Animal List
+            Daftar Ternak
           </h1>
           <p className="text-xs sm:text-sm font-body text-slate-500 font-semibold mt-1">
             Daftar hewan ternak yang terdaftar dalam pantauan kesehatan
@@ -140,43 +131,22 @@ export default function AnimalListPage() {
           className="flex items-center gap-2 bg-[#84a34b] hover:bg-[#72913b] text-white px-5 py-2.5 rounded-2xl shadow-sm text-sm self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Tambah Hewan (Add)</span>
+          <span>Tambah Hewan</span>
         </Button>
       </div>
 
       {/* Main Container Card Sesuai Wireframe */}
-      <div className="bg-surface-card border border-border-hairline rounded-3xl p-6 sm:p-8 lg:p-10 shadow-[0_4px_24px_-2px_rgba(19,53,57,0.06)] flex flex-col gap-6">
-        {/* Filter Category & Search Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-            {[
-              { id: "all", label: "Semua Ternak" },
-              { id: "sapi", label: "Sapi Potong & Perah" },
-              { id: "kambing", label: "Kambing & Domba" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSelectedCategory(tab.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold font-body transition-colors cursor-pointer whitespace-nowrap ${
-                  selectedCategory === tab.id
-                    ? "bg-teal-base text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative w-full sm:w-64">
+      <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-col gap-6">
+        {/* Search Bar */}
+        <div className="flex justify-end">
+          <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Cari ID atau nama..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-body text-teal-dark placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-accent focus:bg-white transition-all"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-body text-teal-dark placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-accent focus:bg-white transition-all"
             />
           </div>
         </div>
@@ -187,33 +157,36 @@ export default function AnimalListPage() {
             <Link
               key={`${item.id}-${index}`}
               href={`/ternak/${item.id}`}
-              className="group block rounded-3xl border border-slate-200/90 bg-white hover:border-teal-accent/60 hover:shadow-lg transition-all duration-200 overflow-hidden"
+              className="group block rounded-2xl border border-slate-200/90 bg-white hover:border-teal-accent/60 hover:shadow-lg transition-all duration-200 overflow-hidden"
             >
               {/* Gambar / Hero Card Placeholder dengan Tag ID Sesuai Wireframe */}
               <div
-                className={`relative w-full h-44 sm:h-52 bg-gradient-to-br ${item.bgGradient} flex items-center justify-center`}
+                className={`relative w-full h-44 sm:h-52 overflow-hidden bg-gradient-to-br ${item.bgGradient} flex items-center justify-center`}
               >
                 {/* Badge Tag ID di Pojok Kiri Atas */}
-                <span
-                  className={`absolute top-4 left-4 text-[11px] font-bold tracking-wider px-3 py-1 rounded-md uppercase font-body text-white shadow-xs ${
-                    item.themeColor === "olive"
-                      ? "bg-[#799946]"
-                      : "bg-[#2e5954]"
-                  }`}
-                >
+                <span className="absolute top-4 left-4 z-10 text-[11px] font-bold tracking-wider px-3 py-1 rounded-md uppercase font-body text-white shadow-xs bg-[#2e5954]">
                   {item.tagId}
                 </span>
 
-                {/* Tag Icon di Tengah Placeholder Sesuai Wireframe */}
-                <div className="w-14 h-14 rounded-2xl bg-white/40 backdrop-blur-xs flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
-                  <Tag
-                    className={`w-8 h-8 stroke-[1.8] ${
-                      item.themeColor === "olive"
-                        ? "text-[#6c873a]"
-                        : "text-[#2e5954]"
-                    }`}
+                {item.photoUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={item.photoUrl}
+                    alt={item.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                </div>
+                ) : (
+                  /* Tag Icon di Tengah Placeholder Sesuai Wireframe */
+                  <div className="w-14 h-14 rounded-2xl bg-white/40 backdrop-blur-xs flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                    <Tag
+                      className={`w-8 h-8 stroke-[1.8] ${
+                        item.themeColor === "olive"
+                          ? "text-[#6c873a]"
+                          : "text-[#2e5954]"
+                      }`}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Detail Info Bawah Sesuai Wireframe */}
@@ -290,13 +263,15 @@ export default function AnimalListPage() {
               <select
                 value={newCategory}
                 onChange={(e) =>
-                  setNewCategory(e.target.value as "sapi" | "kambing" | "domba")
+                  setNewCategory(e.target.value as LivestockSpecies)
                 }
                 className="w-full h-11 px-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-body text-teal-dark focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-accent transition-all"
               >
-                <option value="sapi">Sapi</option>
-                <option value="kambing">Kambing</option>
-                <option value="domba">Domba</option>
+                {LIVESTOCK_SPECIES_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -310,6 +285,18 @@ export default function AnimalListPage() {
                 onChange={(e) => setNewAge(e.target.value)}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Bobot (Opsional)
+            </label>
+            <Input
+              type="text"
+              placeholder="Contoh: 450 Kg"
+              value={newWeight}
+              onChange={(e) => setNewWeight(e.target.value)}
+            />
           </div>
 
           <div>

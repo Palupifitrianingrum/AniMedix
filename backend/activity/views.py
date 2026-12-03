@@ -43,7 +43,7 @@ class AdminScanViewSet(
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    queryset = Scan.objects.select_related("user", "animal").order_by("-scanned_at")
+    queryset = Scan.objects.select_related("user", "animal").prefetch_related("results__disease").order_by("-scanned_at")
     permission_classes = [IsAdmin]
     http_method_names = ["get", "patch", "head", "options"]
     filter_backends = [DjangoFilterBackend]

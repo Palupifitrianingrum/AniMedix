@@ -15,6 +15,9 @@ import {
   Search,
   Bell,
   Loader2,
+  PawPrint,
+  Building2,
+  BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
@@ -30,6 +33,8 @@ const NAV = [
   { href: "/admin/verifikasi", label: "Verifikasi dokter", icon: ShieldCheck, badge: true },
   { href: "/admin/pengguna", label: "Pengguna", icon: Users },
   { href: "/admin/konsultasi", label: "Konsultasi & komisi", icon: MessageSquareText },
+  { href: "/admin/klinik", label: "Klinik", icon: Building2 },
+  { href: "/admin/edukasi", label: "Artikel edukasi", icon: BookOpen },
   { href: "/admin/scan", label: "Pemantauan scan AI", icon: ScanLine },
   { href: "/admin/log", label: "Log aktivitas", icon: Clock },
   { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings },
@@ -58,11 +63,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
         )}
       >
         <Link href="/admin" className="mb-6 flex items-center gap-3 px-2" onClick={onClose}>
-          <span className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-[#2f9e8f] to-[#7ea34a] shadow-lg" />
-          <span>
-            <strong className="block font-display text-xl leading-none text-white">AniMedix</strong>
-            <small className="text-[11px] tracking-wide text-[#8fb7b4]">Portal admin</small>
-          </span>
+          <strong className="block font-[family-name:var(--font-editorial)] uppercase text-2xl tracking-[-0.02em] leading-none text-[#f8fafc]">AniMedix</strong>
         </Link>
 
         <nav aria-label="Menu admin" className="flex flex-col gap-1">
@@ -200,6 +201,14 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const mounted = useMounted();
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const syncFromBackend = useAdminStore((s) => s.syncFromBackend);
+  const { isLoggedIn, user } = useAuthStore();
+
+  React.useEffect(() => {
+    if (mounted && isLoggedIn && user?.role === "admin") {
+      syncFromBackend();
+    }
+  }, [mounted, isLoggedIn, user?.role, syncFromBackend]);
 
   // Data admin dibaca dari localStorage, jadi tunggu sampai di browser.
   if (!mounted) {
