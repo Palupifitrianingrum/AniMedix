@@ -1,3 +1,4 @@
+from django.db.models import OuterRef, Subquery
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, viewsets
@@ -25,7 +26,11 @@ class AnimalViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Animal.objects.none()
-        qs = Animal.objects.all()
+        qs = Animal.objects.annotate(
+            latest_status=Subquery(
+                MedicalRecord.objects.filter(animal=OuterRef("pk")).order_by("-recorded_at").values("status")[:1]
+            )
+        )
         return qs.filter(user=self.request.user) if self.action == "list" else qs
 
     def get_permissions(self):

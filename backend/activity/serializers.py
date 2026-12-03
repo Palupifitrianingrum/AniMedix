@@ -10,7 +10,9 @@ class AdminTransactionSerializer(serializers.ModelSerializer):
     consultation_id = serializers.UUIDField(source="consultation.id", read_only=True)
     consultation_status = serializers.CharField(source="consultation.status", read_only=True)
     user_name = serializers.CharField(source="consultation.user.full_name", read_only=True)
+    farmer_name = serializers.CharField(source="consultation.user.full_name", read_only=True)
     vet_name = serializers.CharField(source="consultation.vet.full_name", read_only=True)
+    notes = serializers.CharField(source="consultation.notes", read_only=True)
 
     class Meta:
         model = Payment
@@ -20,7 +22,9 @@ class AdminTransactionSerializer(serializers.ModelSerializer):
             "consultation_status",
             "order_id",
             "user_name",
+            "farmer_name",
             "vet_name",
+            "notes",
             "amount",
             "vet_commission",
             "status",
@@ -34,8 +38,10 @@ class AdminTransactionSerializer(serializers.ModelSerializer):
 
 class AdminScanSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source="user.full_name", read_only=True)
+    owner_name = serializers.CharField(source="user.full_name", read_only=True)
     animal_tag = serializers.CharField(source="animal.tag_id", read_only=True)
     species = serializers.CharField(source="animal.species", read_only=True)
+    disease_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Scan
@@ -43,9 +49,11 @@ class AdminScanSerializer(serializers.ModelSerializer):
             "id",
             "user",
             "user_name",
+            "owner_name",
             "animal",
             "animal_tag",
             "species",
+            "disease_name",
             "image_url",
             "needs_review",
             "review_status",
@@ -53,7 +61,24 @@ class AdminScanSerializer(serializers.ModelSerializer):
             "region",
             "scanned_at",
         ]
-        read_only_fields = ["id", "user", "user_name", "animal", "animal_tag", "species", "image_url", "scanned_at"]
+        read_only_fields = [
+            "id",
+            "user",
+            "user_name",
+            "owner_name",
+            "animal",
+            "animal_tag",
+            "species",
+            "disease_name",
+            "image_url",
+            "scanned_at",
+        ]
+
+    def get_disease_name(self, obj) -> str | None:
+        res = obj.results.order_by("-created_at").first()
+        if not res:
+            return None
+        return res.disease.name if res.disease else res.ai_analysis.get("disease_name")
 
 
 class AdminScanUpdateSerializer(serializers.ModelSerializer):

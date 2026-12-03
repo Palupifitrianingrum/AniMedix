@@ -7,14 +7,32 @@ MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 
 class AnimalSerializer(serializers.ModelSerializer):
+    latest_status = serializers.SerializerMethodField()
+
     class Meta:
         model = Animal
-        fields = ["id", "tag_id", "name_or_code", "species", "breed", "age_group", "history", "photo", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        fields = [
+            "id",
+            "tag_id",
+            "name_or_code",
+            "species",
+            "breed",
+            "age_group",
+            "history",
+            "photo",
+            "latest_status",
+            "created_at",
+        ]
+        read_only_fields = ["id", "latest_status", "created_at"]
         extra_kwargs = {
             "tag_id": {"required": False, "allow_blank": True},
             "photo": {"required": False, "allow_null": True},
         }
+
+    def get_latest_status(self, obj) -> str | None:
+        if hasattr(obj, "latest_status"):
+            return obj.latest_status
+        return obj.medical_records.order_by("-recorded_at").values_list("status", flat=True).first()
 
     def validate_photo(self, f):
         if f and f.size > MAX_PHOTO_BYTES:

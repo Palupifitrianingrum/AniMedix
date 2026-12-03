@@ -57,14 +57,19 @@ class AdminPortalTests(APITestCase):
         r_users = self.client.get("/api/admin/users/?role=peternak&search=andi")
         self.assertEqual(r_users.status_code, 200)
         self.assertEqual(r_users.data["count"], 1)
+        self.assertEqual(r_users.data["results"][0]["animals_count"], 1)
 
         r_tx = self.client.get("/api/admin/transactions/?status=paid&is_disbursed=false")
         self.assertEqual(r_tx.status_code, 200)
         self.assertEqual(r_tx.data["count"], 1)
         self.assertEqual(r_tx.data["results"][0]["order_id"], "AMX-TEST01")
+        self.assertIn("farmer_name", r_tx.data["results"][0])
+        self.assertIn("notes", r_tx.data["results"][0])
 
         r_scans = self.client.get("/api/admin/scans/?needs_review=true")
         self.assertEqual(r_scans.data["count"], 1)
+        self.assertEqual(r_scans.data["results"][0]["disease_name"], "PMK")
+        self.assertIn("owner_name", r_scans.data["results"][0])
 
         r_patch = self.client.patch(
             f"/api/admin/scans/{self.scan1.id}/",

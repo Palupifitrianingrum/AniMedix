@@ -396,7 +396,7 @@ class VetEarningsView(APIView):
 
 
 class AdminUserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    queryset = User.objects.order_by("-created_at")
+    queryset = User.objects.annotate(animals_count=Count("animals", distinct=True)).order_by("-created_at")
     permission_classes = [IsAdmin]
     filter_backends = [django_filters.rest_framework.DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ["role", "is_active", "email_verified"]
