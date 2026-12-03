@@ -441,6 +441,9 @@ function ScanContent() {
         animalName: selectedAnimal?.name,
         isUnregistered: registrationMode === "unregistered",
         species: selectedSpeciesOption?.label || species || undefined,
+        speciesCode: (selectedAnimal?.category || species || undefined) as
+          | import("@/store/useLivestockStore").LivestockSpecies
+          | undefined,
         symptomsDescription: symptomsText.trim(),
         animalData: {
           age: age.trim() || undefined,
