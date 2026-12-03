@@ -53,21 +53,20 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
 
 ---
 
-## Endpoint Backend yang Masih Diperlukan / Disarankan
+## Status Endpoint Backend (`backend/`)
 
-### A. Endpoint Baru yang Belum Ada di Backend (`backend/`)
+### A. Endpoint yang Baru Ditambahkan di Backend *(Siap Disambungkan di Frontend)*
 | Modul | Method & Endpoint | Kegunaan di Frontend |
 |---|---|---|
-| **Scanning AI** | `POST /api/scans/` | Mulai sesi scan (unggah foto/jenis ternak, auto-buat `Animal` jika kosong, kembalikan pertanyaan `Symptom`) |
-| **Scanning AI** | `POST /api/scans/{id}/submit/` | Kirim jawaban gejala + cerita bebas, jalankan Tabular + Gemini, kembalikan diagnosis & `recommended_specialization` |
+| **Scanning AI** | `POST /api/scans/` | Mulai sesi scan 1-langkah (unggah foto + jenis ternak, auto-buat `Animal` jika kosong, jalankan CV + Gemini) |
 | **Scanning AI** | `GET /api/scans/` & `GET /api/scans/{id}/` | Riwayat hasil scan AI yang tersimpan di server |
 | **Ternak** | `GET /api/animals/{id}/medical-records/` | Riwayat medis terpadu (`MedicalRecord`: gabungan hasil scan AI & konsultasi dokter) di `/ternak/[id]` dan panel info ruang konsultasi dokter |
-| **Dokter** *(Disarankan)* | `GET /api/vets/me/earnings/` | Rekap komisi total, belum cair, sudah cair, & agregat harian (saat ini masih dihitung di klien dari list konsultasi) |
-| **Dokter** *(Disarankan)* | Trigger notifikasi otomatis | Buat notifikasi otomatis saat ada konsultasi baru, pembayaran lunas, hasil verifikasi, dan pencairan komisi |
-| **Dokter** *(Disarankan)* | Serializer `animal_detail` di `ConsultationSerializer` | Mengembalikan detail `species`, `name_or_code`, `breed`, `age_group`, `history` di ruang konsultasi dokter |
-| **Komunitas** *(Opsional)* | `POST /api/community/posts/{id}/repost/` | Jika fitur Repost di `/komunitas` ingin disimpan di server |
-| **Komunitas** *(Opsional)* | Field `parent_id` pada `CommunityComment` | Jika balasan komentar bertingkat ingin disimpan di server |
-| **Komunitas** *(Opsional)* | `POST /api/community/posts/{id}/ask-ai/` | Fitur Tanya LLM per topik dengan kuota (`FLOW_APLIKASI.md` 2.5) |
+| **Dokter** | `GET /api/vets/me/earnings/` | Rekap komisi total, belum cair, sudah cair, & agregat harian |
+| **Dokter** | Trigger notifikasi otomatis | Notifikasi otomatis saat ada konsultasi baru, pembayaran lunas, hasil verifikasi, dan pencairan komisi |
+| **Dokter** | Serializer `animal_detail` di `ConsultationSerializer` | Mengembalikan detail `species`, `name_or_code`, `breed`, `age_group`, `history` di ruang konsultasi dokter |
+| **Komunitas** | `POST /api/community/posts/{id}/repost/` | Fitur Repost di `/komunitas` tersimpan di server |
+| **Komunitas** | Field `parent_id` pada `CommunityComment` | Balasan komentar bertingkat tersimpan di server |
+| **Komunitas** | `POST /api/community/posts/{id}/ask-ai/` | Fitur Tanya LLM per topik dengan kuota (`FLOW_APLIKASI.md` 2.5) |
 
 ### B. Endpoint yang Sudah Ada di Backend & Belum Tersambung Penuh di Frontend
 | Modul | Method & Endpoint | Kegunaan di Frontend |
