@@ -90,6 +90,26 @@ export interface UserPreferencesPayload {
   language: string;
 }
 
+export interface ApiVetEarnings {
+  gross_total: number;
+  net_commission: number;
+  pending_disbursement: number;
+  disbursed_total: number;
+  daily: { date: string; commission: number; count: number }[];
+  history: {
+    id: string;
+    order_id: string;
+    consultation_id: string;
+    farmer_name: string;
+    amount: number;
+    vet_commission: number;
+    status: string;
+    is_disbursed: boolean;
+    paid_at: string | null;
+    disbursed_at: string | null;
+  }[];
+}
+
 export interface VetProfileUpdatePayload {
   full_name?: string;
   phone?: string;
@@ -232,6 +252,14 @@ export const doctorPortalService = {
   async getPreferences(): Promise<UserPreferencesPayload | null> {
     try {
       return await apiFetch<UserPreferencesPayload>("/api/users/me/preferences/");
+    } catch {
+      return null;
+    }
+  },
+
+  async getEarnings(): Promise<ApiVetEarnings | null> {
+    try {
+      return await apiFetch<ApiVetEarnings>("/api/vets/me/earnings/");
     } catch {
       return null;
     }

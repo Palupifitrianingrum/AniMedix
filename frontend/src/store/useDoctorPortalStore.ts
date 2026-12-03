@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   ApiConsultation,
   ApiNotification,
+  ApiVetEarnings,
   VerificationStatus,
   VetVerificationStatus,
   doctorPortalService,
@@ -31,6 +32,7 @@ interface DoctorPortalState {
   doctorProfile: DoctorMeProfile;
   consultations: ApiConsultation[];
   notifications: ApiNotification[];
+  earnings: ApiVetEarnings | null;
   globalQuery: string;
 
   setGlobalQuery: (q: string) => void;
@@ -38,6 +40,7 @@ interface DoctorPortalState {
   refreshVerification: () => Promise<void>;
   refreshConsultations: () => Promise<void>;
   refreshNotifications: () => Promise<void>;
+  refreshEarnings: () => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   setVerificationState: (v: VetVerificationStatus) => void;
   updateLocalDoctorProfile: (patch: Partial<DoctorMeProfile>) => void;
@@ -77,6 +80,7 @@ export const useDoctorPortalStore = create<DoctorPortalState>((set, get) => ({
   doctorProfile: DEFAULT_PROFILE,
   consultations: [],
   notifications: [],
+  earnings: null,
   globalQuery: "",
 
   setGlobalQuery: (q) => set({ globalQuery: q }),
@@ -90,11 +94,12 @@ export const useDoctorPortalStore = create<DoctorPortalState>((set, get) => ({
     if (get().isHydrating) return;
     set({ isHydrating: true });
     try {
-      const [me, verif, cons, notifs] = await Promise.all([
+      const [me, verif, cons, notifs, earnings] = await Promise.all([
         doctorPortalService.getMe(),
         doctorPortalService.getVerification(),
         doctorPortalService.listConsultations(),
         doctorPortalService.listNotifications(),
+        doctorPortalService.getEarnings(),
       ]);
 
       const vp = (me?.vet_profile as Record<string, unknown> | undefined) ?? undefined;
@@ -142,6 +147,7 @@ export const useDoctorPortalStore = create<DoctorPortalState>((set, get) => ({
         verification: mergedVerification,
         consultations: cons,
         notifications: notifs,
+        earnings,
         hasHydrated: true,
         isHydrating: false,
       });
@@ -175,6 +181,11 @@ export const useDoctorPortalStore = create<DoctorPortalState>((set, get) => ({
   refreshNotifications: async () => {
     const notifs = await doctorPortalService.listNotifications();
     set({ notifications: notifs });
+  },
+
+  refreshEarnings: async () => {
+    const earnings = await doctorPortalService.getEarnings();
+    if (earnings) set({ earnings });
   },
 
   markAllNotificationsRead: async () => {

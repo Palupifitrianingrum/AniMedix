@@ -15,30 +15,38 @@ function formatIdr(n: number) {
 }
 
 export default function DoctorEarningsPage() {
-  const { consultations, refreshConsultations } = useDoctorPortalStore();
+  const { consultations, earnings, refreshConsultations, refreshEarnings } =
+    useDoctorPortalStore();
   const [disburseFilter, setDisburseFilter] = React.useState<"semua" | "sudah" | "belum">("semua");
   const [dateFrom, setDateFrom] = React.useState("");
   const [dateTo, setDateTo] = React.useState("");
 
   React.useEffect(() => {
     void refreshConsultations();
-  }, [refreshConsultations]);
+    void refreshEarnings();
+  }, [refreshConsultations, refreshEarnings]);
 
   const paidCompleted = consultations.filter(
     (c) => c.payment && (c.status === "selesai" || c.payment.status === "paid")
   );
 
-  const totalCommission = paidCompleted
-    .filter((c) => c.payment?.status === "paid")
-    .reduce((acc, c) => acc + Number(c.payment?.vet_commission || 0), 0);
+  const totalCommission =
+    earnings?.net_commission ??
+    paidCompleted
+      .filter((c) => c.payment?.status === "paid")
+      .reduce((acc, c) => acc + Number(c.payment?.vet_commission || 0), 0);
 
-  const disbursedTotal = paidCompleted
-    .filter((c) => c.payment?.status === "paid" && c.payment?.is_disbursed)
-    .reduce((acc, c) => acc + Number(c.payment?.vet_commission || 0), 0);
+  const disbursedTotal =
+    earnings?.disbursed_total ??
+    paidCompleted
+      .filter((c) => c.payment?.status === "paid" && c.payment?.is_disbursed)
+      .reduce((acc, c) => acc + Number(c.payment?.vet_commission || 0), 0);
 
-  const undisbursedTotal = paidCompleted
-    .filter((c) => c.payment?.status === "paid" && !c.payment?.is_disbursed)
-    .reduce((acc, c) => acc + Number(c.payment?.vet_commission || 0), 0);
+  const undisbursedTotal =
+    earnings?.pending_disbursement ??
+    paidCompleted
+      .filter((c) => c.payment?.status === "paid" && !c.payment?.is_disbursed)
+      .reduce((acc, c) => acc + Number(c.payment?.vet_commission || 0), 0);
 
   const rows = paidCompleted.filter((c) => {
     if (disburseFilter === "sudah" && !c.payment?.is_disbursed) return false;
