@@ -9,7 +9,7 @@ import {
   ConsultationSetupModal,
   type ConsultationSetupSubmit,
 } from "@/components/dokter/ConsultationSetupModal";
-import { DOCTORS, DOCTOR_FILTERS, type Doctor } from "@/data/doctors";
+import { DOCTOR_FILTERS, type Doctor } from "@/data/doctors";
 import { vetsService } from "@/services/vets";
 import { consultationsService } from "@/services/consultations";
 import { getAccessToken } from "@/lib/api";
@@ -26,7 +26,8 @@ export default function TanyaDokterPage() {
   const selectDoctor = useConsultationStore((s) => s.selectDoctor);
   const setBackendSession = useConsultationStore((s) => s.setBackendSession);
 
-  const [allDoctors, setAllDoctors] = React.useState<Doctor[]>(DOCTORS);
+  const [allDoctors, setAllDoctors] = React.useState<Doctor[]>([]);
+  const [loading, setLoading] = React.useState(true);
   const [spec, setSpec] = React.useState(ALL);
   const [animal, setAnimal] = React.useState(ALL);
   const [part, setPart] = React.useState(ALL);
@@ -37,10 +38,9 @@ export default function TanyaDokterPage() {
   React.useEffect(() => {
     vetsService
       .list()
-      .then((rows) => {
-        if (rows.length > 0) setAllDoctors(rows);
-      })
-      .catch(() => {});
+      .then((rows) => setAllDoctors(rows))
+      .catch(() => setAllDoctors([]))
+      .finally(() => setLoading(false));
   }, []);
 
   const doctors = React.useMemo(() => {
@@ -152,10 +152,19 @@ export default function TanyaDokterPage() {
       </form>
 
       <p aria-live="polite" className="mb-4 px-1 text-sm font-bold text-slate-500">
-        {doctors.length ? `${doctors.length} dokter ditemukan` : ""}
+        {loading ? "Memuat daftar dokter..." : doctors.length ? `${doctors.length} dokter ditemukan` : ""}
       </p>
 
-      {doctors.length ? (
+      {loading ? (
+        <div className="flex flex-col gap-4">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-32 animate-pulse rounded-2xl border border-border-hairline bg-white/70"
+            />
+          ))}
+        </div>
+      ) : doctors.length ? (
         <div className="flex flex-col gap-4">
           {doctors.map((d) => (
             <DoctorCard
