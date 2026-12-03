@@ -23,9 +23,12 @@ export default function AnimalListPage() {
   const livestockList = mounted ? storeLivestock : storeLivestock.slice(0, 3);
 
   React.useEffect(() => {
-    if (mounted && isLoggedIn) {
-      fetchLivestock();
-    }
+    if (!mounted || !isLoggedIn) return;
+    fetchLivestock();
+    const timer = setInterval(() => {
+      if (!document.hidden) fetchLivestock();
+    }, 5000);
+    return () => clearInterval(timer);
   }, [mounted, isLoggedIn, fetchLivestock]);
 
   const [search, setSearch] = React.useState("");

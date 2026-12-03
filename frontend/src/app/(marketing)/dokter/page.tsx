@@ -36,11 +36,18 @@ export default function TanyaDokterPage() {
   const [isCreating, setIsCreating] = React.useState(false);
 
   React.useEffect(() => {
-    vetsService
-      .list()
-      .then((rows) => setAllDoctors(rows))
-      .catch(() => setAllDoctors([]))
-      .finally(() => setLoading(false));
+    const loadVets = () => {
+      vetsService
+        .list()
+        .then((rows) => setAllDoctors(rows))
+        .catch(() => setAllDoctors([]))
+        .finally(() => setLoading(false));
+    };
+    loadVets();
+    const timer = setInterval(() => {
+      if (!document.hidden) loadVets();
+    }, 5000);
+    return () => clearInterval(timer);
   }, []);
 
   const doctors = React.useMemo(() => {

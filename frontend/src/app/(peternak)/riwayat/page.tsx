@@ -43,44 +43,51 @@ export default function RiwayatPemeriksaanPage() {
 
   React.useEffect(() => {
     if (!mounted || !isLoggedIn) return;
-    void fetchScanHistory();
-    consultationsService
-      .list()
-      .then((rows) => {
-        const mapped: ExaminationRecord[] = rows.map((c) => {
-          const statusMap: Record<string, { text: string; variant: "success" | "olive" }> = {
-            selesai: { text: "Selesai", variant: "success" },
-            berlangsung: { text: "Berlangsung", variant: "olive" },
-            menunggu: { text: "Menunggu", variant: "olive" },
-            ditolak: { text: "Ditolak", variant: "olive" },
-          };
-          const st = statusMap[c.status] ?? { text: c.status, variant: "olive" };
-          return {
-            id: c.id,
-            type: "consultation",
-            title: `Konsultasi ${c.vet_name || "Dokter Hewan"}`,
-            date: new Date(c.created_at).toLocaleDateString("id-ID", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            }),
-            diagnosis: c.notes || "Konsultasi Kesehatan Ternak",
-            doctorOrMethod: c.vet_name || "Dokter Hewan",
-            statusText: st.text,
-            statusVariant: st.variant,
-            notes: c.notes || "Tidak ada catatan keluhan tambahan.",
-            treatment:
-              c.status === "selesai"
-                ? "Sesi konsultasi telah selesai."
-                : c.status === "berlangsung"
-                ? "Sesi konsultasi sedang berlangsung."
-                : "Menunggu konfirmasi atau pembayaran.",
-          };
-        });
-        setConsultationRecords(mapped);
-      })
-      .catch(() => {});
-  }, [mounted, isLoggedIn]);
+    const refreshHistory = () => {
+      void fetchScanHistory();
+      consultationsService
+        .list()
+        .then((rows) => {
+          const mapped: ExaminationRecord[] = rows.map((c) => {
+            const statusMap: Record<string, { text: string; variant: "success" | "olive" }> = {
+              selesai: { text: "Selesai", variant: "success" },
+              berlangsung: { text: "Berlangsung", variant: "olive" },
+              menunggu: { text: "Menunggu", variant: "olive" },
+              ditolak: { text: "Ditolak", variant: "olive" },
+            };
+            const st = statusMap[c.status] ?? { text: c.status, variant: "olive" };
+            return {
+              id: c.id,
+              type: "consultation",
+              title: `Konsultasi ${c.vet_name || "Dokter Hewan"}`,
+              date: new Date(c.created_at).toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              }),
+              diagnosis: c.notes || "Konsultasi Kesehatan Ternak",
+              doctorOrMethod: c.vet_name || "Dokter Hewan",
+              statusText: st.text,
+              statusVariant: st.variant,
+              notes: c.notes || "Tidak ada catatan keluhan tambahan.",
+              treatment:
+                c.status === "selesai"
+                  ? "Sesi konsultasi telah selesai."
+                  : c.status === "berlangsung"
+                  ? "Sesi konsultasi sedang berlangsung."
+                  : "Menunggu konfirmasi atau pembayaran.",
+            };
+          });
+          setConsultationRecords(mapped);
+        })
+        .catch(() => {});
+    };
+    refreshHistory();
+    const timer = setInterval(() => {
+      if (!document.hidden) refreshHistory();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [mounted, isLoggedIn, fetchScanHistory]);
 
   const dynamicScanRecords: ExaminationRecord[] = mounted
     ? scanHistory

@@ -280,6 +280,10 @@ export default function AdminShell({
   React.useEffect(() => {
     if (mounted && isLoggedIn && user?.role === "admin") {
       syncFromBackend();
+      const timer = setInterval(() => {
+        if (!document.hidden) syncFromBackend();
+      }, 5000);
+      return () => clearInterval(timer);
     }
   }, [mounted, isLoggedIn, user?.role, syncFromBackend]);
 

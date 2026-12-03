@@ -330,7 +330,7 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
   const { user, isLoggedIn } = useAuthStore();
   const { hydrateAll } = useDoctorPortalStore();
 
-  // Route guard for role === "dokter" & initial backend hydration
+  // Route guard for role === "dokter" & initial backend hydration + 5s polling
   React.useEffect(() => {
     if (isLoggedIn && user && user.role !== "dokter") {
       router.replace(getDashboardPathByRole(user.role));
@@ -338,6 +338,10 @@ export function DoctorShell({ children }: { children: React.ReactNode }) {
     }
     if (isLoggedIn && user?.role === "dokter") {
       void hydrateAll();
+      const timer = setInterval(() => {
+        if (!document.hidden) void hydrateAll();
+      }, 5000);
+      return () => clearInterval(timer);
     }
   }, [isLoggedIn, user, router, hydrateAll]);
 

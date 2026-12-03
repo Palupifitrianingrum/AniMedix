@@ -77,13 +77,19 @@ function DashboardPeternakContent() {
   const livestockList = mounted ? storeLivestock : storeLivestock.slice(0, 3);
 
   React.useEffect(() => {
-    if (mounted && isLoggedIn) {
+    if (!mounted || !isLoggedIn) return;
+    const refresh = () => {
       fetchLivestock();
       notificationsService
         .list()
         .then(setNotifications)
         .catch(() => {});
-    }
+    };
+    refresh();
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 5000);
+    return () => clearInterval(timer);
   }, [mounted, isLoggedIn, fetchLivestock]);
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;

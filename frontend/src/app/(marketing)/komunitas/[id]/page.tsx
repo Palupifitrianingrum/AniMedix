@@ -22,9 +22,12 @@ export default function DetailDiskusiPage() {
   const { posts, comments, likes, likedIds, addComment, toggleLike, fetchComments } = useCommunityStore();
 
   React.useEffect(() => {
-    if (mounted && id) {
-      fetchComments(id);
-    }
+    if (!mounted || !id) return;
+    fetchComments(id);
+    const timer = setInterval(() => {
+      if (!document.hidden) fetchComments(id);
+    }, 5000);
+    return () => clearInterval(timer);
   }, [mounted, id, fetchComments]);
   const user = useAuthStore((s) => s.user);
   const [text, setText] = React.useState("");
