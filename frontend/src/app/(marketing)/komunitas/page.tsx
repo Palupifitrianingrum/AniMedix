@@ -28,7 +28,12 @@ export default function KomunitasPage() {
   const [aiPostId, setAiPostId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    if (mounted) fetchPosts();
+    if (!mounted) return;
+    fetchPosts();
+    const timer = setInterval(() => {
+      if (!document.hidden) fetchPosts();
+    }, 5000);
+    return () => clearInterval(timer);
   }, [mounted, fetchPosts]);
 
   const authorName = user?.full_name || "Peternak";
