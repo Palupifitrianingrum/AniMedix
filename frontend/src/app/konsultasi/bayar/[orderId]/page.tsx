@@ -7,6 +7,8 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { Avatar, BackButton, Button, CountdownTimer, QrPlaceholder, StatusModal } from "@/components/ui";
 import { SESSION_MINUTES } from "@/data/doctors";
 import { useConsultationStore } from "@/store/useConsultationStore";
+import { consultationsService } from "@/services/consultations";
+import { getAccessToken } from "@/lib/api";
 import { useMounted } from "@/hooks/useMounted";
 import { fmtDeadline, rupiah } from "@/lib/format";
 
@@ -31,11 +33,14 @@ export default function PembayaranPage() {
   const store = useConsultationStore();
   const {
     doctor,
+    consultationId,
+    qrisUrl,
     consultationContext,
     paymentStatus,
     payDeadline,
     failReason,
     ensureDeadline,
+    setBackendSession,
     markPaid,
     markFailed,
     retryPayment,
@@ -47,6 +52,36 @@ export default function PembayaranPage() {
   React.useEffect(() => {
     if (valid) ensureDeadline();
   }, [valid, ensureDeadline]);
+
+  // Polling status pembayaran Midtrans dari backend setiap 4 detik
+  React.useEffect(() => {
+    if (!valid || !consultationId || !getAccessToken() || paymentStatus !== "pending") {
+      return;
+    }
+    let active = true;
+    const poll = () => {
+      consultationsService
+        .getById(consultationId)
+        .then((res) => {
+          if (!active || !res.payment) return;
+          if (res.payment.qris_url && !qrisUrl) {
+            setBackendSession(consultationId, res.payment.qris_url);
+          }
+          if (res.payment.status === "paid") {
+            markPaid();
+          } else if (res.payment.status === "expired") {
+            markFailed(TIMEOUT_REASON);
+          }
+        })
+        .catch(() => {});
+    };
+    poll();
+    const timer = setInterval(poll, 4000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [valid, consultationId, qrisUrl, paymentStatus, setBackendSession, markPaid, markFailed]);
 
   const handleExpire = React.useCallback(() => {
     if (useConsultationStore.getState().paymentStatus === "pending") markFailed(TIMEOUT_REASON);
@@ -94,7 +129,7 @@ export default function PembayaranPage() {
               ...(consultationContext?.scanLabel
                 ? [["Lampiran scan", consultationContext.scanLabel]]
                 : []),
-              ["Metode", "QRIS (simulasi)"],
+              ["Metode", qrisUrl ? "QRIS Midtrans" : "QRIS (simulasi)"],
               ["ID transaksi", orderId],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 border-b border-border-hairline py-3 last:border-0">
@@ -118,7 +153,15 @@ export default function PembayaranPage() {
             </div>
           ) : (
             <div className="flex w-full max-w-sm flex-col items-center gap-3.5 text-center">
-              <QrPlaceholder seed={doctor.fee + doctor.name.length + orderId.length} />
+              {qrisUrl ? (
+                <img
+                  src={qrisUrl}
+                  alt="QRIS Pembayaran"
+                  className="h-56 w-56 rounded-2xl border border-border-hairline bg-white object-contain p-2 shadow-xs"
+                />
+              ) : (
+                <QrPlaceholder seed={doctor.fee + doctor.name.length + orderId.length} />
+              )}
               <p className="text-sm font-bold text-slate-500">Total pembayaran</p>
               <p className="font-display text-4xl leading-none text-teal-dark">{rupiah(doctor.fee)}</p>
               {payDeadline && paymentStatus === "pending" && (
