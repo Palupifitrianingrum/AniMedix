@@ -38,15 +38,33 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
 
 ## Yang Masih Diperlukan & Perlu Dikerjakan
 
-### 1. Komunitas & Operasional
+### 1. Hapus Sisa Mock Data di Frontend *(Tanpa Perubahan Backend)*
+- [ ] **Kartu Pengingat Medis (`/dashboard`):** Hapus kartu mock `Suntik Vitamin B Kompleks: Si Loreng (SP-002)` di `frontend/src/app/dashboard/page.tsx` atau sambungkan ke `GET /api/notifications/`.
+- [ ] **Tombol Simulasi Bayar (`/konsultasi/bayar/[orderId]`):** Sembunyikan tombol simulasi (*Saya Sudah Bayar* / *Simulasikan gagal*) ketika `qrisUrl` Midtrans aktif atau di mode produksi.
+- [ ] **Hapus Data Fallback Statis Produksi (Opsional):** Nonaktifkan fallback `DOCTORS`, `CLINICS`, `blog.ts`, dan `STARTER_POSTS` saat database backend sudah di-seed, serta tampilkan *empty state* jika kosong.
+- [ ] **Aksi Pengguna Admin (`/admin/pengguna`):** Hapus tombol *Hapus akun* & *Reset kata sandi* di dialog detail jika tidak ada endpoint backend-nya, atau sambungkan bila endpoint tersedia.
+
+### 2. Penyesuaian Backend (Serializer / Endpoint) + Frontend
+- [ ] **Admin Pengguna (`animals_count`):** Tambah `animals_count` di `UserSerializer` (`backend/accounts/serializers.py`) agar kolom **Ternak** di `/admin/pengguna` tidak selalu `0`.
+- [ ] **Admin Konsultasi (`farmer_name`, `vet_name`, `notes`):** Tambah field tersebut di `AdminTransactionSerializer` (`backend/activity/serializers.py`) agar kolom **Peternak**, **Dokter**, & **Topik** di `/admin/konsultasi` menampilkan data asli.
+- [ ] **Admin Pemantauan Scan (`owner_name`, `disease_name`):** Tambah field tersebut di `AdminScanSerializer` (`backend/activity/serializers.py`) agar kolom **Pemilik** & **Deteksi** di `/admin/scan` tidak tampil `"-"` atau `severity_level`.
+- [ ] **Status Kesehatan Ternak (`latest_status`):** Tambah field `latest_status` di `AnimalSerializer` (`backend/livestock/serializers.py`) dari `MedicalRecord` terbaru agar `statusLabel` ternak tidak selalu statis `"Sehat"`.
+- [ ] **Durasi Sesi & Batas Bayar Dinamis:** Tambah endpoint konfigurasi publik (mis. `GET /api/config/`) untuk membaca `session_minutes` & `payment_minutes` dari `AppSettings` menggantikan konstanta statis `15` & `30` menit di `src/data/doctors.ts`.
+
+### 3. Komunitas, Operasional, & Pengujian
 - [ ] **UI Tanya LLM per Topik (`/komunitas`):** *(Opsional)* Tambahkan UI pemanggil `communityService.askAi(postId, question)` + tampilan sisa kuota (`remaining_quota`).
-- [ ] **Hapus Data Fallback Statis Produksi (Opsional):** Saat database backend sudah di-seed (klinik, artikel, dokter terverifikasi), nonaktifkan fallback array statis agar UI selalu mencerminkan isi database.
+- [ ] **Seed Data & Konfigurasi Midtrans:** Isi data awal klinik, artikel, & dokter `verified` di DB; gunakan tunnel (`ngrok`/Cloudflare Tunnel) untuk tes webhook Midtrans Sandbox di `localhost` atau Server Key Production saat deploy.
 - [ ] **Pengujian End-to-End (E2E):**
   - Uji alur lengkap di browser: Peternak daftar dokter di `/profil` → Admin preview/unduh berkas & approve di `/admin/verifikasi` → Login sebagai dokter di `/dashboard/dokter` → Terima & chat konsultasi → Cek pendapatan.
 
 ---
 
-## Endpoint Backend yang Belum Tersambung Penuh di Frontend UI
-| Modul | Method & Endpoint | Kegunaan di Frontend |
+## Ringkasan Kebutuhan Backend Tambahan
+| Modul | File / Endpoint | Kebutuhan |
 |---|---|---|
-| **Komunitas** *(Opsional)* | `POST /api/community/posts/{id}/ask-ai/` | Tambahkan UI Tanya LLM per topik di `/komunitas` via `communityService.askAi()` |
+| **Accounts** | `UserSerializer` (`GET /api/admin/users/`) | Tambah `animals_count` |
+| **Activity** | `AdminTransactionSerializer` (`GET /api/admin/transactions/`) | Tambah `farmer_name`, `vet_name`, `notes` |
+| **Activity** | `AdminScanSerializer` (`GET /api/admin/scans/`) | Tambah `owner_name`, `disease_name` |
+| **Livestock** | `AnimalSerializer` (`GET /api/animals/`) | Tambah `latest_status` dari `MedicalRecord` terbaru |
+| **Core** | `GET /api/config/` *(baru)* | Ekspos `session_minutes` & `payment_minutes` dari `AppSettings` |
+| **Komunitas** *(Opsional)* | `POST /api/community/posts/{id}/ask-ai/` | Sudah ada di backend — tinggal pasang UI di `/komunitas` |
