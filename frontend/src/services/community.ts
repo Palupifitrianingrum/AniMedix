@@ -9,8 +9,11 @@ export interface BackendCommunityPost {
   author_role: "peternak" | "dokter" | "admin";
   category: string;
   content: string;
+  repost_of?: string | null;
+  ai_quota_used?: number;
   likes_count: number;
   comments_count: number;
+  reposts_count?: number;
   is_liked: boolean;
   is_saved: boolean;
   deleted_at: string | null;
@@ -22,6 +25,7 @@ export interface BackendCommunityComment {
   user: string;
   author_name: string;
   author_role: "peternak" | "dokter" | "admin";
+  parent_id?: string | null;
   content: string;
   created_at: string;
 }
@@ -60,6 +64,7 @@ export function mapBackendComment(c: BackendCommunityComment): CommunityComment 
     role: c.author_role === "dokter" ? "Dokter Hewan" : "Peternak",
     text: c.content,
     time: formatRelativeTime(c.created_at),
+    ...(c.parent_id ? { parentId: c.parent_id } : {}),
   };
 }
 
@@ -100,14 +105,40 @@ export const communityService = {
     return unwrapList(data);
   },
 
-  async createComment(postId: string, content: string) {
+  async createComment(postId: string, content: string, parentId?: string) {
     return apiFetch<BackendCommunityComment>(
       `/api/community/posts/${postId}/comments/`,
       {
         method: "POST",
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({
+          content,
+          ...(parentId ? { parent_id: parentId } : {}),
+        }),
       }
     );
+  },
+
+  async repost(postId: string, content?: string) {
+    return apiFetch<BackendCommunityPost>(
+      `/api/community/posts/${postId}/repost/`,
+      {
+        method: "POST",
+        body: JSON.stringify(content ? { content } : {}),
+      }
+    );
+  },
+
+  async askAi(postId: string, question: string) {
+    return apiFetch<{
+      id: string;
+      question: string;
+      answer: string;
+      ai_quota_used: number;
+      remaining_quota: number;
+    }>(`/api/community/posts/${postId}/ask-ai/`, {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    });
   },
 
   async toggleLike(postId: string) {

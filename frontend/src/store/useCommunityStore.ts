@@ -74,16 +74,19 @@ export const useCommunityStore = create<CommunityState>()(
           if (!rows.length) return;
           const posts = rows.map(mapBackendPost);
           const likes: Record<string, number> = {};
+          const reposts: Record<string, number> = {};
           const likedIds: string[] = [];
           const savedIds: string[] = [];
           for (const r of rows) {
             likes[r.id] = r.likes_count ?? 0;
+            reposts[r.id] = r.reposts_count ?? 0;
             if (r.is_liked) likedIds.push(r.id);
             if (r.is_saved) savedIds.push(r.id);
           }
           set((s) => ({
             posts,
             likes: { ...s.likes, ...likes },
+            reposts: { ...s.reposts, ...reposts },
             likedIds,
             savedIds,
           }));
@@ -166,7 +169,7 @@ export const useCommunityStore = create<CommunityState>()(
         }));
         if (getAccessToken() && !postId.startsWith("post-")) {
           communityService
-            .createComment(postId, comment.text)
+            .createComment(postId, comment.text, comment.parentId)
             .then((created) => {
               const mapped = mapBackendComment(created);
               set((s) => ({
@@ -196,9 +199,11 @@ export const useCommunityStore = create<CommunityState>()(
           communityService.toggleLike(postId).catch(() => {});
         }
       },
-      toggleRepost: (postId) =>
+      toggleRepost: (postId) => {
+        let shouldSync = false;
         set((s) => {
           const isReposted = s.repostedIds.includes(postId);
+          shouldSync = !isReposted;
           const current = s.reposts[postId] ?? 0;
           return {
             repostedIds: isReposted
@@ -206,7 +211,19 @@ export const useCommunityStore = create<CommunityState>()(
               : [...s.repostedIds, postId],
             reposts: { ...s.reposts, [postId]: Math.max(0, current + (isReposted ? -1 : 1)) },
           };
-        }),
+        });
+        if (shouldSync && getAccessToken() && !postId.startsWith("post-")) {
+          communityService
+            .repost(postId)
+            .then((created) => {
+              const mapped = mapBackendPost(created);
+              set((s) => ({
+                posts: [mapped, ...s.posts],
+              }));
+            })
+            .catch(() => {});
+        }
+      },
       toggleSave: (postId) => {
         set((s) => {
           const isSaved = s.savedIds.includes(postId);
