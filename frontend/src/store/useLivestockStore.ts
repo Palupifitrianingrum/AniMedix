@@ -51,6 +51,7 @@ interface LivestockState {
     species: LivestockSpecies;
     breed?: string;
     age_group?: string;
+    weight?: string;
     history?: string;
   }) => Promise<LivestockRecord | null>;
   updateLivestock: (
@@ -59,6 +60,7 @@ interface LivestockState {
       name?: string;
       breed?: string;
       age?: string;
+      weight?: string;
       history?: string;
       category?: LivestockSpecies;
     }
@@ -163,6 +165,7 @@ export const useLivestockStore = create<LivestockState>()(
                   ...(patch.name !== undefined ? { name: patch.name } : {}),
                   ...(patch.breed !== undefined ? { breed: patch.breed } : {}),
                   ...(patch.age !== undefined ? { age: patch.age } : {}),
+                  ...(patch.weight !== undefined ? { weight: patch.weight || "-" } : {}),
                   ...(patch.history !== undefined ? { history: patch.history } : {}),
                   ...(patch.category !== undefined ? { category: patch.category } : {}),
                 }
@@ -174,6 +177,7 @@ export const useLivestockStore = create<LivestockState>()(
             ...(patch.name !== undefined ? { name_or_code: patch.name } : {}),
             ...(patch.breed !== undefined ? { breed: patch.breed } : {}),
             ...(patch.age !== undefined ? { age_group: patch.age } : {}),
+            ...(patch.weight !== undefined ? { weight: patch.weight } : {}),
             ...(patch.history !== undefined ? { history: patch.history } : {}),
             ...(patch.category !== undefined ? { species: patch.category } : {}),
           });

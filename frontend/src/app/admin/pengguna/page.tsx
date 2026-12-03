@@ -36,7 +36,7 @@ import { fmtDate, fmtDateTime } from "@/lib/format";
 type RoleFilter = UserRole | "semua";
 type SortKey = "nama" | "peran" | "kontak" | "wilayah" | "ternak" | "status";
 
-const ROLE_TONE: Record<UserRole, Tone> = { Peternak: "teal", "Dokter hewan": "green" };
+const ROLE_TONE: Record<UserRole, Tone> = { Peternak: "teal", "Dokter hewan": "green", Admin: "blue" };
 
 export default function PenggunaPage() {
   const { data, query, update } = useAdminStore();
@@ -186,9 +186,11 @@ export default function PenggunaPage() {
                   <Button variant="outline" shape="rounded" size="sm" onClick={() => setOpenId(u.id)}>
                     Detail
                   </Button>
-                  <Button variant={u.status === "Aktif" ? "danger" : "outline"} shape="rounded" size="sm" onClick={() => toggleUser(u)}>
-                    {u.status === "Aktif" ? "Tangguhkan" : "Aktifkan"}
-                  </Button>
+                  {u.peran !== "Admin" && (
+                    <Button variant={u.status === "Aktif" ? "danger" : "outline"} shape="rounded" size="sm" onClick={() => toggleUser(u)}>
+                      {u.status === "Aktif" ? "Tangguhkan" : "Aktifkan"}
+                    </Button>
+                  )}
                 </div>
               </td>
             </tr>

@@ -15,14 +15,46 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Button, Badge } from "@/components/ui";
+import type { Doctor } from "@/data/doctors";
+import { rupiah } from "@/lib/format";
+import { vetsService } from "@/services/vets";
 import { useScanStore } from "@/store/useScanStore";
+import { useLivestockStore } from "@/store/useLivestockStore";
 
 export default function HasilScanPage() {
   const router = useRouter();
   const { currentResult, history, resetCurrentScan } = useScanStore();
+  const livestock = useLivestockStore((s) => s.livestock);
 
   // Gunakan currentResult atau hasil terakhir dari history jika ada
   const result = currentResult || history[0];
+  const [recommendedVets, setRecommendedVets] = React.useState<Doctor[]>([]);
+
+  const recSpec = result?.diagnosis.recommendedSpecialization;
+  React.useEffect(() => {
+    if (!result) return;
+    let active = true;
+    const specParam = recSpec && recSpec !== "umum" ? recSpec : undefined;
+    vetsService
+      .list(specParam ? { specialization: specParam } : undefined)
+      .then((rows) => {
+        if (!active) return;
+        if (rows.length > 0) {
+          setRecommendedVets(rows.slice(0, 3));
+        } else if (specParam) {
+          vetsService
+            .list()
+            .then((all) => {
+              if (active) setRecommendedVets(all.slice(0, 3));
+            })
+            .catch(() => {});
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [result, recSpec]);
 
   if (!result) {
     return (
@@ -106,7 +138,9 @@ export default function HasilScanPage() {
               href={`/ternak/${animalId}`}
               className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#133539] text-[#f8fafc] px-3 py-1 text-xs font-medium hover:bg-[#1f646b] transition-colors"
             >
-              <span className="font-mono text-[#21abb8]">{animalId}</span>
+              <span className="font-mono text-[#21abb8]">
+                {livestock.find((a) => a.id === animalId)?.tagId || animalId}
+              </span>
               {animalName && <span>• {animalName}</span>}
               <span className="text-white/60">• Tersimpan di Rekam Medis</span>
             </Link>
@@ -294,6 +328,52 @@ export default function HasilScanPage() {
               </div>
             )}
           </div>
+
+          {/* Rekomendasi Dokter Hewan */}
+          {recommendedVets.length > 0 && (
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-display font-bold text-lg text-teal-dark">
+                    Rekomendasi Dokter Hewan
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {recSpec && recSpec !== "umum"
+                      ? `Sesuai spesialisasi: ${recSpec}`
+                      : "Dokter hewan terverifikasi yang tersedia"}
+                  </p>
+                </div>
+                <Link
+                  href="/dokter"
+                  className="text-xs font-bold text-teal-base hover:underline inline-flex items-center gap-1"
+                >
+                  Lihat semua <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+              <div className="divide-y divide-border-hairline">
+                {recommendedVets.map((vet) => (
+                  <div
+                    key={vet.id}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-teal-dark">
+                        {vet.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        Spesialis {vet.specialization} · {rupiah(vet.fee)}
+                      </p>
+                    </div>
+                    <Link href="/dokter">
+                      <Button variant="teal" shape="rounded" size="sm">
+                        Konsultasi
+                      </Button>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Navigasi Tambahan */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-slate-500">

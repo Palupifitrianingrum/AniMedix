@@ -61,7 +61,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "username", "full_name", "email", "phone", "address", "bio", "avatar",
-                  "role", "farm_scale", "animals_count", "created_at", "vet_profile"]
+                  "role", "farm_scale", "is_active", "email_verified", "animals_count", "created_at", "vet_profile"]
         read_only_fields = fields
 
     def get_animals_count(self, obj) -> int:

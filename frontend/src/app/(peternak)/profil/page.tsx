@@ -62,7 +62,9 @@ export default function ProfilePage() {
     communityService
       .listPosts()
       .then((rows) => {
-        setApiPostCount(rows.filter((p) => p.user === user.id).length);
+        setApiPostCount(
+          rows.filter((p) => String(p.user) === String(user.id)).length
+        );
       })
       .catch(() => {});
     doctorPortalService.getVerification().then((v) => {
@@ -80,9 +82,14 @@ export default function ProfilePage() {
     ? scanHistory.filter((s) => !user?.id || s.userId === user.id).length
     : 0;
   const localPostCount = mounted
-    ? communityPosts.filter((p) => user?.full_name && p.authorName === user.full_name).length
+    ? communityPosts.filter(
+        (p) =>
+          (user?.id && p.authorId === user.id) ||
+          (user?.full_name && p.authorName === user.full_name)
+      ).length
     : 0;
-  const totalPosts = apiPostCount !== null ? apiPostCount : localPostCount;
+  const totalPosts =
+    apiPostCount !== null ? Math.max(apiPostCount, localPostCount) : localPostCount;
 
   const fullName = user?.full_name || "Peternak";
   const email = user?.email || "-";

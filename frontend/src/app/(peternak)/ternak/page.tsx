@@ -37,6 +37,7 @@ export default function AnimalListPage() {
   const [newName, setNewName] = React.useState("");
   const [newBreed, setNewBreed] = React.useState("");
   const [newAge, setNewAge] = React.useState("");
+  const [newWeight, setNewWeight] = React.useState("");
   const [newHistory, setNewHistory] = React.useState("");
   const [newCategory, setNewCategory] = React.useState<LivestockSpecies>("sapi_kerbau");
 
@@ -61,6 +62,7 @@ export default function AnimalListPage() {
         species: newCategory,
         breed: newBreed || "Ras Unggul",
         age_group: newAge ? `${newAge} Tahun` : "1.5 Tahun",
+        weight: newWeight.trim() || undefined,
         history: newHistory || "Pemeriksaan berkala awal ternak baru terdaftar.",
       });
       if (created) {
@@ -81,7 +83,7 @@ export default function AnimalListPage() {
       name: newName,
       breed: newBreed || "Ras Unggul",
       age: newAge ? `${newAge} Tahun` : "1.5 Tahun",
-      weight: "-",
+      weight: newWeight.trim() || "-",
       weightLabel: "Bobot",
       history: newHistory || "Pemeriksaan berkala awal ternak baru terdaftar.",
       noteType: "Catatan Medis Terakhir",
@@ -159,23 +161,32 @@ export default function AnimalListPage() {
             >
               {/* Gambar / Hero Card Placeholder dengan Tag ID Sesuai Wireframe */}
               <div
-                className={`relative w-full h-44 sm:h-52 bg-gradient-to-br ${item.bgGradient} flex items-center justify-center`}
+                className={`relative w-full h-44 sm:h-52 overflow-hidden bg-gradient-to-br ${item.bgGradient} flex items-center justify-center`}
               >
                 {/* Badge Tag ID di Pojok Kiri Atas */}
-                <span className="absolute top-4 left-4 text-[11px] font-bold tracking-wider px-3 py-1 rounded-md uppercase font-body text-white shadow-xs bg-[#2e5954]">
+                <span className="absolute top-4 left-4 z-10 text-[11px] font-bold tracking-wider px-3 py-1 rounded-md uppercase font-body text-white shadow-xs bg-[#2e5954]">
                   {item.tagId}
                 </span>
 
-                {/* Tag Icon di Tengah Placeholder Sesuai Wireframe */}
-                <div className="w-14 h-14 rounded-2xl bg-white/40 backdrop-blur-xs flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
-                  <Tag
-                    className={`w-8 h-8 stroke-[1.8] ${
-                      item.themeColor === "olive"
-                        ? "text-[#6c873a]"
-                        : "text-[#2e5954]"
-                    }`}
+                {item.photoUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={item.photoUrl}
+                    alt={item.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                </div>
+                ) : (
+                  /* Tag Icon di Tengah Placeholder Sesuai Wireframe */
+                  <div className="w-14 h-14 rounded-2xl bg-white/40 backdrop-blur-xs flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                    <Tag
+                      className={`w-8 h-8 stroke-[1.8] ${
+                        item.themeColor === "olive"
+                          ? "text-[#6c873a]"
+                          : "text-[#2e5954]"
+                      }`}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Detail Info Bawah Sesuai Wireframe */}
@@ -274,6 +285,18 @@ export default function AnimalListPage() {
                 onChange={(e) => setNewAge(e.target.value)}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Bobot (Opsional)
+            </label>
+            <Input
+              type="text"
+              placeholder="Contoh: 450 Kg"
+              value={newWeight}
+              onChange={(e) => setNewWeight(e.target.value)}
+            />
           </div>
 
           <div>

@@ -11,7 +11,7 @@ import {
   type Vet,
   type Scan,
 } from "@/lib/admin/seed";
-import { adminService } from "@/services/admin";
+import { adminService, type BackendAdminStats } from "@/services/admin";
 
 /*
  * State portal admin. Semua data disimpan di localStorage supaya perubahan
@@ -21,6 +21,7 @@ import { adminService } from "@/services/admin";
 
 interface AdminState {
   data: AdminData;
+  stats: BackendAdminStats | null;
   /** Kata kunci pencarian global di topbar (tidak disimpan). */
   query: string;
   setQuery: (q: string) => void;
@@ -34,6 +35,7 @@ export const useAdminStore = create<AdminState>()(
   persist(
     (set) => ({
       data: seedAdminData(),
+      stats: null,
       query: "",
       setQuery: (query) => set({ query }),
       update: (fn, log) =>
@@ -47,7 +49,7 @@ export const useAdminStore = create<AdminState>()(
           return { data: d };
         }),
       syncFromBackend: async () => {
-        const [usersRes, vetsRes, trxRes, logsRes, scansRes, settingsRes] =
+        const [usersRes, vetsRes, trxRes, logsRes, scansRes, settingsRes, statsRes] =
           await Promise.allSettled([
             adminService.listUsers(),
             adminService.listVets(),
@@ -55,31 +57,33 @@ export const useAdminStore = create<AdminState>()(
             adminService.listLogs(),
             adminService.listScans(),
             adminService.getSettings(),
+            adminService.getStats(),
           ]);
 
         set((s) => {
           const d = structuredClone(s.data);
 
-          if (usersRes.status === "fulfilled" && usersRes.value.length > 0) {
+          if (usersRes.status === "fulfilled") {
             d.users = usersRes.value.map(
               (u): AppUser => ({
                 id: u.id,
                 nama: u.full_name || u.username,
-                peran: u.role === "dokter" ? "Dokter hewan" : "Peternak",
+                peran:
+                  u.role === "dokter"
+                    ? "Dokter hewan"
+                    : u.role === "admin"
+                      ? "Admin"
+                      : "Peternak",
                 kontak: u.phone || u.email,
-                wilayah: "-",
+                wilayah: u.address || "-",
                 ternak: 0,
-                status: u.is_active ? "Aktif" : "Ditangguhkan",
-                gabung: new Date(u.created_at).toLocaleDateString("id-ID", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                }),
+                status: u.is_active !== false ? "Aktif" : "Ditangguhkan",
+                gabung: u.created_at ? u.created_at.slice(0, 10) : "-",
               })
             );
           }
 
-          if (vetsRes.status === "fulfilled" && vetsRes.value.length > 0) {
+          if (vetsRes.status === "fulfilled") {
             const statusMap: Record<string, Vet["status"]> = {
               pending: "menunggu",
               revision: "revisi",
@@ -93,9 +97,7 @@ export const useAdminStore = create<AdminState>()(
                 str: v.str_number || "-",
                 sip: v.sip_number || "-",
                 kota: v.city || "-",
-                tgl: v.submitted_at
-                  ? new Date(v.submitted_at).toLocaleDateString("id-ID")
-                  : "-",
+                tgl: v.submitted_at ? v.submitted_at.slice(0, 10) : "-",
                 status: statusMap[v.verification_status] ?? "menunggu",
                 spesialis: v.specialization || "Dokter Hewan",
                 pengalaman: `${v.experience_years || 0} tahun`,
@@ -104,7 +106,7 @@ export const useAdminStore = create<AdminState>()(
             );
           }
 
-          if (trxRes.status === "fulfilled" && trxRes.value.length > 0) {
+          if (trxRes.status === "fulfilled") {
             const statusMap: Record<string, Consultation["status"]> = {
               paid: "Lunas",
               pending: "Menunggu",
@@ -114,7 +116,7 @@ export const useAdminStore = create<AdminState>()(
             d.konsultasi = trxRes.value.map(
               (t): Consultation => ({
                 id: t.id,
-                tgl: new Date(t.created_at).toLocaleDateString("id-ID"),
+                tgl: t.created_at ? t.created_at.slice(0, 10) : "-",
                 peternak: t.order_id,
                 dokter: "Dokter Hewan",
                 topik: "Konsultasi Online",
@@ -126,7 +128,7 @@ export const useAdminStore = create<AdminState>()(
             );
           }
 
-          if (logsRes.status === "fulfilled" && logsRes.value.length > 0) {
+          if (logsRes.status === "fulfilled") {
             d.logs = logsRes.value.map((l) => ({
               ts: new Date(l.created_at).getTime(),
               peran:
@@ -140,7 +142,7 @@ export const useAdminStore = create<AdminState>()(
             }));
           }
 
-          if (scansRes.status === "fulfilled" && scansRes.value.length > 0) {
+          if (scansRes.status === "fulfilled") {
             d.scans = scansRes.value.map(
               (sc): Scan => ({
                 id: sc.id,
@@ -178,7 +180,10 @@ export const useAdminStore = create<AdminState>()(
             };
           }
 
-          return { data: d };
+          return {
+            data: d,
+            stats: statsRes.status === "fulfilled" ? statsRes.value : s.stats,
+          };
         });
       },
       resetData: () => set({ data: seedAdminData() }),

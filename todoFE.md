@@ -31,31 +31,40 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
   - Integrasi `RegionAlerts` ke `GET /api/admin/alerts/` & `POST /api/admin/alerts/notify/`.
   - Penghapusan role `Koperasi` agar sesuai 3 role backend (`peternak`, `dokter`, `admin`).
 
+- [x] **Scanning AI (`/scan`, `/scan/hasil`, `/riwayat`):** Terhubung ke `scansService` (`POST /api/scans/` & `GET /api/scans/` dengan fallback simulasi lokal) serta rekomendasi dokter otomatis via `GET /api/vets/?specialization=...`
+- [x] **Pembayaran QRIS Live (`/konsultasi/bayar/[orderId]`):** Menampilkan `qris_url` asli dari Midtrans & polling `GET /api/consultations/{id}/` setiap 4 detik untuk status `payment.status === "paid"` (dengan fallback simulasi jika sandbox belum aktif)
+
 ---
 
 ## Yang Masih Diperlukan & Perlu Dikerjakan
 
-### 1. Integrasi AI Scan & Rekomendasi Dokter
-- [ ] **Sambungkan `/scan` ke `scansService` (`POST /api/scans/`):** Ganti simulasi di `useScanStore` agar mengirim gambar/gejala ke `scansService.create(...)` dan menerima diagnosis CV + Gemini dari backend.
-- [ ] **Rekomendasi Dokter di `/scan/hasil`:** Gunakan `recommended_specialization` dari hasil scan untuk memanggil `GET /api/vets/?specialization=...` dan tampilkan dokter rekomendasi langsung di halaman hasil.
+### 1. Hapus Sisa Mock Data di Frontend *(Tanpa Perubahan Backend)*
+- [ ] **Kartu Pengingat Medis (`/dashboard`):** Hapus kartu mock `Suntik Vitamin B Kompleks: Si Loreng (SP-002)` di `frontend/src/app/dashboard/page.tsx` atau sambungkan ke `GET /api/notifications/`.
+- [ ] **Tombol Simulasi Bayar (`/konsultasi/bayar/[orderId]`):** Sembunyikan tombol simulasi (*Saya Sudah Bayar* / *Simulasikan gagal*) ketika `qrisUrl` Midtrans aktif atau di mode produksi.
+- [ ] **Hapus Data Fallback Statis Produksi (Opsional):** Nonaktifkan fallback `DOCTORS`, `CLINICS`, `blog.ts`, dan `STARTER_POSTS` saat database backend sudah di-seed, serta tampilkan *empty state* jika kosong.
+- [ ] **Aksi Pengguna Admin (`/admin/pengguna`):** Hapus tombol *Hapus akun* & *Reset kata sandi* di dialog detail jika tidak ada endpoint backend-nya, atau sambungkan bila endpoint tersedia.
 
-### 2. Pembayaran QRIS Live & UI Tanya AI Komunitas
-- [ ] **Pembayaran QRIS Live (`/konsultasi/bayar/[orderId]`):** Tampilkan `qris_url` asli dari Midtrans dan lakukan polling status `payment.status === "paid"` dari `GET /api/consultations/{id}/` menggantikan tombol simulasi bayar manual.
+### 2. Penyesuaian Backend (Serializer / Endpoint) + Frontend
+- [ ] **Admin Pengguna (`animals_count`):** Tambah `animals_count` di `UserSerializer` (`backend/accounts/serializers.py`) agar kolom **Ternak** di `/admin/pengguna` tidak selalu `0`.
+- [ ] **Admin Konsultasi (`farmer_name`, `vet_name`, `notes`):** Tambah field tersebut di `AdminTransactionSerializer` (`backend/activity/serializers.py`) agar kolom **Peternak**, **Dokter**, & **Topik** di `/admin/konsultasi` menampilkan data asli.
+- [ ] **Admin Pemantauan Scan (`owner_name`, `disease_name`):** Tambah field tersebut di `AdminScanSerializer` (`backend/activity/serializers.py`) agar kolom **Pemilik** & **Deteksi** di `/admin/scan` tidak tampil `"-"` atau `severity_level`.
+- [ ] **Status Kesehatan Ternak (`latest_status`):** Tambah field `latest_status` di `AnimalSerializer` (`backend/livestock/serializers.py`) dari `MedicalRecord` terbaru agar `statusLabel` ternak tidak selalu statis `"Sehat"`.
+- [ ] **Durasi Sesi & Batas Bayar Dinamis:** Tambah endpoint konfigurasi publik (mis. `GET /api/config/`) untuk membaca `session_minutes` & `payment_minutes` dari `AppSettings` menggantikan konstanta statis `15` & `30` menit di `src/data/doctors.ts`.
+
+### 3. Komunitas, Operasional, & Pengujian
 - [ ] **UI Tanya LLM per Topik (`/komunitas`):** *(Opsional)* Tambahkan UI pemanggil `communityService.askAi(postId, question)` + tampilan sisa kuota (`remaining_quota`).
-
-### 3. Keamanan Route, Pengujian, & Operasional
-- [x] **Route Guard Portal Peternak, Dokter, & Admin:** `/dashboard`, `/ternak`, `/riwayat`, `/arsip`, `/profil`, `/pengaturan`, `/dashboard/dokter/*`, dan `/admin/*` sudah dilindungi `RoleGuard` (`frontend/src/components/auth/RoleGuard.tsx`) sehingga user yang belum login diarahkan ke `/login` dan tiap role tidak bisa mengakses portal role lain.
-- [ ] **Hapus Data Fallback Statis Produksi (Opsional):** Saat database backend sudah di-seed (klinik, artikel, dokter terverifikasi), nonaktifkan fallback array statis agar UI selalu mencerminkan isi database.
+- [ ] **Seed Data & Konfigurasi Midtrans:** Isi data awal klinik, artikel, & dokter `verified` di DB; gunakan tunnel (`ngrok`/Cloudflare Tunnel) untuk tes webhook Midtrans Sandbox di `localhost` atau Server Key Production saat deploy.
 - [ ] **Pengujian End-to-End (E2E):**
-  - Restart container backend (`docker restart animedix_backend_1`) agar perubahan `backend/accounts/views.py` aktif.
   - Uji alur lengkap di browser: Peternak daftar dokter di `/profil` → Admin preview/unduh berkas & approve di `/admin/verifikasi` → Login sebagai dokter di `/dashboard/dokter` → Terima & chat konsultasi → Cek pendapatan.
 
 ---
 
-## Endpoint Backend yang Belum Tersambung Penuh di Frontend UI
-| Modul | Method & Endpoint | Kegunaan di Frontend |
+## Ringkasan Kebutuhan Backend Tambahan
+| Modul | File / Endpoint | Kebutuhan |
 |---|---|---|
-| **Scanning AI** | `POST /api/scans/` & `GET /api/scans/` | Sambungkan UI `/scan` dan `/riwayat` ke `scansService` |
-| **Konsultasi** | `GET /api/consultations/{id}/` | Polling status `payment.status === "paid"` & tampilkan `qris_url` di `/konsultasi/bayar/[orderId]` |
-| **Dokter Filter** | `GET /api/vets/?specialization=...` | Rekomendasi dokter otomatis di `/scan/hasil` sesuai `recommended_specialization` |
-| **Komunitas** *(Opsional)* | `POST /api/community/posts/{id}/ask-ai/` | Tambahkan UI Tanya LLM per topik di `/komunitas` via `communityService.askAi()` |
+| **Accounts** | `UserSerializer` (`GET /api/admin/users/`) | Tambah `animals_count` |
+| **Activity** | `AdminTransactionSerializer` (`GET /api/admin/transactions/`) | Tambah `farmer_name`, `vet_name`, `notes` |
+| **Activity** | `AdminScanSerializer` (`GET /api/admin/scans/`) | Tambah `owner_name`, `disease_name` |
+| **Livestock** | `AnimalSerializer` (`GET /api/animals/`) | Tambah `latest_status` dari `MedicalRecord` terbaru |
+| **Core** | `GET /api/config/` *(baru)* | Ekspos `session_minutes` & `payment_minutes` dari `AppSettings` |
+| **Komunitas** *(Opsional)* | `POST /api/community/posts/{id}/ask-ai/` | Sudah ada di backend — tinggal pasang UI di `/komunitas` |

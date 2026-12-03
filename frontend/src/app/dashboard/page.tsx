@@ -306,17 +306,22 @@ function DashboardPeternakContent() {
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-medium bg-[#133539] text-[#f8fafc] px-2.5 py-0.5 rounded-full tabular-nums">
-                              {animal.id}
+                              {animal.tagId}
                             </span>
                             <h3 className="font-display font-medium text-lg text-[#133539]">
                               {animal.name}
                             </h3>
                           </div>
                           <p className="text-xs text-[#475569] mt-1">
-                            {animal.breed} • Usia {animal.age} • {animal.weightLabel}:{" "}
-                            <span className="font-medium text-[#133539] tabular-nums">
-                              {animal.weight}
-                            </span>
+                            {animal.breed} • Usia {animal.age}
+                            {animal.weight && animal.weight !== "-" && (
+                              <>
+                                {" "}• {animal.weightLabel}:{" "}
+                                <span className="font-medium text-[#133539] tabular-nums">
+                                  {animal.weight}
+                                </span>
+                              </>
+                            )}
                           </p>
                         </div>
                       </div>

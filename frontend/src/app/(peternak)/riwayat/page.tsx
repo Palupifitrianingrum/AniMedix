@@ -39,9 +39,11 @@ export default function RiwayatPemeriksaanPage() {
   const [selectedRecord, setSelectedRecord] = React.useState<ExaminationRecord | null>(null);
   const [consultationRecords, setConsultationRecords] = React.useState<ExaminationRecord[]>([]);
   const scanHistory = useScanStore((s) => s.history);
+  const fetchScanHistory = useScanStore((s) => s.fetchHistory);
 
   React.useEffect(() => {
     if (!mounted || !isLoggedIn) return;
+    void fetchScanHistory();
     consultationsService
       .list()
       .then((rows) => {

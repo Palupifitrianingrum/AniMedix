@@ -441,6 +441,9 @@ function ScanContent() {
         animalName: selectedAnimal?.name,
         isUnregistered: registrationMode === "unregistered",
         species: selectedSpeciesOption?.label || species || undefined,
+        speciesCode: (selectedAnimal?.category || species || undefined) as
+          | import("@/store/useLivestockStore").LivestockSpecies
+          | undefined,
         symptomsDescription: symptomsText.trim(),
         animalData: {
           age: age.trim() || undefined,
@@ -524,20 +527,18 @@ function ScanContent() {
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             {selectedAnimal && registrationMode === "registered" && (
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#133539] text-[#f8fafc] px-3.5 py-1 text-xs font-medium">
-                <span className="font-mono text-[#21abb8]">{selectedAnimal.id}</span>
-                <span className="text-white/40">•</span>
-                <span>{selectedAnimal.name}</span>
-              </span>
+              <div className="flex flex-col">
+                <span className="text-base sm:text-lg font-bold text-teal-dark leading-tight">
+                  {selectedAnimal.tagId}
+                </span>
+                <span className="text-sm font-bold text-slate-600 leading-tight">
+                  {selectedAnimal.name}
+                </span>
+              </div>
             )}
             {registrationMode === "unregistered" && (
               <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 text-slate-600 px-3 py-1 text-xs font-medium">
                 Ternak Tak Terdaftar
-              </span>
-            )}
-            {selectedSpeciesOption && (
-              <span className="inline-flex items-center rounded-full bg-teal-tint text-teal-dark border border-teal-accent/30 px-3 py-1 text-xs font-semibold">
-                Jenis: {selectedSpeciesOption.label}
               </span>
             )}
           </div>
@@ -646,7 +647,7 @@ function ScanContent() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[11px] font-medium bg-[#133539] text-white px-2.5 py-0.5 rounded-full">
-                        {animal.id}
+                        {animal.tagId}
                       </span>
                       <ArrowRight className="w-4 h-4 text-slate-400" />
                     </div>
@@ -757,7 +758,7 @@ function ScanContent() {
 
           {mode === "camera" ? (
             <div className="w-full flex flex-col gap-5">
-              <div className="relative w-full h-[380px] sm:h-[460px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-lg flex items-center justify-center group">
+              <div className="relative w-full h-[460px] sm:h-[560px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-lg flex items-center justify-center group">
                 {!cameraError ? (
                   <video
                     ref={videoRef}
@@ -790,14 +791,7 @@ function ScanContent() {
 
                 {!cameraError && (
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <div className="relative w-60 h-60 sm:w-72 sm:h-72 border-2 border-dashed border-white/60 rounded-2xl flex flex-col items-center justify-center">
-                      <ScanLine className="w-8 h-8 text-teal-accent/80 animate-pulse mb-2" />
-                      <span className="text-[11px] font-mono text-white/80 tracking-widest uppercase bg-black/40 px-2.5 py-1 rounded-full">
-                        {selectedSpeciesOption?.flowType === "photo-droppings"
-                          ? "Arahkan ke Kotoran"
-                          : "Arahkan ke Bagian Sakit"}
-                      </span>
-                    </div>
+                    <div className="relative w-72 h-72 sm:w-96 sm:h-96 border-2 border-dashed border-white/60 rounded-2xl" />
                   </div>
                 )}
 

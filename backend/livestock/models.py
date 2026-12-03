@@ -38,6 +38,7 @@ class Animal(models.Model):
     species = models.CharField(max_length=50, choices=SPECIES)
     breed = models.CharField(max_length=100, blank=True)
     age_group = models.CharField(max_length=50, blank=True)
+    weight = models.CharField(max_length=50, blank=True)
     history = models.TextField(blank=True)
     photo = models.ImageField(upload_to=animal_photo_path, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

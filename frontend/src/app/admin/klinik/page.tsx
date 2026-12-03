@@ -142,14 +142,14 @@ export default function AdminClinicsPage() {
         </Toolbar>
         <Table
           head={
-            <tr>
+            <>
               <th>Nama Klinik</th>
               <th>Wilayah</th>
               <th>Jam Operasional</th>
               <th>Layanan</th>
               <th>Telepon</th>
               <th>Aksi</th>
-            </tr>
+            </>
           }
         >
           {loading ? (

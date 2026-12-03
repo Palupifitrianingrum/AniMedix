@@ -11,6 +11,7 @@ export interface BackendAnimal {
   species: string;
   breed: string;
   age_group: string;
+  weight?: string;
   history: string;
   photo: string | null;
   created_at: string;
@@ -50,7 +51,7 @@ export function mapBackendAnimal(a: BackendAnimal): LivestockRecord {
     name: a.name_or_code,
     breed: a.breed || a.species,
     age: a.age_group || "-",
-    weight: "-",
+    weight: a.weight || "-",
     weightLabel: "Bobot",
     history: a.history || "Belum ada catatan medis.",
     noteType: "Catatan Medis Terakhir",
@@ -84,6 +85,7 @@ export const livestockService = {
     species: LivestockSpecies;
     breed?: string;
     age_group?: string;
+    weight?: string;
     history?: string;
   }): Promise<LivestockRecord> {
     const created = await apiFetch<BackendAnimal>("/api/animals/", {
@@ -101,6 +103,7 @@ export const livestockService = {
       species?: LivestockSpecies;
       breed?: string;
       age_group?: string;
+      weight?: string;
       history?: string;
     }
   ): Promise<LivestockRecord> {

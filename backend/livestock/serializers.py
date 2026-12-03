@@ -18,6 +18,7 @@ class AnimalSerializer(serializers.ModelSerializer):
             "species",
             "breed",
             "age_group",
+            "weight",
             "history",
             "photo",
             "latest_status",

@@ -416,8 +416,17 @@ export default function Navbar({
                       : "bg-[#f0fdfa] border-[#cbd5e1] text-[#133539] hover:bg-[#e2e8f0]"
                   )}
                 >
-                  <div className="w-6 h-6 rounded-full bg-[#133539] text-[#f8fafc] flex items-center justify-center">
-                    <User className="w-3.5 h-3.5" />
+                  <div className="w-6 h-6 rounded-full bg-[#133539] text-[#f8fafc] flex items-center justify-center overflow-hidden">
+                    {user?.avatar ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={user.avatar}
+                        alt={userName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <User className="w-3.5 h-3.5" />
+                    )}
                   </div>
                   <span>{userName}</span>
                   <ChevronDown

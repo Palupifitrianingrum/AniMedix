@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { getAccessToken } from "@/lib/api";
+import { scansService, type BackendScanResult } from "@/services/scans";
 import { useAuthStore } from "@/store/useAuthStore";
+import type { LivestockSpecies } from "@/store/useLivestockStore";
 
 export type RiskLevel = "Rendah" | "Sedang" | "Tinggi";
 
@@ -14,6 +17,7 @@ export interface DiseaseDiagnosis {
   firstAidActions: string[];
   treatmentWarnings: string[];
   recommendedSpecialist: string;
+  recommendedSpecialization?: string;
 }
 
 export type ScanSource = "camera" | "upload" | "symptoms-only";
@@ -119,8 +123,70 @@ export interface ScanMeta {
   userId?: string;
   isUnregistered?: boolean;
   species?: string;
+  speciesCode?: LivestockSpecies;
   symptomsDescription?: string;
   animalData?: ScanAnimalData;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function mapBackendScan(row: BackendScanResult): ScanResult {
+  const diag = (row.diagnosis ?? {}) as Record<string, unknown>;
+  const riskRaw = String(diag.risk_level ?? "Sedang");
+  const riskLevel: RiskLevel =
+    riskRaw === "Tinggi" || riskRaw === "Rendah" ? riskRaw : "Sedang";
+  const careList = [
+    ...(Array.isArray(diag.care_hewan) ? diag.care_hewan : []),
+    ...(Array.isArray(diag.care_pakan) ? diag.care_pakan : []),
+    ...(Array.isArray(diag.care_kandang) ? diag.care_kandang : []),
+    ...(Array.isArray(diag.care_lingkungan) ? diag.care_lingkungan : []),
+  ]
+    .map(String)
+    .filter(Boolean);
+  const warnings = Array.isArray(diag.treatment_warnings)
+    ? diag.treatment_warnings.map(String)
+    : [];
+  const recSpec = String(diag.recommended_specialization ?? "umum");
+  const hm = (row.health_metrics ?? {}) as Record<string, unknown>;
+
+  return {
+    id: row.id,
+    createdAt: row.scanned_at,
+    imageUrl: row.image_url || null,
+    source: "upload",
+    species: row.species,
+    symptomsDescription: row.symptoms_text,
+    animalData: {
+      age: hm.age ? String(hm.age) : undefined,
+      weight: hm.weight ? String(hm.weight) : undefined,
+      duration: hm.duration ? String(hm.duration) : undefined,
+      notes: hm.notes ? String(hm.notes) : undefined,
+    },
+    animalId: row.animal?.id,
+    animalName: row.animal?.name_or_code,
+    diagnosis: {
+      diseaseName: String(diag.disease_name ?? "Hasil Analisis AI"),
+      scientificName: String(diag.disease_code ?? row.cv?.label ?? "-"),
+      confidence: Number(diag.confidence ?? row.cv?.confidence ?? 75),
+      riskLevel,
+      summary: String(
+        diag.summary ??
+          "Analisis selesai. Silakan konsultasikan dengan dokter hewan."
+      ),
+      detectedSymptoms: row.symptoms_text ? [row.symptoms_text] : [],
+      firstAidActions:
+        careList.length > 0
+          ? careList
+          : ["Pantau kondisi hewan secara berkala dan jaga kebersihan kandang."],
+      treatmentWarnings: warnings,
+      recommendedSpecialist:
+        recSpec && recSpec !== "umum"
+          ? `Dokter Hewan Spesialis ${recSpec}`
+          : "Dokter Hewan Umum",
+      recommendedSpecialization: recSpec,
+    },
+  };
 }
 
 interface ScanState {
@@ -133,6 +199,7 @@ interface ScanState {
 
   // Actions
   setCapturedImage: (image: string | null, source?: ScanSource) => void;
+  fetchHistory: () => Promise<void>;
   analyzeImage: (
     image: string | null,
     source: ScanSource,
@@ -155,15 +222,81 @@ export const useScanStore = create<ScanState>()(
       setCapturedImage: (image, source = "camera") =>
         set({ capturedImage: image, captureSource: source }),
 
+      fetchHistory: async () => {
+        if (!getAccessToken()) return;
+        try {
+          const rows = await scansService.list();
+          if (rows.length === 0) return;
+          const mapped = rows.map(mapBackendScan);
+          const activeUserId = useAuthStore.getState().user?.id;
+          const withUser = mapped.map((item) => ({
+            ...item,
+            userId: activeUserId,
+          }));
+          set((state) => {
+            const backendIds = new Set(withUser.map((r) => r.id));
+            const localOnly = state.history.filter(
+              (h) => !backendIds.has(h.id) && !UUID_RE.test(h.id)
+            );
+            return { history: [...withUser, ...localOnly] };
+          });
+        } catch {
+          // Abaikan jika offline / endpoint belum siap
+        }
+      },
+
       analyzeImage: async (image, source, meta) => {
         set({
           capturedImage: image,
           captureSource: source,
           isAnalyzing: true,
-          analysisProgress: 10,
+          analysisProgress: 15,
         });
 
-        // Simulasi tahapan scanning AI progresif
+        // Coba kirim ke backend /api/scans/ jika sudah login, ada foto, dan speciesCode tersedia
+        if (getAccessToken() && image && meta?.speciesCode) {
+          try {
+            set({ analysisProgress: 40 });
+            const blob = await fetch(image).then((r) => r.blob());
+            const file = new File([blob], "scan.jpg", {
+              type: blob.type || "image/jpeg",
+            });
+            set({ analysisProgress: 70 });
+            const created = await scansService.create({
+              image: file,
+              species: meta.speciesCode,
+              animal:
+                meta.animalId && UUID_RE.test(meta.animalId)
+                  ? meta.animalId
+                  : null,
+              animal_name: meta.animalName || undefined,
+              symptoms_text:
+                meta.symptomsDescription?.trim() || "Pemeriksaan kondisi ternak",
+              health_metrics: meta.animalData
+                ? (meta.animalData as Record<string, unknown>)
+                : undefined,
+            });
+            set({ analysisProgress: 100 });
+            const activeUserId = meta?.userId ?? useAuthStore.getState().user?.id;
+            const mapped = {
+              ...mapBackendScan(created),
+              source,
+              isUnregistered: meta?.isUnregistered,
+              userId: activeUserId,
+            };
+            set((state) => ({
+              isAnalyzing: false,
+              analysisProgress: 0,
+              currentResult: mapped,
+              history: [mapped, ...state.history],
+            }));
+            return mapped;
+          } catch {
+            // Fallback ke simulasi lokal jika ML/LLM belum siap
+          }
+        }
+
+        // Simulasi tahapan scanning AI progresif (fallback)
         await new Promise((r) => setTimeout(r, 400));
         set({ analysisProgress: 35 });
         await new Promise((r) => setTimeout(r, 500));
