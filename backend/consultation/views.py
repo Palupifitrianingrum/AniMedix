@@ -17,7 +17,7 @@ from config.exceptions import BadRequest
 from core.models import AppSettings
 from scanning.models import MedicalRecord
 
-from .midtrans import MidtransError, create_qris_charge, verify_signature
+from .midtrans import MidtransError, create_qris_charge, get_transaction_status, verify_signature
 from .models import ChatMessage, Consultation, Payment
 from .serializers import (
     ChatMessageSerializer,
@@ -33,6 +33,50 @@ def _sync_expired(payment: Payment) -> None:
     if payment.status == "pending" and payment.expires_at and timezone.now() > payment.expires_at:
         payment.status = "expired"
         payment.save(update_fields=["status"])
+
+
+def _apply_midtrans_status(payment: Payment, tx: str | None) -> None:
+    now = timezone.now()
+    if tx in ("settlement", "capture") and payment.status == "pending":
+        if payment.expires_at and now > payment.expires_at:
+            payment.status = "expired"
+        else:
+            payment.status = "paid"
+            payment.paid_at = now
+            notify(
+                payment.consultation.user,
+                "Pembayaran Lunas",
+                f"Pembayaran konsultasi {payment.order_id} berhasil diterima.",
+                "payment_paid",
+            )
+            notify(
+                payment.consultation.vet,
+                "Pembayaran Konsultasi Lunas",
+                f"Pembayaran {payment.order_id} lunas. Anda dapat memulai sesi konsultasi.",
+                "payment_paid",
+            )
+        payment.save(update_fields=["status", "paid_at"])
+    elif tx in ("expire", "cancel", "deny") and payment.status == "pending":
+        payment.status = "expired"
+        payment.save(update_fields=["status"])
+    elif tx == "refund" and payment.status == "paid":
+        payment.status = "refunded"
+        payment.save(update_fields=["status"])
+
+
+def _sync_payment_with_midtrans(payment: Payment | None) -> None:
+    if not payment:
+        return
+    _sync_expired(payment)
+    if payment.status == "pending" and payment.qris_url:
+        tx = get_transaction_status(payment.order_id)
+        if tx:
+            with transaction.atomic():
+                locked = Payment.objects.select_for_update().filter(pk=payment.pk).first()
+                if locked:
+                    _apply_midtrans_status(locked, tx)
+                    payment.status = locked.status
+                    payment.paid_at = locked.paid_at
 
 
 def _complete_consultation(consultation: Consultation) -> None:
@@ -80,6 +124,12 @@ class ConsultationViewSet(
         consultation = s.save()
         return Response(ConsultationSerializer(consultation).data, status=status.HTTP_201_CREATED)
 
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        payment = instance.payments.order_by("-created_at").first()
+        _sync_payment_with_midtrans(payment)
+        return Response(self.get_serializer(instance).data)
+
     @extend_schema(request=None, responses=PaymentSerializer)
     @action(detail=True, methods=["post"])
     def pay(self, request, pk=None):
@@ -107,7 +157,7 @@ class ConsultationViewSet(
         if consultation.status != "menunggu":
             raise BadRequest("Transisi status tidak valid.")
         payment = consultation.payments.order_by("-created_at").first()
-        _sync_expired(payment)
+        _sync_payment_with_midtrans(payment)
         if not payment or payment.status != "paid":
             raise BadRequest("Pembayaran belum lunas.")
         consultation.status = "berlangsung"
@@ -239,31 +289,5 @@ class MidtransWebhookView(APIView):
         if not payment:
             return Response({"detail": "OK"})
 
-        tx = request.data.get("transaction_status")
-        now = timezone.now()
-        if tx in ("settlement", "capture") and payment.status == "pending":
-            if payment.expires_at and now > payment.expires_at:
-                payment.status = "expired"
-            else:
-                payment.status = "paid"
-                payment.paid_at = now
-                notify(
-                    payment.consultation.user,
-                    "Pembayaran Lunas",
-                    f"Pembayaran konsultasi {payment.order_id} berhasil diterima.",
-                    "payment_paid",
-                )
-                notify(
-                    payment.consultation.vet,
-                    "Pembayaran Konsultasi Lunas",
-                    f"Pembayaran {payment.order_id} lunas. Anda dapat memulai sesi konsultasi.",
-                    "payment_paid",
-                )
-            payment.save(update_fields=["status", "paid_at"])
-        elif tx in ("expire", "cancel", "deny") and payment.status == "pending":
-            payment.status = "expired"
-            payment.save(update_fields=["status"])
-        elif tx == "refund" and payment.status == "paid":
-            payment.status = "refunded"
-            payment.save(update_fields=["status"])
+        _apply_midtrans_status(payment, request.data.get("transaction_status"))
         return Response({"detail": "OK"})

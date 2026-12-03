@@ -50,3 +50,24 @@ def create_qris_charge(payment) -> str:
         if action.get("name") == "generate-qr-code" and action.get("url"):
             return action["url"]
     raise MidtransError(data.get("status_message") or "URL QRIS tidak ditemukan di respons Midtrans.")
+
+
+def get_transaction_status(order_id: str) -> str | None:
+    """Cek status transaksi langsung ke API Midtrans sebagai cadangan jika webhook belum masuk."""
+    key = settings.MIDTRANS_SERVER_KEY
+    if not key or not order_id:
+        return None
+    host = "api.midtrans.com" if settings.MIDTRANS_IS_PRODUCTION else "api.sandbox.midtrans.com"
+    url = f"https://{host}/v2/{order_id}/status"
+    auth = base64.b64encode(f"{key}:".encode()).decode()
+    req = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "Authorization": f"Basic {auth}"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode())
+        return data.get("transaction_status")
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        return None
