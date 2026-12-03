@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/useAuthStore";
 import { getDashboardPathByRole } from "@/lib/auth-redirect";
+import { getAccessToken } from "@/lib/api";
 import { Input, Button, FormField } from "@/components/ui";
 import { ArrowLeft, AlertCircle, PawPrint, ShieldCheck, Stethoscope, Camera } from "lucide-react";
 
@@ -17,7 +18,16 @@ export default function LoginPage() {
 
   React.useEffect(() => {
     if (isLoggedIn && user) {
-      router.push(getDashboardPathByRole(user.role));
+      if (getAccessToken()) {
+        router.push(getDashboardPathByRole(user.role));
+      } else {
+        useAuthStore.setState({
+          user: null,
+          token: null,
+          refreshToken: null,
+          isLoggedIn: false,
+        });
+      }
     }
   }, [isLoggedIn, user, router]);
 

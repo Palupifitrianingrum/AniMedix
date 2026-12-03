@@ -45,13 +45,21 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   React.useEffect(() => {
     if (!hydrated) return;
     if (!authenticated || !user) {
+      if (isLoggedIn || user) {
+        useAuthStore.setState({
+          user: null,
+          token: null,
+          refreshToken: null,
+          isLoggedIn: false,
+        });
+      }
       router.replace("/login");
       return;
     }
     if (!authorized) {
       router.replace(getDashboardPathByRole(user.role));
     }
-  }, [hydrated, authenticated, authorized, user, router]);
+  }, [hydrated, authenticated, authorized, isLoggedIn, user, router]);
 
   if (!hydrated || !authorized) {
     return null;
