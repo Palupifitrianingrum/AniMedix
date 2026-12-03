@@ -29,12 +29,15 @@ export interface FarmerSidebarProps {
 export default function FarmerSidebar({
   userName: propUserName,
   userRole: propUserRole,
+  avatarUrl: propAvatarUrl,
   className,
 }: FarmerSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
   const { user, logout } = useAuthStore();
+
+  const avatarUrl = propAvatarUrl || user?.avatar || undefined;
 
   const userName = propUserName || user?.full_name || "Prabowo Subianto";
   const userRole =
@@ -90,8 +93,17 @@ export default function FarmerSidebar({
       >
         {/* Profile Card Header */}
         <div className="flex items-center gap-3 p-3 rounded-xl bg-[#f0fdfa] border border-[#21abb8]/20">
-          <div className="w-10 h-10 rounded-xl bg-[#133539] text-[#f8fafc] flex items-center justify-center shrink-0">
-            <User className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-[#133539] text-[#f8fafc] flex items-center justify-center shrink-0 overflow-hidden">
+            {avatarUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={avatarUrl}
+                alt={userName}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <User className="w-5 h-5" />
+            )}
           </div>
           <div className="flex flex-col overflow-hidden">
             <h3 className="font-display font-medium text-base text-[#133539] truncate leading-tight">

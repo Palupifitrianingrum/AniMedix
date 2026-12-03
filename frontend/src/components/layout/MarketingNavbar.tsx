@@ -105,8 +105,17 @@ export default function MarketingNavbar() {
                 onClick={() => setMenuOpen((v) => !v)}
                 className="flex items-center gap-2.5 rounded-full bg-white py-1 pl-1.5 pr-4 font-body font-semibold text-sm text-teal-dark hover:bg-teal-tint transition-colors cursor-pointer"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-dark text-white">
-                  <User className="h-4 w-4" aria-hidden="true" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-dark text-white overflow-hidden">
+                  {user?.avatar ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={user.avatar}
+                      alt={firstName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <User className="h-4 w-4" aria-hidden="true" />
+                  )}
                 </span>
                 <span className="hidden sm:inline">{firstName}</span>
               </button>
