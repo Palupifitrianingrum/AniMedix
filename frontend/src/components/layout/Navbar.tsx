@@ -114,75 +114,90 @@ export default function Navbar({
 
   /* ── TITAN MODE (Homepage full-bleed transparent top bar + '=' overlay drawer) ── */
   if (variant === "titan") {
+    const menuTrigger = (
+      <button
+        type="button"
+        onClick={() => setTitanDrawerOpen(true)}
+        aria-label="Buka menu navigasi"
+        className="w-10 h-10 flex flex-col items-end justify-center gap-1.5 cursor-pointer group p-1.5 rounded-lg hover:bg-white/10 transition-colors"
+      >
+        <span className="w-6 h-[1.5px] bg-[#f8fafc] transition-transform group-hover:w-7" />
+        <span className="w-6 h-[1.5px] bg-[#f8fafc]" />
+      </button>
+    );
+
     return (
       <>
+        {/* 1. Hero top bar: anchored at top of hero (scrolls with the hero photo) */}
         <header
           className={cn(
-            "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-            scrolled
-              ? "bg-[#133539]/95 backdrop-blur-md border-b border-white/10 py-3.5"
-              : "bg-transparent border-b border-transparent py-6 sm:py-8",
+            "absolute top-0 left-0 right-0 z-30 bg-transparent py-6 sm:py-8",
             className,
           )}
         >
           <nav className="w-full px-6 sm:px-10 lg:px-14 flex items-start justify-between">
-            {/* Top-left Brand Wordmark */}
             <Link
               href="/"
               className="group inline-flex items-center gap-3 sm:gap-5 text-[#f8fafc] select-none"
               aria-label="AniMedix Beranda"
             >
-              <span
-                className={cn(
-                  "font-[family-name:var(--font-editorial)] uppercase tracking-[-0.02em] leading-[0.82] transition-all duration-300",
-                  scrolled
-                    ? "text-3xl sm:text-4xl"
-                    : "text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px]",
-                )}
-              >
+              <span className="font-[family-name:var(--font-editorial)] uppercase tracking-[-0.02em] leading-[0.82] text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px]">
+                AniMedix
+              </span>
+            </Link>
+            <div className="flex items-center gap-4 pt-1">{menuTrigger}</div>
+          </nav>
+        </header>
+
+        {/* 2. Compact fixed bar: appears only after scrolling past the hero photo */}
+        <header
+          aria-hidden={!scrolled}
+          className={cn(
+            "fixed top-0 left-0 right-0 z-50 bg-[#133539]/95 backdrop-blur-md border-b border-white/10 py-3.5 transition-all duration-300",
+            scrolled
+              ? "opacity-100 translate-y-0"
+              : "opacity-0 -translate-y-full pointer-events-none",
+            className,
+          )}
+        >
+          <nav className="w-full px-6 sm:px-10 lg:px-14 flex items-start justify-between">
+            <Link
+              href="/"
+              className="group inline-flex items-center gap-3 sm:gap-5 text-[#f8fafc] select-none"
+              aria-label="AniMedix Beranda"
+            >
+              <span className="font-[family-name:var(--font-editorial)] uppercase tracking-[-0.02em] leading-[0.82] text-3xl sm:text-4xl">
                 AniMedix
               </span>
             </Link>
 
-            {/* Top-right Minimalist 2-line Menu Trigger (=) */}
             <div className="flex items-center gap-4 pt-1">
-              {scrolled && (
-                <div className="hidden sm:flex items-center gap-2">
-                  {isLoggedIn ? (
+              <div className="hidden sm:flex items-center gap-2">
+                {isLoggedIn ? (
+                  <Link
+                    href="/dashboard"
+                    className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
+                  >
+                    Dashboard ({userName})
+                  </Link>
+                ) : (
+                  <>
                     <Link
-                      href="/dashboard"
+                      href="/login"
+                      className="rounded-full px-3.5 py-1.5 text-xs font-medium text-[#cbd5e1] hover:text-white transition-colors"
+                    >
+                      Masuk
+                    </Link>
+                    <Link
+                      href="/register"
                       className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
                     >
-                      Dashboard ({userName})
+                      Mulai Sekarang
                     </Link>
-                  ) : (
-                    <>
-                      <Link
-                        href="/login"
-                        className="rounded-full px-3.5 py-1.5 text-xs font-medium text-[#cbd5e1] hover:text-white transition-colors"
-                      >
-                        Masuk
-                      </Link>
-                      <Link
-                        href="/register"
-                        className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
-                      >
-                        Mulai Sekarang
-                      </Link>
-                    </>
-                  )}
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setTitanDrawerOpen(true)}
-                aria-label="Buka menu navigasi"
-                className="w-10 h-10 flex flex-col items-end justify-center gap-1.5 cursor-pointer group p-1.5 rounded-lg hover:bg-white/10 transition-colors"
-              >
-                <span className="w-6 h-[1.5px] bg-[#f8fafc] transition-transform group-hover:w-7" />
-                <span className="w-6 h-[1.5px] bg-[#f8fafc]" />
-              </button>
+                  </>
+                )}
+              </div>
+              {menuTrigger}
             </div>
           </nav>
         </header>
@@ -200,9 +215,8 @@ export default function Navbar({
               <Link
                 href="/"
                 onClick={() => setTitanDrawerOpen(false)}
-                className="inline-flex items-center gap-3 sm:gap-5 font-[family-name:var(--font-editorial)] uppercase text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px] tracking-[-0.02em] leading-[0.82] select-none"
+                className="font-[family-name:var(--font-editorial)] uppercase text-5xl sm:text-7xl lg:text-[96px] xl:text-[112px] tracking-[-0.02em] leading-[0.82] select-none"
               >
-                <LogoMark className="h-12 w-12 sm:h-16 sm:w-16 lg:h-20 lg:w-20 xl:h-24 xl:w-24 rounded-2xl" />
                 AniMedix
               </Link>
               <div className="flex items-center gap-2.5 pt-1">
