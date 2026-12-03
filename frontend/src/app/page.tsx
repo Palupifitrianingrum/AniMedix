@@ -20,9 +20,35 @@ import {
 
 type ServiceKey = "scan" | "dokter" | "rekam" | "klinik" | "komunitas";
 
+const HERO_IMAGES = [
+  "/images/hero-animedix.jpg",
+  "/images/2h-media-wexjs4FRyw8-unsplash.jpg",
+  "/images/anthony-camp-Azobfog6Wu0-unsplash.jpg",
+  "/images/ben-moreland-8wWpDF4Av-Y-unsplash.jpg",
+  "/images/brianna-sanders-g82y7lmqS2U-unsplash.jpg",
+  "/images/casey-lovegrove-qnMt-wmXwy8-unsplash.jpg",
+  "/images/egor-myznik-a7VG3Jrl2Lg-unsplash.jpg",
+  "/images/fynn-ast-jDwFxWp435c-unsplash.jpg",
+  "/images/hari-nandakumar-lXUTFlJ4LxE-unsplash.jpg",
+  "/images/jorge-salvador-u7iF8aj9Wvc-unsplash.jpg",
+  "/images/lucas-van-oort-HKcg3inB_4k-unsplash.jpg",
+  "/images/milo-weiler-mMRi4rf92D4-unsplash.jpg",
+  "/images/rafael-peier-9LSHJcVxG8s-unsplash.jpg",
+  "/images/sebastian-pena-lambarri-YV593oyMKmo-unsplash.jpg",
+  "/images/vid-erzen-qYHj8eSZUeQ-unsplash.jpg",
+];
+
 export default function LandingPage() {
+  const [heroIndex, setHeroIndex] = React.useState(0);
   const [activeService, setActiveService] = React.useState<ServiceKey>("scan");
   const [openFaqIndex, setOpenFaqIndex] = React.useState<number | null>(0);
+
+  React.useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % HERO_IMAGES.length);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, []);
 
   const services: {
     key: ServiceKey;
@@ -129,28 +155,24 @@ export default function LandingPage() {
     <div className="min-h-screen flex flex-col bg-[#f8fafc] text-[#133539]">
       <Navbar variant="titan" />
 
-      {/* 1. Full-Bleed TITAN-Style Editorial Hero */}
+      {/* 1. Full-Bleed TITAN-Style Editorial Hero Carousel */}
       <section className="relative min-h-screen w-full flex flex-col justify-end overflow-hidden bg-[#133539] text-[#f8fafc]">
-        {/* Background Editorial Photograph */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/hero-animedix.jpg"
-          alt="Dokter hewan AniMedix memeriksa kesehatan ternak di kandang"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-        {/* Calibrated Teal-Dark Scrims for Legibility */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#133539]/90 via-[#133539]/45 to-[#133539]/20"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#133539]/85 via-transparent to-[#133539]/55"
-        />
-
+        {/* Background Editorial Photographs Carousel (auto-advance every 2s) */}
+        {HERO_IMAGES.map((src, idx) => (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            key={src}
+            src={src}
+            alt="Dokumentasi kesehatan ternak dan dokter hewan AniMedix"
+            aria-hidden={idx !== heroIndex}
+            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
+              idx === heroIndex ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ))}
         {/* Bottom-Left Corner Anchored Editorial Copy & Pills */}
         <div className="relative z-10 w-full px-6 sm:px-10 lg:px-14 pb-10 sm:pb-14 pt-40">
-          <div className="max-w-md space-y-4">
+          <div className="max-w-md space-y-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]">
             <h1 className="font-display text-xl sm:text-2xl font-normal tracking-[-0.02em] leading-snug text-[#f8fafc]">
               Platform kesehatan ternak
               <br />
