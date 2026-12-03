@@ -19,10 +19,12 @@ import type { Doctor } from "@/data/doctors";
 import { rupiah } from "@/lib/format";
 import { vetsService } from "@/services/vets";
 import { useScanStore } from "@/store/useScanStore";
+import { useLivestockStore } from "@/store/useLivestockStore";
 
 export default function HasilScanPage() {
   const router = useRouter();
   const { currentResult, history, resetCurrentScan } = useScanStore();
+  const livestock = useLivestockStore((s) => s.livestock);
 
   // Gunakan currentResult atau hasil terakhir dari history jika ada
   const result = currentResult || history[0];
@@ -136,7 +138,9 @@ export default function HasilScanPage() {
               href={`/ternak/${animalId}`}
               className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#133539] text-[#f8fafc] px-3 py-1 text-xs font-medium hover:bg-[#1f646b] transition-colors"
             >
-              <span className="font-mono text-[#21abb8]">{animalId}</span>
+              <span className="font-mono text-[#21abb8]">
+                {livestock.find((a) => a.id === animalId)?.tagId || animalId}
+              </span>
               {animalName && <span>• {animalName}</span>}
               <span className="text-white/60">• Tersimpan di Rekam Medis</span>
             </Link>

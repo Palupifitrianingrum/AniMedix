@@ -25,6 +25,7 @@ import {
   type LivestockRecord,
 } from "@/store/useLivestockStore";
 import { useScanStore, type ScanResult } from "@/store/useScanStore";
+import { useAuthStore } from "@/store/useAuthStore";
 
 export interface ConsultationSetupSubmit {
   animalId: string | null;
@@ -88,6 +89,8 @@ export function ConsultationSetupModal({
   const isLivestockLoading = useLivestockStore((s) => s.isLoading);
   const fetchLivestock = useLivestockStore((s) => s.fetchLivestock);
   const scanHistory = useScanStore((s) => s.history);
+  const fetchScanHistory = useScanStore((s) => s.fetchHistory);
+  const currentUserId = useAuthStore((s) => s.user?.id);
 
   const [animalMode, setAnimalMode] = React.useState<
     "registered" | "unregistered"
@@ -101,8 +104,9 @@ export function ConsultationSetupModal({
     if (!isOpen) return;
     if (getAccessToken()) {
       fetchLivestock().catch(() => {});
+      fetchScanHistory().catch(() => {});
     }
-  }, [isOpen, fetchLivestock]);
+  }, [isOpen, fetchLivestock, fetchScanHistory]);
 
   React.useEffect(() => {
     if (!isOpen) return;
@@ -112,22 +116,30 @@ export function ConsultationSetupModal({
     setExtraNotes("");
   }, [isOpen, doctor?.id, livestock]);
 
+  const userScans = React.useMemo(
+    () =>
+      currentUserId
+        ? scanHistory.filter((scan) => scan.userId === currentUserId)
+        : scanHistory,
+    [scanHistory, currentUserId]
+  );
+
   const latestScanByAnimal = React.useMemo(() => {
     const map = new Map<string, ScanResult>();
-    for (const scan of scanHistory) {
+    for (const scan of userScans) {
       if (scan.animalId && !map.has(scan.animalId)) {
         map.set(scan.animalId, scan);
       }
     }
     return map;
-  }, [scanHistory]);
+  }, [userScans]);
 
   const unregisteredScans = React.useMemo(
     () =>
-      scanHistory.filter(
+      userScans.filter(
         (scan) => scan.isUnregistered === true || !scan.animalId
       ),
-    [scanHistory]
+    [userScans]
   );
 
   const selectedAnimal = React.useMemo(
@@ -415,17 +427,16 @@ export function ConsultationSetupModal({
                 </div>
               ) : (
                 <>
-                  <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+                  <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
                     {livestock.map((item) => {
                       const active = item.id === selectedAnimalId;
-                      const scan = latestScanByAnimal.get(item.id);
                       return (
                         <button
                           key={item.id}
                           type="button"
                           onClick={() => setSelectedAnimalId(item.id)}
                           className={cn(
-                            "flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
+                            "flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
                             active
                               ? "border-teal-base bg-teal-base/5"
                               : "border-border-hairline bg-white hover:border-slate-300"
@@ -433,23 +444,18 @@ export function ConsultationSetupModal({
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="truncate text-sm font-bold text-teal-dark">
+                              <span className="truncate text-base font-bold text-teal-dark">
                                 {item.name}
                               </span>
-                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                              <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
                                 {item.tagId}
                               </span>
                             </div>
-                            <p className="truncate text-xs text-slate-500">
+                            <p className="truncate text-sm text-slate-500">
                               {speciesLabel(item.category)} · {item.breed}
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
-                            {scan && (
-                              <Badge variant="teal" className="text-[11px]">
-                                Ada Scan
-                              </Badge>
-                            )}
                             <span
                               className={cn(
                                 "flex h-5 w-5 items-center justify-center rounded-full border",
@@ -468,23 +474,26 @@ export function ConsultationSetupModal({
 
                   {/* Preview data yang akan dikirim */}
                   {selectedAnimal && (
-                    <div className="rounded-xl border border-teal-base/25 bg-teal-base/[0.04] p-3.5">
-                      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-teal-dark">
-                        <FileText className="h-3.5 w-3.5 text-teal-base" />
+                    <div className="rounded-xl border border-teal-base/25 bg-teal-base/[0.04] p-4">
+                      <div className="mb-2 flex items-center gap-1.5 text-sm font-bold text-teal-dark">
+                        <FileText className="h-4 w-4 text-teal-base" />
                         Data yang akan dikirim ke dokter
                       </div>
-                      <p className="text-xs leading-relaxed text-slate-700">
+                      <p className="text-sm leading-relaxed text-slate-700">
                         <span className="font-semibold">
                           {selectedAnimal.name}
                         </span>{" "}
                         ({selectedAnimal.tagId}) ·{" "}
                         {speciesLabel(selectedAnimal.category)} ·{" "}
-                        {selectedAnimal.age} / {selectedAnimal.weight}
+                        {selectedAnimal.age}
+                        {selectedAnimal.weight && selectedAnimal.weight !== "-"
+                          ? ` / ${selectedAnimal.weight}`
+                          : ""}
                       </p>
                       {latestAnimalScan ? (
-                        <div className="mt-2.5 rounded-lg border border-border-hairline bg-white p-2.5">
+                        <div className="mt-3 rounded-lg border border-border-hairline bg-white p-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-teal-dark">
+                            <span className="text-sm font-bold text-teal-dark">
                               Scan Terbaru:{" "}
                               {latestAnimalScan.diagnosis.diseaseName}
                             </span>
@@ -497,12 +506,12 @@ export function ConsultationSetupModal({
                               {latestAnimalScan.diagnosis.confidence}%
                             </Badge>
                           </div>
-                          <p className="mt-1 text-[11px] text-slate-500">
+                          <p className="mt-1 text-xs text-slate-500">
                             {formatScanDate(latestAnimalScan.createdAt)}
                           </p>
                         </div>
                       ) : (
-                        <p className="mt-2 text-xs text-slate-500">
+                        <p className="mt-2 text-sm text-slate-500">
                           Belum ada hasil scan AI untuk hewan ini — profil
                           hewan tetap dikirim ke dokter.
                         </p>
