@@ -6,6 +6,7 @@ from drf_spectacular.utils import extend_schema
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Avg, Count, Q, Sum
+from django.db.models.functions import TruncDate
 from django.http import FileResponse
 from rest_framework import filters, generics, mixins, serializers, status, viewsets
 from rest_framework.exceptions import NotFound
@@ -334,6 +335,18 @@ class VetEarningsView(APIView):
         net = paid.aggregate(t=Sum("vet_commission"))["t"] or Decimal("0")
         pending = paid.filter(is_disbursed=False).aggregate(t=Sum("vet_commission"))["t"] or Decimal("0")
         disbursed = paid.filter(is_disbursed=True).aggregate(t=Sum("vet_commission"))["t"] or Decimal("0")
+        daily = [
+            {
+                "date": str(r["d"]),
+                "gross": float(r["gross"]),
+                "net_commission": float(r["net"]),
+                "count": r["c"],
+            }
+            for r in paid.annotate(d=TruncDate("paid_at"))
+            .values("d")
+            .annotate(gross=Sum("amount"), net=Sum("vet_commission"), c=Count("id"))
+            .order_by("-d")[:30]
+        ]
         history = [
             {
                 "id": str(p.id),
@@ -355,6 +368,7 @@ class VetEarningsView(APIView):
                 "net_commission": float(net),
                 "pending_disbursement": float(pending),
                 "disbursed_total": float(disbursed),
+                "daily": daily,
                 "history": history,
             }
         )

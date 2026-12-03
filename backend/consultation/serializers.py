@@ -33,10 +33,17 @@ class PaymentSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class AnimalBriefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Animal
+        fields = ["id", "tag_id", "species", "name_or_code", "breed", "age_group", "history"]
+
+
 class ConsultationSerializer(serializers.ModelSerializer):
     payment = serializers.SerializerMethodField()
     user_name = serializers.CharField(source="user.full_name", read_only=True)
     vet_name = serializers.CharField(source="vet.full_name", read_only=True)
+    animal_detail = AnimalBriefSerializer(source="animal", read_only=True)
 
     class Meta:
         model = Consultation
@@ -47,6 +54,7 @@ class ConsultationSerializer(serializers.ModelSerializer):
             "vet",
             "vet_name",
             "animal",
+            "animal_detail",
             "scan",
             "notes",
             "rejection_reason",

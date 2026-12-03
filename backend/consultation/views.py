@@ -59,7 +59,7 @@ class ConsultationViewSet(
         if getattr(self, "swagger_fake_view", False):
             return Consultation.objects.none()
         u = self.request.user
-        qs = Consultation.objects.select_related("user", "vet").prefetch_related("payments")
+        qs = Consultation.objects.select_related("user", "vet", "animal").prefetch_related("payments")
         if u.role == "admin":
             return qs
         if u.role == "dokter":

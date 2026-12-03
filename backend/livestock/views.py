@@ -2,6 +2,8 @@ from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.permissions import IsOwner, IsPeternak
@@ -26,10 +28,19 @@ class AnimalViewSet(viewsets.ModelViewSet):
         qs = Animal.objects.all()
         return qs.filter(user=self.request.user) if self.action == "list" else qs
 
+    def get_permissions(self):
+        if self.action in ("history", "medical_records"):
+            return [IsAuthenticated()]
+        return super().get_permissions()
+
     @extend_schema(responses={200: None})
     @action(detail=True, methods=["get"])
     def history(self, request, pk=None):
         animal = self.get_object()
+        is_owner = animal.user_id == request.user.id
+        is_assigned_vet = Consultation.objects.filter(animal=animal, vet=request.user).exists()
+        if not (is_owner or is_assigned_vet):
+            raise PermissionDenied()
         records = [
             {
                 "id": str(r.id),
@@ -51,3 +62,8 @@ class AnimalViewSet(viewsets.ModelViewSet):
             for c in Consultation.objects.filter(animal=animal).select_related("vet")
         ]
         return Response({"medical_records": records, "scans": scans, "consultations": consultations})
+
+    @extend_schema(responses={200: None})
+    @action(detail=True, methods=["get"], url_path="medical-records")
+    def medical_records(self, request, pk=None):
+        return self.history(request, pk=pk)
