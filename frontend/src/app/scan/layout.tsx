@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Sparkles, PawPrint } from "lucide-react";
 import { ToastHost, ConfirmHost } from "@/components/ui";
+import { RoleGuard } from "@/components/auth/RoleGuard";
 
 export const metadata: Metadata = {
   title: "AI Camera Scan - AniMedix",
@@ -36,7 +37,9 @@ export default function ScanLayout({ children }: { children: React.ReactNode }) 
 
       {/* Main Focused Content Container */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col">
-        {children}
+        <RoleGuard allowedRoles={["peternak", "dokter", "admin"]}>
+          {children}
+        </RoleGuard>
       </main>
 
       {/* Global Hosts for Modals and Toasts */}
