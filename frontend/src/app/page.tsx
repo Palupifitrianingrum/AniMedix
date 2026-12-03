@@ -193,12 +193,6 @@ export default function LandingPage() {
               >
                 Mulai Scan AI
               </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center rounded-full bg-white/15 backdrop-blur-md text-[#f8fafc] border border-white/20 hover:bg-white/25 px-6 py-2.5 text-sm font-medium transition-colors"
-              >
-                Masuk
-              </Link>
             </div>
           </div>
         </div>

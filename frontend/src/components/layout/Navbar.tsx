@@ -181,20 +181,12 @@ export default function Navbar({
                     Dashboard ({userName})
                   </Link>
                 ) : (
-                  <>
-                    <Link
-                      href="/login"
-                      className="rounded-full px-3.5 py-1.5 text-xs font-medium text-[#cbd5e1] hover:text-white transition-colors"
-                    >
-                      Masuk
-                    </Link>
-                    <Link
-                      href="/register"
-                      className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
-                    >
-                      Mulai Sekarang
-                    </Link>
-                  </>
+                  <Link
+                    href="/register"
+                    className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
+                  >
+                    Mulai Sekarang
+                  </Link>
                 )}
               </div>
               {menuTrigger}
@@ -241,22 +233,13 @@ export default function Navbar({
                     </button>
                   </>
                 ) : (
-                  <>
-                    <Link
-                      href="/login"
-                      onClick={() => setTitanDrawerOpen(false)}
-                      className="rounded-full bg-white/15 border border-white/15 text-[#f8fafc] hover:bg-white/25 px-4 py-1.5 text-xs font-medium transition-colors"
-                    >
-                      Masuk
-                    </Link>
-                    <Link
-                      href="/register"
-                      onClick={() => setTitanDrawerOpen(false)}
-                      className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
-                    >
-                      Mulai Sekarang
-                    </Link>
-                  </>
+                  <Link
+                    href="/register"
+                    onClick={() => setTitanDrawerOpen(false)}
+                    className="rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-4 py-1.5 text-xs font-medium transition-colors"
+                  >
+                    Mulai Sekarang
+                  </Link>
                 )}
 
                 <button
