@@ -32,8 +32,17 @@ function SessionTimer({ endsAt, onExpire }: { endsAt: number; onExpire: () => vo
 }
 
 function ChatRoom({ orderId }: { orderId: string }) {
-  const { doctor, consultationId, consultationContext, chatStartedAt, chatEnded, startChat, endChat } =
-    useConsultationStore();
+  const {
+    doctor,
+    consultationId,
+    consultationContext,
+    sessionMinutes,
+    chatStartedAt,
+    chatEnded,
+    fetchConfig,
+    startChat,
+    endChat,
+  } = useConsultationStore();
   const user = useAuthStore((s) => s.user);
   const userName = user?.full_name || "Peternak";
   const doctorName = doctor?.name ?? "Dokter hewan";
@@ -67,8 +76,9 @@ function ChatRoom({ orderId }: { orderId: string }) {
   const listRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
+    void fetchConfig();
     startChat();
-  }, [startChat]);
+  }, [fetchConfig, startChat]);
 
   // Poll backend messages if consultationId exists
   React.useEffect(() => {
@@ -160,7 +170,13 @@ function ChatRoom({ orderId }: { orderId: string }) {
           {chatEnded ? (
             <Badge variant="neutral">Selesai</Badge>
           ) : (
-            chatStartedAt && <SessionTimer key={chatStartedAt} endsAt={sessionEndsAt(chatStartedAt)} onExpire={endChat} />
+            chatStartedAt && (
+              <SessionTimer
+                key={chatStartedAt}
+                endsAt={sessionEndsAt(chatStartedAt, sessionMinutes)}
+                onExpire={endChat}
+              />
+            )
           )}
         </header>
 
@@ -253,7 +269,7 @@ function ChatRoom({ orderId }: { orderId: string }) {
           {[
             ["ID transaksi", orderId],
             ["Biaya", rupiah(doctor?.fee ?? 0)],
-            ["Durasi sesi", `${SESSION_MINUTES} menit`],
+            ["Durasi sesi", `${sessionMinutes} menit`],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-border-hairline py-2.5 last:border-0">
               <dt className="font-bold text-slate-500">{k}</dt>

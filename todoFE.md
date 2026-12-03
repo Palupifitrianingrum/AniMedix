@@ -39,20 +39,20 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
 ## Yang Masih Diperlukan & Perlu Dikerjakan
 
 ### 1. Hapus Sisa Mock Data di Frontend *(Tanpa Perubahan Backend)*
-- [ ] **Kartu Pengingat Medis (`/dashboard`):** Hapus kartu mock `Suntik Vitamin B Kompleks: Si Loreng (SP-002)` di `frontend/src/app/dashboard/page.tsx` atau sambungkan ke `GET /api/notifications/`.
+- [x] **Kartu Pengingat Medis (`/dashboard`):** Terhubung ke `GET /api/notifications/` (`notifications[0]`, dengan fallback ajakan scan saat kosong).
 - [ ] **Tombol Simulasi Bayar (`/konsultasi/bayar/[orderId]`):** Sembunyikan tombol simulasi (*Saya Sudah Bayar* / *Simulasikan gagal*) ketika `qrisUrl` Midtrans aktif atau di mode produksi.
 - [ ] **Hapus Data Fallback Statis Produksi (Opsional):** Nonaktifkan fallback `DOCTORS`, `CLINICS`, `blog.ts`, dan `STARTER_POSTS` saat database backend sudah di-seed, serta tampilkan *empty state* jika kosong.
-- [ ] **Aksi Pengguna Admin (`/admin/pengguna`):** Hapus tombol *Hapus akun* & *Reset kata sandi* di dialog detail jika tidak ada endpoint backend-nya, atau sambungkan bila endpoint tersedia.
+- [x] **Aksi Pengguna Admin (`/admin/pengguna`):** Tombol mock *Hapus akun* & *Reset kata sandi* di dialog detail sudah dihapus (tersisa aksi nyata *Tangguhkan / Aktifkan*).
 
 ### 2. Penyesuaian Backend (Serializer / Endpoint) + Frontend
-- [ ] **Admin Pengguna (`animals_count`):** Tambah `animals_count` di `UserSerializer` (`backend/accounts/serializers.py`) agar kolom **Ternak** di `/admin/pengguna` tidak selalu `0`.
-- [ ] **Admin Konsultasi (`farmer_name`, `vet_name`, `notes`):** Tambah field tersebut di `AdminTransactionSerializer` (`backend/activity/serializers.py`) agar kolom **Peternak**, **Dokter**, & **Topik** di `/admin/konsultasi` menampilkan data asli.
-- [ ] **Admin Pemantauan Scan (`owner_name`, `disease_name`):** Tambah field tersebut di `AdminScanSerializer` (`backend/activity/serializers.py`) agar kolom **Pemilik** & **Deteksi** di `/admin/scan` tidak tampil `"-"` atau `severity_level`.
-- [ ] **Status Kesehatan Ternak (`latest_status`):** Tambah field `latest_status` di `AnimalSerializer` (`backend/livestock/serializers.py`) dari `MedicalRecord` terbaru agar `statusLabel` ternak tidak selalu statis `"Sehat"`.
-- [ ] **Durasi Sesi & Batas Bayar Dinamis:** Tambah endpoint konfigurasi publik (mis. `GET /api/config/`) untuk membaca `session_minutes` & `payment_minutes` dari `AppSettings` menggantikan konstanta statis `15` & `30` menit di `src/data/doctors.ts`.
+- [x] **Admin Pengguna (`animals_count`):** Terhubung ke `UserSerializer.animals_count` untuk menampilkan jumlah ternak asli di `/admin/pengguna`.
+- [x] **Admin Konsultasi (`farmer_name`, `vet_name`, `notes`):** Terhubung ke `AdminTransactionSerializer` untuk menampilkan nama peternak, dokter, & topik di `/admin/konsultasi`.
+- [x] **Admin Pemantauan Scan (`owner_name`, `disease_name`):** Terhubung ke `AdminScanSerializer` untuk menampilkan pemilik & hasil deteksi penyakit di `/admin/scan`.
+- [x] **Status Kesehatan Ternak (`latest_status`):** Terhubung ke `AnimalSerializer.latest_status` dari `MedicalRecord` terbaru.
+- [x] **Durasi Sesi & Batas Bayar Dinamis (`GET /api/config/`):** `useConsultationStore` membaca `session_minutes` & `payment_minutes` dari backend.
 
 ### 3. Komunitas, Operasional, & Pengujian
-- [ ] **UI Tanya LLM per Topik (`/komunitas`):** *(Opsional)* Tambahkan UI pemanggil `communityService.askAi(postId, question)` + tampilan sisa kuota (`remaining_quota`).
+- [x] **UI Tanya LLM per Topik (`/komunitas`):** Floating widget `AskAiWidget` + tombol `Tanya AI` per topik memanggil `communityService.askAi(postId, question)` & menampilkan sisa kuota (`remaining_quota`).
 - [ ] **Seed Data & Konfigurasi Midtrans:** Isi data awal klinik, artikel, & dokter `verified` di DB; gunakan tunnel (`ngrok`/Cloudflare Tunnel) untuk tes webhook Midtrans Sandbox di `localhost` atau Server Key Production saat deploy.
 - [ ] **Pengujian End-to-End (E2E):**
   - Uji alur lengkap di browser: Peternak daftar dokter di `/profil` → Admin preview/unduh berkas & approve di `/admin/verifikasi` → Login sebagai dokter di `/dashboard/dokter` → Terima & chat konsultasi → Cek pendapatan.
@@ -62,9 +62,4 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
 ## Ringkasan Kebutuhan Backend Tambahan
 | Modul | File / Endpoint | Kebutuhan |
 |---|---|---|
-| **Accounts** | `UserSerializer` (`GET /api/admin/users/`) | Tambah `animals_count` |
-| **Activity** | `AdminTransactionSerializer` (`GET /api/admin/transactions/`) | Tambah `farmer_name`, `vet_name`, `notes` |
-| **Activity** | `AdminScanSerializer` (`GET /api/admin/scans/`) | Tambah `owner_name`, `disease_name` |
-| **Livestock** | `AnimalSerializer` (`GET /api/animals/`) | Tambah `latest_status` dari `MedicalRecord` terbaru |
-| **Core** | `GET /api/config/` *(baru)* | Ekspos `session_minutes` & `payment_minutes` dari `AppSettings` |
 | **Komunitas** *(Opsional)* | `POST /api/community/posts/{id}/ask-ai/` | Sudah ada di backend — tinggal pasang UI di `/komunitas` |

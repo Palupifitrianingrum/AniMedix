@@ -36,9 +36,11 @@ export default function PembayaranPage() {
     consultationId,
     qrisUrl,
     consultationContext,
+    sessionMinutes,
     paymentStatus,
     payDeadline,
     failReason,
+    fetchConfig,
     ensureDeadline,
     setBackendSession,
     markPaid,
@@ -50,8 +52,11 @@ export default function PembayaranPage() {
   const valid = mounted && !!doctor && store.orderId === orderId;
 
   React.useEffect(() => {
-    if (valid) ensureDeadline();
-  }, [valid, ensureDeadline]);
+    if (valid) {
+      void fetchConfig();
+      ensureDeadline();
+    }
+  }, [valid, fetchConfig, ensureDeadline]);
 
   // Polling status pembayaran Midtrans dari backend setiap 4 detik
   React.useEffect(() => {
@@ -122,7 +127,7 @@ export default function PembayaranPage() {
           <dl className="w-full border-t border-border-hairline text-left text-sm">
             {[
               ["Biaya konsultasi", rupiah(doctor.fee)],
-              ["Durasi sesi", `${SESSION_MINUTES} menit`],
+              ["Durasi sesi", `${sessionMinutes} menit`],
               ...(consultationContext?.animalLabel
                 ? [["Hewan", consultationContext.animalLabel]]
                 : []),
@@ -146,7 +151,7 @@ export default function PembayaranPage() {
             <div className="flex max-w-sm flex-col items-center gap-4 text-center">
               <CheckCircle2 className="h-14 w-14 text-emerald-500" aria-hidden="true" />
               <h2 className="font-display text-2xl text-teal-dark">Pembayaran terverifikasi</h2>
-              <p className="text-slate-500">Sesi chat {SESSION_MINUTES} menit dimulai setelah kamu masuk.</p>
+              <p className="text-slate-500">Sesi chat {sessionMinutes} menit dimulai setelah kamu masuk.</p>
               <Button variant="primary" shape="rounded" onClick={goToChat}>
                 Masuk ke chat
               </Button>

@@ -413,29 +413,39 @@ function DashboardPeternakContent() {
               </div>
             </div>
 
-            {/* Upcoming Medical Reminder */}
-            <div className="bg-[#133539] text-[#f8fafc] rounded-2xl p-6 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#21abb8]">
-                  <Calendar className="w-3.5 h-3.5" />
-                  Pengingat Medis
-                </span>
-                <span className="font-mono text-xs text-amber-300">BESOK</span>
-              </div>
-              <h3 className="font-display font-normal text-xl tracking-tight leading-snug">
-                Suntik Vitamin B Kompleks: Si Loreng (SP-002)
-              </h3>
-              <p className="text-xs text-[#cbd5e1] leading-relaxed">
-                Jadwal pemeliharaan berkala dan pemotongan kuku. Hubungi dokter
-                hewan jika memerlukan kunjungan kandang.
-              </p>
-              <Link
-                href="/ternak/SP-002"
-                className="mt-2 inline-flex w-full items-center justify-center rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-5 py-2.5 text-xs font-medium transition-colors"
-              >
-                Lihat Jadwal Lengkap
-              </Link>
-            </div>
+            {/* Upcoming Medical Reminder / Latest Notification */}
+            {(() => {
+              const latestNotif = notifications[0];
+              return (
+                <div className="bg-[#133539] text-[#f8fafc] rounded-2xl p-6 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#21abb8]">
+                      <Calendar className="w-3.5 h-3.5" />
+                      {latestNotif ? "Pemberitahuan Terbaru" : "Pemantauan Kesehatan"}
+                    </span>
+                    <span className="font-mono text-xs text-amber-300">
+                      {latestNotif ? (latestNotif.is_read ? "TERBARU" : "BARU") : "AKTIF"}
+                    </span>
+                  </div>
+                  <h3 className="font-display font-normal text-xl tracking-tight leading-snug">
+                    {latestNotif
+                      ? latestNotif.title
+                      : "Belum ada peringatan medis baru"}
+                  </h3>
+                  <p className="text-xs text-[#cbd5e1] leading-relaxed">
+                    {latestNotif
+                      ? latestNotif.message
+                      : "Lakukan pemeriksaan AI secara berkala atau konsultasikan kondisi ternak Anda dengan dokter hewan mitra."}
+                  </p>
+                  <Link
+                    href={latestNotif ? "/riwayat" : "/scan"}
+                    className="mt-2 inline-flex w-full items-center justify-center rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-5 py-2.5 text-xs font-medium transition-colors"
+                  >
+                    {latestNotif ? "Lihat Riwayat Pemeriksaan" : "Mulai Scan Ternak"}
+                  </Link>
+                </div>
+              );
+            })()}
           </aside>
         </div>
       </main>

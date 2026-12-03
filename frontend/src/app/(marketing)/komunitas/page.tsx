@@ -6,6 +6,7 @@ import { MessagesSquare } from "lucide-react";
 import { Avatar, Badge, Button, PageHeader, Select } from "@/components/ui";
 import { PostActionBar } from "./PostActionBar";
 import { PostOwnerMenu } from "./PostOwnerMenu";
+import { AskAiWidget } from "./AskAiWidget";
 import { COMMUNITY_TAGS } from "@/data/community";
 import { useCommunityStore } from "@/store/useCommunityStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -23,6 +24,8 @@ export default function KomunitasPage() {
   const [text, setText] = React.useState("");
   const [tag, setTag] = React.useState("");
   const [filter, setFilter] = React.useState("");
+  const [aiOpen, setAiOpen] = React.useState(false);
+  const [aiPostId, setAiPostId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (mounted) fetchPosts();
@@ -101,7 +104,14 @@ export default function KomunitasPage() {
                         <Badge variant="teal" size="sm">{p.tag}</Badge>
                       </div>
                     )}
-                    <PostActionBar postId={p.id} commentCount={count} />
+                    <PostActionBar
+                      postId={p.id}
+                      commentCount={count}
+                      onAskAiClick={() => {
+                        setAiPostId(p.id);
+                        setAiOpen(true);
+                      }}
+                    />
                   </div>
                 </article>
               </Link>
@@ -149,6 +159,16 @@ export default function KomunitasPage() {
           </div>
         </aside>
       </div>
+
+      {mounted && (
+        <AskAiWidget
+          posts={visible.length > 0 ? visible : posts}
+          activePostId={aiPostId}
+          isOpen={aiOpen}
+          onOpenChange={setAiOpen}
+          onSelectPost={setAiPostId}
+        />
+      )}
     </>
   );
 }

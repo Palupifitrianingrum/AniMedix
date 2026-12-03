@@ -26,6 +26,7 @@ export interface BackendAdminUser {
   role: "peternak" | "dokter" | "admin";
   is_active?: boolean;
   email_verified?: boolean;
+  animals_count?: number;
   created_at: string;
 }
 
@@ -46,6 +47,9 @@ export interface BackendAdminVet {
 export interface BackendAdminTransaction {
   id: string;
   order_id: string;
+  farmer_name?: string;
+  vet_name?: string;
+  notes?: string;
   amount: number;
   vet_commission: number;
   status: string;
@@ -66,12 +70,15 @@ export interface BackendAdminLog {
 export interface BackendAdminScan {
   id: string;
   species?: string;
+  owner_name?: string;
+  disease_name?: string | null;
   region?: string;
   severity_level?: string;
   confidence?: number;
   review_status: string;
   needs_review: boolean;
   admin_advice: string;
+  scanned_at?: string;
   created_at: string;
 }
 

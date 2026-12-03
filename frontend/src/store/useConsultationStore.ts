@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { Doctor, PAY_MINUTES, SESSION_MINUTES } from "@/data/doctors";
+import { apiFetch, getAccessToken } from "@/lib/api";
 
 /*
  * Alur Tanya Dokter -> Pembayaran -> Chat (lihat guidline.md, useConsultationStore).
@@ -32,12 +33,15 @@ interface ConsultationState {
   qrisUrl: string | null;
   doctor: SelectedDoctor | null;
   consultationContext: ConsultationContextPayload | null;
+  payMinutes: number;
+  sessionMinutes: number;
   paymentStatus: PaymentStatus;
   payDeadline: number | null;
   failReason: string | null;
   chatStartedAt: number | null;
   chatEnded: boolean;
 
+  fetchConfig: () => Promise<void>;
   selectDoctor: (doctor: Doctor, context?: ConsultationContextPayload | null) => string;
   setBackendSession: (consultationId: string, qrisUrl?: string | null) => void;
   ensureDeadline: () => number;
@@ -57,6 +61,8 @@ const empty = {
   qrisUrl: null,
   doctor: null,
   consultationContext: null as ConsultationContextPayload | null,
+  payMinutes: PAY_MINUTES,
+  sessionMinutes: SESSION_MINUTES,
   paymentStatus: "pending" as PaymentStatus,
   payDeadline: null,
   failReason: null,
@@ -69,10 +75,33 @@ export const useConsultationStore = create<ConsultationState>()(
     (set, get) => ({
       ...empty,
 
+      fetchConfig: async () => {
+        if (!getAccessToken()) return;
+        try {
+          const cfg = await apiFetch<{
+            session_minutes?: number;
+            payment_minutes?: number;
+          }>("/api/config/");
+          set({
+            ...(typeof cfg.session_minutes === "number"
+              ? { sessionMinutes: cfg.session_minutes }
+              : {}),
+            ...(typeof cfg.payment_minutes === "number"
+              ? { payMinutes: cfg.payment_minutes }
+              : {}),
+          });
+        } catch {
+          // Fallback ke nilai default
+        }
+      },
+
       selectDoctor: (d, context = null) => {
         const orderId = newOrderId();
+        const { payMinutes, sessionMinutes } = get();
         set({
           ...empty,
+          payMinutes,
+          sessionMinutes,
           orderId,
           doctor: {
             id: d.id,
@@ -92,7 +121,7 @@ export const useConsultationStore = create<ConsultationState>()(
       ensureDeadline: () => {
         const current = get().payDeadline;
         if (current) return current;
-        const deadline = Date.now() + PAY_MINUTES * 60_000;
+        const deadline = Date.now() + get().payMinutes * 60_000;
         set({ payDeadline: deadline });
         return deadline;
       },
@@ -103,11 +132,11 @@ export const useConsultationStore = create<ConsultationState>()(
         set({ paymentStatus: "failed", failReason: reason ?? null }),
 
       retryPayment: () =>
-        set({
+        set((s) => ({
           paymentStatus: "pending",
           failReason: null,
-          payDeadline: Date.now() + PAY_MINUTES * 60_000,
-        }),
+          payDeadline: Date.now() + s.payMinutes * 60_000,
+        })),
 
       startChat: () => {
         const current = get().chatStartedAt;
@@ -128,4 +157,5 @@ export const useConsultationStore = create<ConsultationState>()(
   )
 );
 
-export const sessionEndsAt = (startedAt: number) => startedAt + SESSION_MINUTES * 60_000;
+export const sessionEndsAt = (startedAt: number, minutes = SESSION_MINUTES) =>
+  startedAt + minutes * 60_000;

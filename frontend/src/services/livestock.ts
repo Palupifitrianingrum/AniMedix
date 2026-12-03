@@ -14,6 +14,7 @@ export interface BackendAnimal {
   weight?: string;
   history: string;
   photo: string | null;
+  latest_status?: string | null;
   created_at: string;
 }
 
@@ -45,6 +46,19 @@ export function normalizeSpecies(raw: string): LivestockSpecies {
 export function mapBackendAnimal(a: BackendAnimal): LivestockRecord {
   const category = normalizeSpecies(a.species);
   const isLarge = category === "sapi_kerbau" || category === "babi";
+  const statusMap: Record<
+    string,
+    { label: string; variant: LivestockRecord["statusVariant"] }
+  > = {
+    aktif: { label: "Aktif", variant: "danger" },
+    dalam_perawatan: { label: "Dalam Perawatan", variant: "warning" },
+    sembuh: { label: "Sehat", variant: "success" },
+  };
+  const st =
+    (a.latest_status ? statusMap[a.latest_status] : undefined) ?? {
+      label: "Sehat",
+      variant: "success" as const,
+    };
   return {
     id: a.id,
     tagId: a.tag_id ? `ID: ${a.tag_id}` : `ID: ${a.id.slice(0, 8).toUpperCase()}`,
@@ -55,8 +69,8 @@ export function mapBackendAnimal(a: BackendAnimal): LivestockRecord {
     weightLabel: "Bobot",
     history: a.history || "Belum ada catatan medis.",
     noteType: "Catatan Medis Terakhir",
-    statusLabel: "Sehat",
-    statusVariant: "success",
+    statusLabel: st.label,
+    statusVariant: st.variant,
     category,
     themeColor: isLarge ? "olive" : "teal",
     bgGradient: isLarge
