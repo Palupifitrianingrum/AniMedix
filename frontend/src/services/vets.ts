@@ -35,8 +35,7 @@ export const vetsService = {
     if (params?.city) qs.set("city", params.city);
     const query = qs.toString() ? `?${qs.toString()}` : "";
     const data = await apiFetch<BackendVet[] | { results: BackendVet[] }>(
-      `/api/vets/${query}`,
-      { skipAuth: true }
+      `/api/vets/${query}`
     );
     return unwrapList(data).map(mapBackendVet);
   },
