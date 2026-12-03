@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
-import { Manrope, Public_Sans, JetBrains_Mono, Instrument_Serif } from "next/font/google";
+import { Jua, Jaldi, JetBrains_Mono, Instrument_Serif } from "next/font/google";
 import QueryProvider from "@/components/providers/QueryProvider";
 import "./globals.css";
 
-const manrope = Manrope({
-  weight: ["400", "500", "600", "700"],
+const jua = Jua({
+  weight: "400",
   subsets: ["latin"],
-  variable: "--font-manrope",
+  variable: "--font-jua",
   display: "swap",
 });
 
-const publicSans = Public_Sans({
-  weight: ["400", "500", "600", "700"],
+const jaldi = Jaldi({
+  weight: ["400", "700"],
   subsets: ["latin"],
-  variable: "--font-public-sans",
+  variable: "--font-jaldi",
   display: "swap",
 });
 
@@ -45,7 +45,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${manrope.variable} ${publicSans.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${jua.variable} ${jaldi.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-body bg-surface-bg text-teal-dark">
         <QueryProvider>{children}</QueryProvider>
