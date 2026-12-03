@@ -162,14 +162,14 @@ export default function AdminEducationPage() {
         </Toolbar>
         <Table
           head={
-            <tr>
+            <>
               <th>Judul</th>
               <th>Kategori</th>
               <th>Waktu Baca</th>
               <th>Sorotan</th>
               <th>Tanggal Terbit</th>
               <th>Aksi</th>
-            </tr>
+            </>
           }
         >
           {loading ? (

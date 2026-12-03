@@ -5,7 +5,7 @@
 import { DAY_MS, rp } from "@/lib/format";
 
 export type VetStatus = "menunggu" | "revisi" | "disetujui" | "ditolak";
-export type UserRole = "Peternak" | "Dokter hewan";
+export type UserRole = "Peternak" | "Dokter hewan" | "Admin";
 export type UserStatus = "Aktif" | "Ditangguhkan";
 export type TrxStatus = "Lunas" | "Menunggu" | "Kedaluwarsa" | "Dikembalikan";
 export type Risk = "Rendah" | "Sedang" | "Tinggi";

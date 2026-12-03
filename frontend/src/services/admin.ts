@@ -10,7 +10,10 @@ export interface BackendAdminStats {
   consultations_by_status: Record<string, number>;
   revenue_paid: number;
   commission_pending_disburse: number;
-  daily_trend?: { date: string; scans: number; consultations: number }[];
+  daily_trend?: {
+    scans_7d?: Record<string, number>;
+    consultations_7d?: Record<string, number>;
+  };
 }
 
 export interface BackendAdminUser {
@@ -19,9 +22,10 @@ export interface BackendAdminUser {
   full_name: string;
   email: string;
   phone: string;
+  address?: string;
   role: "peternak" | "dokter" | "admin";
-  is_active: boolean;
-  email_verified: boolean;
+  is_active?: boolean;
+  email_verified?: boolean;
   created_at: string;
 }
 
