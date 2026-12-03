@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bookmark, Heart, MessageCircle, Repeat2 } from "lucide-react";
+import { Bookmark, Heart, MessageCircle, Repeat2, Sparkles } from "lucide-react";
 import { useCommunityStore } from "@/store/useCommunityStore";
 import { useMounted } from "@/hooks/useMounted";
 
@@ -9,12 +9,14 @@ interface PostActionBarProps {
   postId: string;
   commentCount: number;
   onCommentClick?: () => void;
+  onAskAiClick?: () => void;
 }
 
 export function PostActionBar({
   postId,
   commentCount,
   onCommentClick,
+  onAskAiClick,
 }: PostActionBarProps) {
   const mounted = useMounted();
   const {
@@ -94,6 +96,22 @@ export function PostActionBar({
           />
           <span className="tabular-nums">{likeCount}</span>
         </button>
+
+        {onAskAiClick && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onAskAiClick();
+            }}
+            aria-label="Tanya AI tentang topik ini"
+            className="inline-flex items-center gap-1 rounded-full border border-teal-accent/40 bg-teal-tint px-2.5 py-0.5 text-[11px] font-bold text-teal-base transition-colors hover:bg-teal-base hover:text-white cursor-pointer"
+          >
+            <Sparkles className="h-3 w-3" aria-hidden="true" />
+            <span>Tanya AI</span>
+          </button>
+        )}
       </div>
 
       <button
