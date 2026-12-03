@@ -31,23 +31,17 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
   - Integrasi `RegionAlerts` ke `GET /api/admin/alerts/` & `POST /api/admin/alerts/notify/`.
   - Penghapusan role `Koperasi` agar sesuai 3 role backend (`peternak`, `dokter`, `admin`).
 
+- [x] **Scanning AI (`/scan`, `/scan/hasil`, `/riwayat`):** Terhubung ke `scansService` (`POST /api/scans/` & `GET /api/scans/` dengan fallback simulasi lokal) serta rekomendasi dokter otomatis via `GET /api/vets/?specialization=...`
+- [x] **Pembayaran QRIS Live (`/konsultasi/bayar/[orderId]`):** Menampilkan `qris_url` asli dari Midtrans & polling `GET /api/consultations/{id}/` setiap 4 detik untuk status `payment.status === "paid"` (dengan fallback simulasi jika sandbox belum aktif)
+
 ---
 
 ## Yang Masih Diperlukan & Perlu Dikerjakan
 
-### 1. Integrasi AI Scan & Rekomendasi Dokter
-- [ ] **Sambungkan `/scan` ke `scansService` (`POST /api/scans/`):** Ganti simulasi di `useScanStore` agar mengirim gambar/gejala ke `scansService.create(...)` dan menerima diagnosis CV + Gemini dari backend.
-- [ ] **Rekomendasi Dokter di `/scan/hasil`:** Gunakan `recommended_specialization` dari hasil scan untuk memanggil `GET /api/vets/?specialization=...` dan tampilkan dokter rekomendasi langsung di halaman hasil.
-
-### 2. Pembayaran QRIS Live & UI Tanya AI Komunitas
-- [ ] **Pembayaran QRIS Live (`/konsultasi/bayar/[orderId]`):** Tampilkan `qris_url` asli dari Midtrans dan lakukan polling status `payment.status === "paid"` dari `GET /api/consultations/{id}/` menggantikan tombol simulasi bayar manual.
+### 1. Komunitas & Operasional
 - [ ] **UI Tanya LLM per Topik (`/komunitas`):** *(Opsional)* Tambahkan UI pemanggil `communityService.askAi(postId, question)` + tampilan sisa kuota (`remaining_quota`).
-
-### 3. Keamanan Route, Pengujian, & Operasional
-- [x] **Route Guard Portal Peternak, Dokter, & Admin:** `/dashboard`, `/ternak`, `/riwayat`, `/arsip`, `/profil`, `/pengaturan`, `/dashboard/dokter/*`, dan `/admin/*` sudah dilindungi `RoleGuard` (`frontend/src/components/auth/RoleGuard.tsx`) sehingga user yang belum login diarahkan ke `/login` dan tiap role tidak bisa mengakses portal role lain.
 - [ ] **Hapus Data Fallback Statis Produksi (Opsional):** Saat database backend sudah di-seed (klinik, artikel, dokter terverifikasi), nonaktifkan fallback array statis agar UI selalu mencerminkan isi database.
 - [ ] **Pengujian End-to-End (E2E):**
-  - Restart container backend (`docker restart animedix_backend_1`) agar perubahan `backend/accounts/views.py` aktif.
   - Uji alur lengkap di browser: Peternak daftar dokter di `/profil` → Admin preview/unduh berkas & approve di `/admin/verifikasi` → Login sebagai dokter di `/dashboard/dokter` → Terima & chat konsultasi → Cek pendapatan.
 
 ---
@@ -55,7 +49,4 @@ Daftar pekerjaan frontend yang sudah selesai/terhubung dan yang masih diperlukan
 ## Endpoint Backend yang Belum Tersambung Penuh di Frontend UI
 | Modul | Method & Endpoint | Kegunaan di Frontend |
 |---|---|---|
-| **Scanning AI** | `POST /api/scans/` & `GET /api/scans/` | Sambungkan UI `/scan` dan `/riwayat` ke `scansService` |
-| **Konsultasi** | `GET /api/consultations/{id}/` | Polling status `payment.status === "paid"` & tampilkan `qris_url` di `/konsultasi/bayar/[orderId]` |
-| **Dokter Filter** | `GET /api/vets/?specialization=...` | Rekomendasi dokter otomatis di `/scan/hasil` sesuai `recommended_specialization` |
 | **Komunitas** *(Opsional)* | `POST /api/community/posts/{id}/ask-ai/` | Tambahkan UI Tanya LLM per topik di `/komunitas` via `communityService.askAi()` |
