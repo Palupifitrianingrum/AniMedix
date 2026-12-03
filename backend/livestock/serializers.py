@@ -9,7 +9,7 @@ MAX_PHOTO_BYTES = 5 * 1024 * 1024
 class AnimalSerializer(serializers.ModelSerializer):
     class Meta:
         model = Animal
-        fields = ["id", "tag_id", "name_or_code", "species", "breed", "age_group", "history", "photo", "created_at"]
+        fields = ["id", "tag_id", "name_or_code", "species", "breed", "age_group", "weight", "history", "photo", "created_at"]
         read_only_fields = ["id", "created_at"]
         extra_kwargs = {
             "tag_id": {"required": False, "allow_blank": True},

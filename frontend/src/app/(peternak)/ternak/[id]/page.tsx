@@ -69,7 +69,11 @@ export default function AnimalDetailPage() {
         breed: matchedAnimal.breed,
         category: `Kategori: ${speciesLabel}`,
         age: matchedAnimal.age,
-        weight: `${matchedAnimal.weightLabel}: ${matchedAnimal.weight}`,
+        weight:
+          matchedAnimal.weight && matchedAnimal.weight !== "-"
+            ? `${matchedAnimal.weightLabel}: ${matchedAnimal.weight}`
+            : "-",
+        photoUrl: matchedAnimal.photoUrl,
       }
     : {
         name: isSapi ? "Si Loreng" : "Si Bimo",
@@ -80,6 +84,7 @@ export default function AnimalDetailPage() {
           : "Kategori: Kambing / Domba",
         age: isSapi ? "3.0 Tahun" : "2.5 Tahun",
         weight: isSapi ? "Berat Badan: 650 kg" : "Berat Badan: 74 kg",
+        photoUrl: undefined,
       };
 
   const [isPhotoModalOpen, setIsPhotoModalOpen] = React.useState(false);
@@ -89,6 +94,7 @@ export default function AnimalDetailPage() {
   const [editCategory, setEditCategory] = React.useState<LivestockSpecies>("sapi_kerbau");
   const [editBreed, setEditBreed] = React.useState("");
   const [editAge, setEditAge] = React.useState("");
+  const [editWeight, setEditWeight] = React.useState("");
   const [editHistory, setEditHistory] = React.useState("");
   const [medicalRecords, setMedicalRecords] = React.useState<BackendMedicalRecord[]>([]);
   const [selectedPhotoFile, setSelectedPhotoFile] = React.useState<File | null>(null);
@@ -110,6 +116,7 @@ export default function AnimalDetailPage() {
     setEditCategory(matchedAnimal.category);
     setEditBreed(matchedAnimal.breed);
     setEditAge(matchedAnimal.age);
+    setEditWeight(matchedAnimal.weight === "-" ? "" : matchedAnimal.weight);
     setEditHistory(matchedAnimal.history);
     setIsEditModalOpen(true);
   };
@@ -122,6 +129,7 @@ export default function AnimalDetailPage() {
       category: editCategory,
       breed: editBreed.trim(),
       age: editAge.trim(),
+      weight: editWeight.trim(),
       history: editHistory.trim(),
     });
     setIsEditModalOpen(false);
@@ -203,18 +211,35 @@ export default function AnimalDetailPage() {
       {/* Main Detail Container Card Sesuai Wireframe */}
       <div className="bg-surface-card border border-border-hairline rounded-2xl p-6 sm:p-10 shadow-[0_1px_3px_0_rgba(19,53,57,0.04)] flex flex-col gap-8">
         {/* Big Animal Pic Hero Box Sesuai Wireframe */}
-        <div className="relative w-full rounded-2xl bg-gradient-to-br from-[#ebf5ea] via-[#e5f2e0] to-[#d6ebcf] border border-[#d2e8cb] p-8 sm:p-12 flex flex-col items-center justify-center text-center overflow-hidden">
-          {/* Paw Icon Box di Tengah Sesuai Wireframe */}
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-teal-base mb-3">
-            <PawPrint className="w-10 h-10 stroke-[1.8]" aria-hidden="true" />
-          </div>
+        <div
+          className={
+            animal.photoUrl
+              ? "relative w-full rounded-2xl border border-border-hairline bg-slate-100 overflow-hidden"
+              : "relative w-full rounded-2xl bg-gradient-to-br from-[#ebf5ea] via-[#e5f2e0] to-[#d6ebcf] border border-[#d2e8cb] p-8 sm:p-12 flex flex-col items-center justify-center text-center overflow-hidden"
+          }
+        >
+          {animal.photoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={animal.photoUrl}
+              alt={animal.name}
+              className="h-[260px] sm:h-[360px] w-full object-cover"
+            />
+          ) : (
+            <>
+              {/* Paw Icon Box di Tengah Sesuai Wireframe */}
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-teal-base mb-3">
+                <PawPrint className="w-10 h-10 stroke-[1.8]" aria-hidden="true" />
+              </div>
 
-          <h3 className="font-display text-2xl sm:text-3xl text-teal-dark">
-            Animal Pic
-          </h3>
-          <p className="text-xs sm:text-sm font-body text-slate-500 font-semibold mt-0.5">
-            Foto resolusi tinggi kondisi fisik terkini hewan ternak
-          </p>
+              <h3 className="font-display text-2xl sm:text-3xl text-teal-dark">
+                Animal Pic
+              </h3>
+              <p className="text-xs sm:text-sm font-body text-slate-500 font-semibold mt-0.5">
+                Foto resolusi tinggi kondisi fisik terkini hewan ternak
+              </p>
+            </>
+          )}
 
           {/* Tombol Update Foto di Pojok Kanan Bawah Sesuai Wireframe */}
           <button
@@ -263,9 +288,11 @@ export default function AnimalDetailPage() {
             <span className="font-display text-2xl text-teal-dark">
               {animal.age}
             </span>
-            <span className="text-xs font-body font-semibold text-slate-500 mt-1">
-              {animal.weight}
-            </span>
+            {animal.weight && animal.weight !== "-" && (
+              <span className="text-xs font-body font-semibold text-slate-500 mt-1">
+                {animal.weight}
+              </span>
+            )}
           </div>
         </div>
 
@@ -345,57 +372,16 @@ export default function AnimalDetailPage() {
               </div>
             ))}
 
-            {/* Record Item 1: Vaksinasi Lengkap PMK & Antraks */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-2xl border border-slate-200/90 bg-white hover:border-teal-accent/50 transition-all gap-4">
-              <div className="flex items-start gap-4">
-                <div className="w-11 h-11 rounded-2xl bg-teal-tint text-teal-dark flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-6 h-6 stroke-[2]" />
-                </div>
-                <div className="flex flex-col">
-                  <h4 className="font-display text-base sm:text-lg text-teal-dark">
-                    Vaksinasi Lengkap PMK &amp; Antraks
-                  </h4>
-                  <p className="text-xs sm:text-sm font-body text-slate-500 font-semibold mt-0.5">
-                    Diberikan oleh drh. Rahmat Santoso di Klinik Sehat Makmur Vet.
-                  </p>
-                </div>
+            {medicalRecords.length === 0 && animalScans.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-border-hairline bg-surface-bg px-6 py-10 text-center">
+                <p className="font-display text-base text-teal-dark">
+                  Belum ada riwayat medis
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Riwayat akan otomatis tercatat setelah hewan ini menjalani Scan AI atau Konsultasi Dokter.
+                </p>
               </div>
-
-              <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 shrink-0">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full font-body">
-                  Terverifikasi
-                </span>
-                <span className="text-[11px] text-slate-400 font-body font-semibold">
-                  14 Agustus 2026
-                </span>
-              </div>
-            </div>
-
-            {/* Record Item 2: Konsultasi Diare Ringan */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-2xl border border-slate-200/90 bg-white hover:border-teal-accent/50 transition-all gap-4">
-              <div className="flex items-start gap-4">
-                <div className="w-11 h-11 rounded-2xl bg-olive-wash text-olive-dark flex items-center justify-center shrink-0">
-                  <Stethoscope className="w-6 h-6 stroke-[2]" />
-                </div>
-                <div className="flex flex-col">
-                  <h4 className="font-display text-base sm:text-lg text-teal-dark">
-                    Konsultasi Diare Ringan
-                  </h4>
-                  <p className="text-xs sm:text-sm font-body text-slate-500 font-semibold mt-0.5">
-                    Pemberian elektrolit dan penyesuaian ransum rumput gajah kering selama 3 hari.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 shrink-0">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#48631b] bg-[#edf4d6] px-2.5 py-1 rounded-full font-body">
-                  Pulih Total
-                </span>
-                <span className="text-[11px] text-slate-400 font-body font-semibold">
-                  22 Juli 2026
-                </span>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
@@ -517,6 +503,17 @@ export default function AnimalDetailPage() {
                 onChange={(e) => setEditAge(e.target.value)}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Bobot
+            </label>
+            <Input
+              placeholder="Contoh: 450 Kg"
+              value={editWeight}
+              onChange={(e) => setEditWeight(e.target.value)}
+            />
           </div>
 
           <div>
