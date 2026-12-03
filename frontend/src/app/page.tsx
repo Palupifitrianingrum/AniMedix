@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Navbar, Footer, MobileNav } from "@/components/layout";
+import { useAuthStore } from "@/store/useAuthStore";
+import { getAccessToken } from "@/lib/api";
 import { Avatar, Badge } from "@/components/ui";
 import { getFeaturedArticles, formatArticleDate } from "@/data/blog";
 import {
@@ -39,6 +42,8 @@ const HERO_IMAGES = [
 ];
 
 export default function LandingPage() {
+  const router = useRouter();
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const [heroIndex, setHeroIndex] = React.useState(0);
   const [activeService, setActiveService] = React.useState<ServiceKey>("scan");
   const [openFaqIndex, setOpenFaqIndex] = React.useState<number | null>(0);
@@ -189,6 +194,12 @@ export default function LandingPage() {
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <Link
                 href="/scan"
+                onClick={(e) => {
+                  if (!isLoggedIn || !getAccessToken()) {
+                    e.preventDefault();
+                    router.push("/login");
+                  }
+                }}
                 className="inline-flex items-center justify-center rounded-full bg-[#f8fafc] text-[#133539] hover:bg-[#e2e8f0] px-6 py-2.5 text-sm font-medium transition-colors shadow-sm"
               >
                 Mulai Scan AI
