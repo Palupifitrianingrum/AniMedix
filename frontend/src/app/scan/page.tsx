@@ -25,7 +25,10 @@ import {
 } from "lucide-react";
 import { Button, Input, ScrollingLoader } from "@/components/ui";
 import { useScanStore, type ScanSource } from "@/store/useScanStore";
-import { useLivestockStore } from "@/store/useLivestockStore";
+import {
+  useLivestockStore,
+  type LivestockSpecies,
+} from "@/store/useLivestockStore";
 import { useMounted } from "@/hooks/useMounted";
 import { toast } from "@/store/useToastStore";
 
@@ -40,6 +43,17 @@ type SpeciesKey =
   | "kambing"
   | "domba"
   | "lainnya";
+
+const UI_TO_BACKEND_SPECIES: Record<SpeciesKey, LivestockSpecies> = {
+  sapi: "sapi_kerbau",
+  kerbau: "sapi_kerbau",
+  ikan: "ikan_tambak",
+  udang: "udang_tambak",
+  ayam: "ayam",
+  kambing: "kambing_domba",
+  domba: "kambing_domba",
+  lainnya: "babi",
+};
 
 interface SpeciesOption {
   key: SpeciesKey;
@@ -441,9 +455,9 @@ function ScanContent() {
         animalName: selectedAnimal?.name,
         isUnregistered: registrationMode === "unregistered",
         species: selectedSpeciesOption?.label || species || undefined,
-        speciesCode: (selectedAnimal?.category || species || undefined) as
-          | import("@/store/useLivestockStore").LivestockSpecies
-          | undefined,
+        speciesCode:
+          selectedAnimal?.category ??
+          (species ? UI_TO_BACKEND_SPECIES[species] : undefined),
         symptomsDescription: symptomsText.trim(),
         animalData: {
           age: age.trim() || undefined,
