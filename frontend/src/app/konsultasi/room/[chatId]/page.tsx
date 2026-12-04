@@ -70,6 +70,7 @@ function ChatRoom({ orderId }: { orderId: string }) {
     return initial;
   });
   const [text, setText] = React.useState("");
+  const [endedByDoctor, setEndedByDoctor] = React.useState(false);
   const [rating, setRating] = React.useState(5);
   const [reviewComment, setReviewComment] = React.useState("");
   const [reviewSent, setReviewSent] = React.useState(false);
@@ -80,11 +81,11 @@ function ChatRoom({ orderId }: { orderId: string }) {
     startChat();
   }, [fetchConfig, startChat]);
 
-  // Poll backend messages if consultationId exists
+  // Poll backend messages & consultation status every 4s
   React.useEffect(() => {
     if (!consultationId || !getAccessToken()) return;
     let active = true;
-    const loadMessages = () => {
+    const loadState = () => {
       consultationsService
         .listMessages(consultationId)
         .then((rows) => {
@@ -100,14 +101,25 @@ function ChatRoom({ orderId }: { orderId: string }) {
           );
         })
         .catch(() => {});
+
+      consultationsService
+        .getById(consultationId)
+        .then((detail) => {
+          if (!active) return;
+          if (detail.status === "selesai" || detail.status === "ditolak") {
+            setEndedByDoctor(true);
+            endChat();
+          }
+        })
+        .catch(() => {});
     };
-    loadMessages();
-    const timer = setInterval(loadMessages, 4000);
+    loadState();
+    const timer = setInterval(loadState, 4000);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [consultationId, user?.id, userName, doctorName]);
+  }, [consultationId, user?.id, userName, doctorName, endChat]);
 
   React.useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -199,7 +211,9 @@ function ChatRoom({ orderId }: { orderId: string }) {
         {chatEnded ? (
           <div className="border-t border-border-hairline bg-olive-wash px-6 py-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="font-display text-lg text-olive-dark">Sesi percakapan berakhir</span>
+              <span className="font-display text-lg text-olive-dark">
+                {endedByDoctor ? "Dokter sudah mengakhiri sesi" : "Sesi percakapan berakhir"}
+              </span>
               <Link href="/dokter" className="rounded-xl bg-olive-light px-4 py-2 text-sm font-bold text-teal-dark hover:bg-olive-base hover:text-white">
                 Mulai sesi baru
               </Link>
