@@ -463,8 +463,12 @@ function ScanContent() {
       }
 
       router.push("/scan/hasil");
-    } catch {
-      toast("Gagal menganalisis data. Silakan coba lagi.");
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : "Gagal menganalisis data. Silakan coba lagi.";
+      toast(msg);
     }
   };
 

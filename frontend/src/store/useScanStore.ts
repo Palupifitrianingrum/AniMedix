@@ -246,6 +246,16 @@ export const useScanStore = create<ScanState>()(
       },
 
       analyzeImage: async (image, source, meta) => {
+        if (!getAccessToken()) {
+          throw new Error("Silakan login terlebih dahulu untuk melakukan pemindaian AI.");
+        }
+        if (!image) {
+          throw new Error("Foto ternak wajib diunggah untuk pemindaian AI.");
+        }
+        if (!meta?.speciesCode) {
+          throw new Error("Jenis spesies ternak wajib dipilih.");
+        }
+
         set({
           capturedImage: image,
           captureSource: source,
@@ -253,87 +263,49 @@ export const useScanStore = create<ScanState>()(
           analysisProgress: 15,
         });
 
-        // Coba kirim ke backend /api/scans/ jika sudah login, ada foto, dan speciesCode tersedia
-        if (getAccessToken() && image && meta?.speciesCode) {
-          try {
-            set({ analysisProgress: 40 });
-            const blob = await fetch(image).then((r) => r.blob());
-            const file = new File([blob], "scan.jpg", {
-              type: blob.type || "image/jpeg",
-            });
-            set({ analysisProgress: 70 });
-            const created = await scansService.create({
-              image: file,
-              species: meta.speciesCode,
-              animal:
-                meta.animalId && UUID_RE.test(meta.animalId)
-                  ? meta.animalId
-                  : null,
-              animal_name: meta.animalName || undefined,
-              symptoms_text:
-                meta.symptomsDescription?.trim() || "Pemeriksaan kondisi ternak",
-              health_metrics: meta.animalData
-                ? (meta.animalData as Record<string, unknown>)
-                : undefined,
-            });
-            set({ analysisProgress: 100 });
-            const activeUserId = meta?.userId ?? useAuthStore.getState().user?.id;
-            const mapped = {
-              ...mapBackendScan(created),
-              source,
-              isUnregistered: meta?.isUnregistered,
-              userId: activeUserId,
-            };
-            set((state) => ({
-              isAnalyzing: false,
-              analysisProgress: 0,
-              currentResult: mapped,
-              history: [mapped, ...state.history],
-            }));
-            return mapped;
-          } catch {
-            // Fallback ke simulasi lokal jika ML/LLM belum siap
-          }
+        try {
+          set({ analysisProgress: 40 });
+          const blob = await fetch(image).then((r) => r.blob());
+          const file = new File([blob], "scan.jpg", {
+            type: blob.type || "image/jpeg",
+          });
+          set({ analysisProgress: 70 });
+          const created = await scansService.create({
+            image: file,
+            species: meta.speciesCode,
+            animal:
+              meta.animalId && UUID_RE.test(meta.animalId)
+                ? meta.animalId
+                : null,
+            animal_name: meta.animalName || undefined,
+            symptoms_text:
+              meta.symptomsDescription?.trim() || "Pemeriksaan kondisi ternak",
+            health_metrics: meta.animalData
+              ? (meta.animalData as Record<string, unknown>)
+              : undefined,
+          });
+          set({ analysisProgress: 100 });
+          const activeUserId = meta?.userId ?? useAuthStore.getState().user?.id;
+          const mapped = {
+            ...mapBackendScan(created),
+            source,
+            isUnregistered: meta?.isUnregistered,
+            userId: activeUserId,
+          };
+          set((state) => ({
+            isAnalyzing: false,
+            analysisProgress: 0,
+            currentResult: mapped,
+            history: [mapped, ...state.history],
+          }));
+          return mapped;
+        } catch (err) {
+          set({
+            isAnalyzing: false,
+            analysisProgress: 0,
+          });
+          throw err;
         }
-
-        // Simulasi tahapan scanning AI progresif (fallback)
-        await new Promise((r) => setTimeout(r, 400));
-        set({ analysisProgress: 35 });
-        await new Promise((r) => setTimeout(r, 500));
-        set({ analysisProgress: 70 });
-        await new Promise((r) => setTimeout(r, 600));
-        set({ analysisProgress: 100 });
-        await new Promise((r) => setTimeout(r, 300));
-
-        // Tentukan diagnosis acak atau berbasis preset (default memilih PMK / Scabies untuk demo)
-        const chosenPreset =
-          DIAGNOSIS_PRESETS[Math.floor(Math.random() * (DIAGNOSIS_PRESETS.length - 1))];
-
-        const activeUserId = meta?.userId ?? useAuthStore.getState().user?.id;
-
-        const newResult: ScanResult = {
-          id: `SCN-${Date.now().toString(36).toUpperCase()}`,
-          createdAt: new Date().toISOString(),
-          imageUrl: image,
-          source,
-          species: meta?.species,
-          symptomsDescription: meta?.symptomsDescription,
-          animalData: meta?.animalData,
-          animalId: meta?.animalId,
-          animalName: meta?.animalName,
-          userId: activeUserId,
-          isUnregistered: meta?.isUnregistered,
-          diagnosis: chosenPreset,
-        };
-
-        set((state) => ({
-          isAnalyzing: false,
-          analysisProgress: 0,
-          currentResult: newResult,
-          history: [newResult, ...state.history],
-        }));
-
-        return newResult;
       },
 
       resetCurrentScan: () =>
